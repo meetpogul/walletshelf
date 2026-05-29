@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LogOutIcon, PlusIcon, WalletCardsIcon } from "lucide-react";
+import { LogOutIcon, PlusIcon, SettingsIcon, WalletCardsIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
@@ -14,11 +14,11 @@ type AppShellProps = {
 export function AppShell({ children }: AppShellProps) {
   return (
     <main className="bg-background text-foreground min-h-svh">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-4 sm:px-6 md:px-8 md:py-6">
-        <header className="border-border/80 bg-background/90 supports-[backdrop-filter]:bg-background/75 sticky top-0 z-10 -mx-4 flex flex-col gap-4 border-b px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+8.5rem)] pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
+        <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:gap-4 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-4">
             <Link className="flex items-center gap-3" href="/">
-              <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg">
+              <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                 <WalletCardsIcon />
               </div>
               <div className="flex flex-col">
@@ -33,6 +33,11 @@ export function AppShell({ children }: AppShellProps) {
                 <Link href="/transactions">
                   <PlusIcon data-icon="inline-start" />
                   Add
+                </Link>
+              </Button>
+              <Button asChild aria-label="Settings" size="icon" variant="ghost">
+                <Link href="/settings">
+                  <SettingsIcon />
                 </Link>
               </Button>
               <form action={signOutAction}>

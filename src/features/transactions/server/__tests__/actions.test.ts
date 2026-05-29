@@ -18,12 +18,20 @@ vi.mock("@/features/auth/server/session", () => ({
 
 vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
+  revalidatePlanningDetailPaths: vi.fn(),
 }));
 
-const { mockCreate, mockUpdate, mockDelete } = vi.hoisted(() => ({
+const { mockCreate, mockDelete, mockGetTransaction, mockUpdate } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
-  mockUpdate: vi.fn(),
   mockDelete: vi.fn(),
+  mockGetTransaction: vi.fn(),
+  mockUpdate: vi.fn(),
+}));
+
+vi.mock("@/features/transactions/infrastructure/supabase-transaction.repository", () => ({
+  SupabaseTransactionRepository: class {
+    getTransaction = mockGetTransaction;
+  },
 }));
 
 vi.mock(
@@ -72,6 +80,20 @@ const validFields = {
 describe("transactions server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetTransaction.mockResolvedValue({
+      account_id: "acct-1",
+      amount: 1500,
+      category_id: "cat-1",
+      date: "2026-05-10",
+      deleted_at: null,
+      id: "tx-1",
+      merchant_name: null,
+      note: null,
+      project_id: "project-1",
+      savings_goal_id: "goal-1",
+      type: "expense",
+      user_id: "user-1",
+    });
   });
 
   describe("createTransactionAction", () => {
@@ -134,6 +156,13 @@ describe("transactions server actions", () => {
       expect(result.ok).toBe(true);
       expect(result.message).toBe("Transaction updated.");
       expect(mockUpdate).toHaveBeenCalled();
+      const { revalidatePlanningDetailPaths } = await import(
+        "@/shared/application/revalidation"
+      );
+      expect(revalidatePlanningDetailPaths).toHaveBeenCalledWith({
+        goalIds: ["goal-1", null],
+        projectIds: ["project-1", null],
+      });
     });
 
     it("catches database error", async () => {
@@ -164,6 +193,13 @@ describe("transactions server actions", () => {
       mockDelete.mockResolvedValueOnce(undefined);
       await deleteTransactionAction(form({ id: "tx-1" }));
       expect(mockDelete).toHaveBeenCalledWith("tx-1", expect.any(String));
+      const { revalidatePlanningDetailPaths } = await import(
+        "@/shared/application/revalidation"
+      );
+      expect(revalidatePlanningDetailPaths).toHaveBeenCalledWith({
+        goalIds: ["goal-1"],
+        projectIds: ["project-1"],
+      });
     });
   });
 });

@@ -16,6 +16,8 @@ import { TransactionFormContainer } from "@/features/transactions/components/tra
 import { deleteTransactionAction } from "@/features/transactions/server/actions";
 import { getAccounts } from "@/features/accounts/server/queries";
 import { getCategories } from "@/features/categories/server/queries";
+import { getGoals } from "@/features/goals/server/queries";
+import { getProjects } from "@/features/projects/server/queries";
 import { getTransactionById } from "@/features/transactions/server/queries";
 
 type EditTransactionPageProps = {
@@ -27,9 +29,11 @@ export default async function EditTransactionPage({
 }: EditTransactionPageProps) {
   const { id } = await params;
   const { supabase } = await getSupabaseAndUser();
-  const [accounts, categories, transaction] = await Promise.all([
+  const [accounts, categories, goals, projects, transaction] = await Promise.all([
     getAccounts(supabase),
     getCategories(supabase),
+    getGoals(supabase),
+    getProjects(supabase),
     getTransactionById(supabase, id),
   ]);
 
@@ -50,6 +54,8 @@ export default async function EditTransactionPage({
             <TransactionFormContainer
               accounts={accounts}
               categories={categories}
+              goals={goals}
+              projects={projects}
               transaction={transaction}
             />
             <form action={deleteTransactionAction}>

@@ -35,8 +35,10 @@ export function validateTransactionForm(
       account_id: stringFromFormData(formData, "account_id"),
       category_id: stringFromFormData(formData, "category_id"),
       date: stringFromFormData(formData, "date"),
-      note: stringFromFormData(formData, "note"),
       merchant_name: stringFromFormData(formData, "merchant_name"),
+      note: stringFromFormData(formData, "note"),
+      project_id: stringFromFormData(formData, "project_id"),
+      savings_goal_id: stringFromFormData(formData, "savings_goal_id"),
     }),
   );
 }

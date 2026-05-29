@@ -37,6 +37,53 @@ vi.mock("@/features/recurring/server/actions", () => ({
   updateRecurringRuleAction: vi.fn(),
 }));
 
+vi.mock("@/features/goals/server/actions", () => ({
+  createGoalAction: vi.fn(),
+  deleteGoalAction: vi.fn(),
+  setGoalAchievedAction: vi.fn(),
+  updateGoalAction: vi.fn(),
+}));
+
+vi.mock("@/features/wishlist/server/actions", () => ({
+  createWishlistItemAction: vi.fn(),
+  deleteWishlistItemAction: vi.fn(),
+  setWishlistPurchasedAction: vi.fn(),
+  updateWishlistItemAction: vi.fn(),
+}));
+
+vi.mock("@/features/projects/server/actions", () => ({
+  createProjectAction: vi.fn(),
+  deleteProjectAction: vi.fn(),
+  setProjectActiveAction: vi.fn(),
+  updateProjectAction: vi.fn(),
+}));
+
+vi.mock("@/features/loans/server/actions", () => ({
+  createLoanAction: vi.fn(),
+  recordLoanPaymentAction: vi.fn(),
+  setLoanActiveAction: vi.fn(),
+  updateLoanAction: vi.fn(),
+}));
+
+vi.mock("@/features/debts/server/actions", () => ({
+  createDebtAction: vi.fn(),
+  deleteDebtAction: vi.fn(),
+  setDebtSettledAction: vi.fn(),
+  updateDebtAction: vi.fn(),
+}));
+
+vi.mock("@/features/subscriptions/server/actions", () => ({
+  createSubscriptionAction: vi.fn(),
+  deleteSubscriptionAction: vi.fn(),
+  renewSubscriptionAction: vi.fn(),
+  setSubscriptionActiveAction: vi.fn(),
+  updateSubscriptionAction: vi.fn(),
+}));
+
+vi.mock("@/features/insights/server/actions", () => ({
+  updateNotificationSettingsAction: vi.fn(),
+}));
+
 vi.mock("@/features/auth/server/actions", () => ({
   signInOrSignUpAction: vi.fn(),
   signOutAction: vi.fn(),

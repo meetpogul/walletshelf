@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+
+import { SubscriptionId } from "../value-objects/subscription-id";
+import { getNextRenewalDate, getSubscriptionStatus } from "../renewal";
+import { subscriptionFormSchema } from "../subscription.schema";
+import { validateSubscriptionForm } from "../validation";
+
+function form(values: Record<string, string>) {
+  const data = new FormData();
+  Object.entries(values).forEach(([key, value]) => data.set(key, value));
+  return data;
+}
+
+describe("subscription domain", () => {
+  it("validates and normalizes subscription input", () => {
+    const result = validateSubscriptionForm(
+      form({
+        account_id: "account-1",
+        amount: "799",
+        billing_cycle: "monthly",
+        category_id: "category-1",
+        is_active: "on",
+        last_used_date: "2026-05-20",
+        name: " Streaming ",
+        next_renewal_date: "2026-06-01",
+        notes: " Family ",
+        reminder_days: "3",
+        url: "https://example.com",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data).toMatchObject({
+        billingCycle: "monthly",
+        isActive: true,
+        name: "Streaming",
+        url: "https://example.com",
+      });
+    }
+    expect(
+      subscriptionFormSchema.safeParse({
+        account_id: null,
+        amount: 1,
+        billing_cycle: "yearly",
+        category_id: null,
+        is_active: false,
+        last_used_date: null,
+        name: "App",
+        next_renewal_date: "2026-01-01",
+        notes: null,
+        reminder_days: 0,
+        url: null,
+      }).success,
+    ).toBe(true);
+    expect(SubscriptionId.from(" subscription-1 ").value).toBe("subscription-1");
+    const defaulted = validateSubscriptionForm(
+      form({
+        amount: "99",
+        billing_cycle: "weekly",
+        name: "App",
+        next_renewal_date: "2026-06-01",
+      }),
+    );
+    expect(defaulted.ok).toBe(true);
+  });
+
+  it("handles renewal cycles, status, and invalid values", () => {
+    expect(getNextRenewalDate("2026-05-01", "weekly")).toBe("2026-05-08");
+    expect(getNextRenewalDate("2026-05-01", "monthly")).toBe("2026-06-01");
+    expect(getNextRenewalDate("2026-05-01", "quarterly")).toBe("2026-08-01");
+    expect(getNextRenewalDate("2026-05-01", "yearly")).toBe("2027-05-01");
+    expect(getSubscriptionStatus({ is_active: true })).toBe("active");
+    expect(getSubscriptionStatus({ is_active: false })).toBe("paused");
+
+    const result = validateSubscriptionForm(
+      form({
+        amount: "0",
+        billing_cycle: "daily",
+        last_used_date: "bad",
+        next_renewal_date: "bad",
+        reminder_days: "-1",
+        url: "not-a-url",
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.state.fieldErrors?.amount).toBeDefined();
+      expect(result.state.fieldErrors?.billing_cycle).toBeDefined();
+      expect(result.state.fieldErrors?.name).toBeDefined();
+      expect(result.state.fieldErrors?.url).toBeDefined();
+    }
+    expect(() => SubscriptionId.from(" ")).toThrow(
+      "subscription id is required.",
+    );
+  });
+});

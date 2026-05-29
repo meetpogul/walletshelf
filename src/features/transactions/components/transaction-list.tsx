@@ -60,49 +60,74 @@ export function TransactionList({
               const Icon = isIncome ? ArrowDownLeftIcon : ArrowUpRightIcon;
 
               return (
-                <div
-                  className="border-border/70 flex items-center gap-3 border-b px-4 py-3 last:border-b-0"
-                  key={transaction.id}
-                >
-                  <div
-                    className={cn(
-                      "bg-secondary text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg",
-                      isIncome && "bg-primary/10 text-primary",
-                    )}
-                  >
-                    <Icon />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <p className="truncate text-sm font-medium">
-                        {transaction.merchant_name ||
-                          transaction.note ||
-                          transaction.categories?.name ||
-                          "Transaction"}
-                      </p>
-                      {transaction.categories?.name ? (
-                        <Badge className="hidden sm:inline-flex">
-                          {transaction.categories.name}
-                        </Badge>
-                      ) : null}
+                <div className="border-border/70 border-b px-4 py-3 last:border-b-0" key={transaction.id}>
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={cn(
+                        "bg-secondary text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-lg",
+                        isIncome && "bg-primary/10 text-primary",
+                      )}
+                    >
+                      <Icon />
                     </div>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {transaction.accounts?.name ?? "Account"} -{" "}
-                      {transaction.note ?? transaction.date}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <p className="truncate text-sm font-medium">
+                          {transaction.merchant_name ||
+                            transaction.note ||
+                            transaction.categories?.name ||
+                            "Transaction"}
+                        </p>
+                        {transaction.categories?.name ? (
+                          <Badge className="hidden sm:inline-flex">
+                            {transaction.categories.name}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="text-muted-foreground truncate text-xs">
+                        {transaction.accounts?.name ?? "Account"} -{" "}
+                        {transaction.note ?? transaction.date}
+                      </p>
+                    </div>
                     <p
                       className={cn(
-                        "text-right text-sm font-semibold tabular-nums",
+                        "shrink-0 text-right text-sm font-semibold tabular-nums",
                         isIncome ? "text-primary" : "text-foreground",
                       )}
                     >
                       {isIncome ? "+" : "-"}
                       {formatCurrency(transaction.amount)}
                     </p>
-                    {!compact ? (
-                      <div className="hidden items-center gap-1 sm:flex">
+                  </div>
+                  {!compact ? (
+                    <div className="mt-3 flex items-center justify-end gap-1 sm:mt-0 sm:hidden">
+                      <Button asChild size="icon" variant="ghost">
+                        <Link
+                          aria-label="Edit transaction"
+                          href={`/transactions/${transaction.id}/edit`}
+                        >
+                          <PencilIcon />
+                        </Link>
+                      </Button>
+                      <form action={deleteTransactionAction}>
+                        <input
+                          name="id"
+                          type="hidden"
+                          value={transaction.id}
+                        />
+                        <Button
+                          aria-label="Delete transaction"
+                          size="icon"
+                          type="submit"
+                          variant="ghost"
+                        >
+                          <Trash2Icon />
+                        </Button>
+                      </form>
+                    </div>
+                  ) : null}
+                  {!compact ? (
+                    <div className="hidden items-center justify-end gap-1 sm:flex">
                         <Button asChild size="icon" variant="ghost">
                           <Link
                             aria-label="Edit transaction"
@@ -126,9 +151,8 @@ export function TransactionList({
                             <Trash2Icon />
                           </Button>
                         </form>
-                      </div>
-                    ) : null}
-                  </div>
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

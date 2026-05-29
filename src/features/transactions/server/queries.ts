@@ -76,5 +76,9 @@ function normalizeTransaction(
   return {
     ...(transaction as Omit<Transaction, "amount">),
     amount: Number(transaction.amount ?? 0),
+    project_id: transaction.project_id ? String(transaction.project_id) : null,
+    savings_goal_id: transaction.savings_goal_id
+      ? String(transaction.savings_goal_id)
+      : null,
   };
 }

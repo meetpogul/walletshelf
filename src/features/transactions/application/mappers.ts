@@ -19,6 +19,8 @@ export function transactionDraftFromInput(
     date: CalendarDate.from(input.date),
     merchantName: input.merchantName,
     note: input.note,
+    projectId: input.projectId,
+    savingsGoalId: input.savingsGoalId,
     type: input.type,
     userId: UserId.from(userId),
   };
@@ -42,6 +44,8 @@ export function changesFromTransaction(transaction: Transaction) {
     date: snapshot.date.value,
     merchant_name: snapshot.merchantName,
     note: snapshot.note,
+    project_id: snapshot.projectId,
+    savings_goal_id: snapshot.savingsGoalId,
     type: snapshot.type,
   };
 }
@@ -65,6 +69,8 @@ export function transactionFromRecord(row: TransactionRecord) {
     id: TransactionId.from(row.id),
     merchantName: row.merchant_name,
     note: row.note,
+    projectId: row.project_id ?? null,
+    savingsGoalId: row.savings_goal_id ?? null,
     type: row.type,
     userId: UserId.from("current-user"),
   });

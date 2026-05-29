@@ -12,6 +12,8 @@ export type TransactionProps = {
   userId: UserId;
   accountId: AccountId;
   categoryId: CategoryId | null;
+  savingsGoalId?: string | null;
+  projectId?: string | null;
   type: TransactionType;
   amount: Money;
   date: CalendarDate;
@@ -42,6 +44,8 @@ export class Transaction {
       ...draft,
       deletedAt: null,
       id: draft.id ?? TransactionId.from("pending"),
+      projectId: draft.projectId ?? null,
+      savingsGoalId: draft.savingsGoalId ?? null,
       type: "expense",
     });
   }
@@ -52,6 +56,8 @@ export class Transaction {
       categoryId: draft.categoryId ?? null,
       deletedAt: null,
       id: draft.id ?? TransactionId.from("pending"),
+      projectId: draft.projectId ?? null,
+      savingsGoalId: draft.savingsGoalId ?? null,
       type: "income",
     });
   }
@@ -64,7 +70,11 @@ export class Transaction {
       );
     }
 
-    return new Transaction(props);
+    return new Transaction({
+      ...props,
+      projectId: props.projectId ?? null,
+      savingsGoalId: props.savingsGoalId ?? null,
+    });
   }
 
   get id() {

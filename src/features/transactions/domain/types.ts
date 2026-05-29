@@ -18,6 +18,8 @@ export type Transaction = {
   payment_method: string | null;
   is_recurring?: boolean;
   recurring_id?: string | null;
+  savings_goal_id?: string | null;
+  project_id?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

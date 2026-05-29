@@ -29,6 +29,8 @@ import type {
 } from "@/features/transactions/domain/types";
 import type { Account } from "@/features/accounts/domain/types";
 import type { Category } from "@/features/categories/domain/types";
+import type { Goal } from "@/features/goals/domain/types";
+import type { Project } from "@/features/projects/domain/types";
 import { DEFAULT_EXPENSE_CATEGORY_NAME } from "@/features/categories/domain/constants";
 
 import type { RefObject } from "react";
@@ -37,6 +39,8 @@ import type { ActionState } from "@/lib/actions/state";
 type TransactionFormProps = {
   accounts: Account[];
   categories: Category[];
+  goals: Goal[];
+  projects: Project[];
   transaction?: Transaction;
   compact?: boolean;
   formRef: RefObject<HTMLFormElement | null>;
@@ -48,6 +52,8 @@ type TransactionFormProps = {
 export function TransactionForm({
   accounts,
   categories,
+  goals,
+  projects,
   transaction,
   compact = false,
   formRef,
@@ -79,6 +85,8 @@ export function TransactionForm({
       date: transaction?.date ?? todayInputValue(),
       merchant_name: transaction?.merchant_name ?? "",
       note: transaction?.note ?? "",
+      project_id: transaction?.project_id ?? "",
+      savings_goal_id: transaction?.savings_goal_id ?? "",
     },
   });
   const type = useWatch({ control, name: "type" }) as TransactionType;
@@ -118,6 +126,8 @@ export function TransactionForm({
         date: todayInputValue(),
         merchant_name: "",
         note: "",
+        project_id: "",
+        savings_goal_id: "",
       });
     }
   }, [accounts, categories, reset, state.ok, transaction]);
@@ -139,6 +149,15 @@ export function TransactionForm({
       setValue("category_id", defaultCategory, { shouldValidate: true });
     }
   }, [defaultCategory, getValues, setValue, type, visibleCategories]);
+
+  useEffect(() => {
+    if (type === "income") {
+      setValue("project_id", "", { shouldValidate: true });
+      return;
+    }
+
+    setValue("savings_goal_id", "", { shouldValidate: true });
+  }, [setValue, type]);
 
   return (
     <form
@@ -250,6 +269,29 @@ export function TransactionForm({
           />
         </FormField>
       </div>
+      {type === "income" ? (
+        <FormField htmlFor="savings_goal_id" label="Savings goal">
+          <Select id="savings_goal_id" {...register("savings_goal_id")}>
+            <option value="">No linked goal</option>
+            {goals.map((goal) => (
+              <option key={goal.id} value={goal.id}>
+                {goal.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      ) : (
+        <FormField htmlFor="project_id" label="Project">
+          <Select id="project_id" {...register("project_id")}>
+            <option value="">No project</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      )}
       <FormField htmlFor="note" label="Note">
         <Textarea
           className={compact ? "min-h-16" : undefined}
@@ -274,11 +316,15 @@ export function TransactionForm({
 export function TransactionFormContainer({
   accounts,
   categories,
+  goals = [],
+  projects = [],
   transaction,
   compact = false,
 }: {
   accounts: Account[];
   categories: Category[];
+  goals?: Goal[];
+  projects?: Project[];
   transaction?: Transaction;
   compact?: boolean;
 }) {
@@ -292,6 +338,8 @@ export function TransactionFormContainer({
     <TransactionForm
       accounts={accounts}
       categories={categories}
+      goals={goals}
+      projects={projects}
       transaction={transaction}
       compact={compact}
       formRef={formRef}

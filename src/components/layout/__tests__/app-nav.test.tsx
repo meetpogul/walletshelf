@@ -19,13 +19,12 @@ describe("AppNav", () => {
   it("marks only the dashboard link active on the root route", () => {
     render(<AppNav />);
 
-    expect(screen.getByRole("link", { name: /dashboard/i })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(
-      screen.getByRole("link", { name: /transactions/i }),
-    ).not.toHaveAttribute("aria-current");
+    screen
+      .getAllByRole("link", { name: /dashboard/i })
+      .forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
+    screen
+      .getAllByRole("link", { name: /transactions/i })
+      .forEach((link) => expect(link).not.toHaveAttribute("aria-current"));
   });
 
   it("marks nested transaction routes active", () => {
@@ -33,12 +32,42 @@ describe("AppNav", () => {
 
     render(<AppNav />);
 
-    expect(screen.getByRole("link", { name: /transactions/i })).toHaveAttribute(
-      "aria-current",
-      "page",
+    screen
+      .getAllByRole("link", { name: /transactions/i })
+      .forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
+    screen
+      .getAllByRole("link", { name: /dashboard/i })
+      .forEach((link) => expect(link).not.toHaveAttribute("aria-current"));
+  });
+
+  it("marks nested advanced finance routes active", () => {
+    navigationMock.pathname = "/advanced-finance/loans/loan-1";
+
+    render(<AppNav />);
+
+    screen
+      .getAllByRole("link", { name: /finance/i })
+      .forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
+    screen
+      .getAllByRole("link", { name: /planning/i })
+      .forEach((link) => expect(link).not.toHaveAttribute("aria-current"));
+  });
+
+  it("marks insights routes active", () => {
+    navigationMock.pathname = "/insights";
+
+    render(<AppNav />);
+
+    screen
+      .getAllByRole("link", { name: /insights/i })
+      .forEach((link) => expect(link).toHaveAttribute("aria-current", "page"));
+  });
+
+  it("renders mobile bottom navigation without horizontal scrolling", () => {
+    render(<AppNav />);
+
+    expect(screen.getByRole("navigation", { name: /mobile main/i })).toHaveClass(
+      "grid",
     );
-    expect(
-      screen.getByRole("link", { name: /dashboard/i }),
-    ).not.toHaveAttribute("aria-current");
   });
 });

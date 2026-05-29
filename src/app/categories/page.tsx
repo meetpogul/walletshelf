@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 };
 
 import Link from "next/link";
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 
 import { AppShell } from "@/components/layout";
 import { Badge } from "@/components/ui/badge";
@@ -35,21 +35,29 @@ export default async function CategoriesPage({
 
   return (
     <AppShell>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex flex-col gap-5">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal">
-              Categories
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              A short list makes quick entry faster.
-            </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-normal">
+                Categories
+              </h1>
+              <p className="text-muted-foreground text-sm">
+                A short list makes quick entry faster.
+              </p>
+            </div>
+            <Button asChild className="sm:hidden">
+              <Link href="#category-form">
+                <PlusIcon data-icon="inline-start" />
+                Add
+              </Link>
+            </Button>
           </div>
           {categories.length > 0 ? (
             <div className="grid gap-3 md:grid-cols-2">
               {categories.map((category) => (
-                <Card className="shadow-sm shadow-black/5" key={category.id}>
-                  <CardContent className="flex items-center justify-between gap-4 py-4">
+                <Card className="overflow-hidden shadow-sm shadow-black/5" key={category.id}>
+                  <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="bg-secondary flex size-10 shrink-0 items-center justify-center rounded-lg text-sm font-medium">
                         {category.icon ?? category.name.slice(0, 2)}
@@ -67,7 +75,7 @@ export default async function CategoriesPage({
                       </div>
                     </div>
                     {category.user_id ? (
-                      <div className="flex shrink-0 items-center gap-1">
+                      <div className="flex min-w-0 justify-end gap-1 sm:shrink-0">
                         <Button asChild size="icon" variant="ghost">
                           <Link
                             aria-label={`Edit ${category.name}`}
@@ -100,8 +108,8 @@ export default async function CategoriesPage({
             />
           )}
         </section>
-        <aside>
-          <Card className="sticky top-36 shadow-lg shadow-black/5">
+        <aside id="category-form" className="scroll-mt-24">
+          <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
             <CardHeader>
               <CardTitle className="text-base">
                 {editingCategory ? "Edit category" : "Add category"}

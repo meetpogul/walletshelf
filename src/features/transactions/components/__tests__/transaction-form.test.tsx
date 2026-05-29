@@ -77,6 +77,61 @@ describe("TransactionFormContainer", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows planning links by transaction type and clears incompatible links", async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TransactionFormContainer
+        accounts={accountsFixture}
+        categories={categoriesFixture}
+        goals={[
+          {
+            color: null,
+            created_at: "created",
+            current_amount: 0,
+            deadline: null,
+            icon: null,
+            id: "goal-1",
+            is_achieved: false,
+            name: "Emergency",
+            target_amount: 1000,
+            updated_at: "updated",
+            user_id: "user-1",
+          },
+        ]}
+        projects={[
+          {
+            budget: 1000,
+            color: null,
+            created_at: "created",
+            end_date: null,
+            icon: null,
+            id: "project-1",
+            is_active: true,
+            name: "Trip",
+            notes: null,
+            start_date: null,
+            updated_at: "updated",
+            user_id: "user-1",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByLabelText("Project")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Trip" })).toBeVisible();
+
+    await user.selectOptions(screen.getByLabelText("Project"), "project-1");
+    expect(container.querySelector("form")).toHaveFormValues({
+      project_id: "project-1",
+    });
+
+    await user.click(screen.getByRole("button", { name: "Income" }));
+
+    expect(screen.getByLabelText("Savings goal")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Emergency" })).toBeVisible();
+    expect(screen.queryByLabelText("Project")).not.toBeInTheDocument();
+  });
+
   it("switches to income mode and resets category if selected category is hidden", async () => {
     const user = userEvent.setup();
     render(

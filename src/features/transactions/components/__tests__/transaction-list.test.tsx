@@ -30,8 +30,8 @@ describe("TransactionList", () => {
     expect(screen.getByText("May salary")).toBeVisible();
     expect(screen.getByText("Food & Dining")).toBeVisible();
     expect(screen.getByText("Salary")).toBeVisible();
-    expect(screen.getAllByLabelText("Edit transaction")).toHaveLength(2);
-    expect(screen.getAllByLabelText("Delete transaction")).toHaveLength(2);
+    expect(screen.getAllByLabelText("Edit transaction")).toHaveLength(4);
+    expect(screen.getAllByLabelText("Delete transaction")).toHaveLength(4);
     expect(
       screen.getByText(
         (content) => content.startsWith("-") && content.includes("450"),

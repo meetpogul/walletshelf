@@ -30,7 +30,7 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
 
   return (
     <AppShell>
-      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <section className="flex flex-col gap-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -50,8 +50,8 @@ export default async function BudgetsPage({ searchParams }: BudgetsPageProps) {
           </div>
           <BudgetList budgets={budgets} />
         </section>
-        <aside id="add-budget">
-          <Card className="sticky top-36 shadow-lg shadow-black/5">
+        <aside id="add-budget" className="scroll-mt-24">
+          <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
             <CardHeader>
               <CardTitle className="text-base">
                 {editingBudget ? "Edit budget" : "Add budget"}
