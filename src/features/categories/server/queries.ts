@@ -1,12 +1,14 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/platform/supabase/server";
 
 import type { Category } from "../domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function getCategories(supabase: SupabaseClient) {
+export const getCategories = cache(async (supabase: SupabaseClient) => {
   const { data, error } = await supabase
     .from("categories")
     .select("*")
@@ -18,4 +20,4 @@ export async function getCategories(supabase: SupabaseClient) {
   }
 
   return (data ?? []) as Category[];
-}
+});

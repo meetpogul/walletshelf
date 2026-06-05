@@ -13,6 +13,7 @@ import {
 } from "@/features/insights/domain/constants";
 import { updateNotificationSettingsAction } from "@/features/insights/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { NotificationSettings } from "../domain/types";
 import type { ActionState } from "@/lib/actions/state";
@@ -52,17 +53,61 @@ export function NotificationSettingsForm({
       ref={formRef}
     >
       <div className="grid gap-3 sm:grid-cols-2">
-        <Toggle name="budget_alert" defaultChecked={settings.budget_alert} label="Budget alerts" />
-        <Toggle name="large_transaction_alert" defaultChecked={settings.large_transaction_alert} label="Large transactions" />
-        <Toggle name="emi_reminder" defaultChecked={settings.emi_reminder} label="EMI reminders" />
-        <Toggle name="recurring_reminder" defaultChecked={settings.recurring_reminder} label="Recurring reminders" />
-        <Toggle name="daily_limit_alert" defaultChecked={settings.daily_limit_alert} label="Daily limit" />
-        <Toggle name="monthly_report" defaultChecked={settings.monthly_report} label="Monthly report" />
-        <Toggle name="weekly_digest" defaultChecked={settings.weekly_digest} label="Weekly digest" />
-        <Toggle name="low_balance_alert" defaultChecked={settings.low_balance_alert} label="Low balance" />
-        <Toggle name="debt_reminder" defaultChecked={settings.debt_reminder} label="Debt reminders" />
-        <Toggle name="savings_milestone_alert" defaultChecked={settings.savings_milestone_alert} label="Savings milestones" />
-        <Toggle name="loan_milestone_alert" defaultChecked={settings.loan_milestone_alert} label="Loan milestones" />
+        <Toggle
+          name="budget_alert"
+          defaultChecked={settings.budget_alert}
+          label="Budget alerts"
+        />
+        <Toggle
+          name="large_transaction_alert"
+          defaultChecked={settings.large_transaction_alert}
+          label="Large transactions"
+        />
+        <Toggle
+          name="emi_reminder"
+          defaultChecked={settings.emi_reminder}
+          label="EMI reminders"
+        />
+        <Toggle
+          name="recurring_reminder"
+          defaultChecked={settings.recurring_reminder}
+          label="Recurring reminders"
+        />
+        <Toggle
+          name="daily_limit_alert"
+          defaultChecked={settings.daily_limit_alert}
+          label="Daily limit"
+        />
+        <Toggle
+          name="monthly_report"
+          defaultChecked={settings.monthly_report}
+          label="Monthly report"
+        />
+        <Toggle
+          name="weekly_digest"
+          defaultChecked={settings.weekly_digest}
+          label="Weekly digest"
+        />
+        <Toggle
+          name="low_balance_alert"
+          defaultChecked={settings.low_balance_alert}
+          label="Low balance"
+        />
+        <Toggle
+          name="debt_reminder"
+          defaultChecked={settings.debt_reminder}
+          label="Debt reminders"
+        />
+        <Toggle
+          name="savings_milestone_alert"
+          defaultChecked={settings.savings_milestone_alert}
+          label="Savings milestones"
+        />
+        <Toggle
+          name="loan_milestone_alert"
+          defaultChecked={settings.loan_milestone_alert}
+          label="Loan milestones"
+        />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <NumberField
@@ -124,7 +169,13 @@ export function NotificationSettingsFormContainer({
 }) {
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
     updateNotificationSettingsAction,
+    {
+      actionName: "updateNotificationSettingsAction",
+      invalidateKeys: [["insights"], ["insights", "settings"]],
+      store: "notification_settings",
+    },
   );
+  useActionInvalidation(state, [["insights"], ["insights", "settings"]]);
 
   return (
     <NotificationSettingsForm

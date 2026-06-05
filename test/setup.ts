@@ -4,6 +4,10 @@ import { vi } from "vitest";
 // Stub Next.js / Node server-only guard so Vitest (jsdom) doesn't reject it.
 vi.mock("server-only", () => ({}));
 
+vi.mock("@/lib/actions/use-action-invalidation", () => ({
+  useActionInvalidation: vi.fn(),
+}));
+
 // Mock per-feature server actions so component tests never touch Supabase.
 vi.mock("@/features/transactions/server/actions", () => ({
   createTransactionAction: vi.fn(),

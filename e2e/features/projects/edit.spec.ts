@@ -1,0 +1,43 @@
+import { expect, test } from "@playwright/test";
+import { TEST_PROJECT } from "../../helpers/constants";
+
+test.describe("Projects - Edit", () => {
+  const uid = String(Math.random()).slice(2, 8);
+  const projectName = `${TEST_PROJECT.name}-${uid}`;
+
+  test("edits a project name", async ({ page }) => {
+    await page.goto("/planning?section=projects");
+    await page.waitForTimeout(1500);
+    await page.getByLabel("Name").first().fill(projectName);
+    await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
+    await page.getByRole("button", { name: "Save project" }).click();
+    await page.waitForTimeout(500);
+    if (page.url().includes("?")) {
+      await page.reload();
+      await page.waitForTimeout(1500);
+      await page.getByLabel("Name").first().fill(projectName);
+      await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
+      await page.getByRole("button", { name: "Save project" }).click();
+    }
+    await expect(page.getByText("Project saved.")).toBeVisible({
+      timeout: 10_000,
+    });
+
+    await page.getByRole("link", { name: /edit/i }).first().click();
+    const updatedName = `${projectName}-Updated`;
+    await page.getByLabel("Name").first().fill(updatedName);
+    await page.getByRole("button", { name: "Update project" }).click();
+    await page.waitForTimeout(500);
+    if (page.url().includes("?")) {
+      await page.reload();
+      await page.waitForTimeout(1500);
+      await page.getByLabel("Name").first().fill(updatedName);
+      await page.getByRole("button", { name: "Update project" }).click();
+    }
+
+    await expect(page.getByText("Project updated.")).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByText(updatedName)).toBeVisible({ timeout: 10_000 });
+  });
+});

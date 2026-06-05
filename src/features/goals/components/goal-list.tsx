@@ -1,16 +1,25 @@
 import Link from "next/link";
-import { CheckCircle2Icon, EyeIcon, PencilIcon, Trash2Icon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  EyeIcon,
+  PencilIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { GOAL_STATUS_LABELS } from "@/features/goals/domain/constants";
 import { calculateGoalProgress } from "@/features/goals/domain/progress";
 import {
   deleteGoalAction,
   setGoalAchievedAction,
 } from "@/features/goals/server/actions";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
 
 import type { Goal } from "@/features/goals/domain/types";
@@ -53,7 +62,9 @@ export function GoalList({ goals }: GoalListProps) {
                   </Badge>
                 </div>
                 <p className="text-muted-foreground mt-1 text-xs">
-                  {goal.deadline ? `Target by ${formatDate(goal.deadline)}` : "No deadline"}
+                  {goal.deadline
+                    ? `Target by ${formatDate(goal.deadline)}`
+                    : "No deadline"}
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3 md:justify-end">
@@ -68,16 +79,27 @@ export function GoalList({ goals }: GoalListProps) {
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button asChild size="icon" variant="ghost">
-                    <Link aria-label="View goal" href={`/planning/goals/${goal.id}`}>
+                    <Link
+                      aria-label="View goal"
+                      href={`/planning/goals/${goal.id}`}
+                    >
                       <EyeIcon />
                     </Link>
                   </Button>
                   <Button asChild size="icon" variant="ghost">
-                    <Link aria-label="Edit goal" href={`/planning?section=goals&goal=${goal.id}`}>
+                    <Link
+                      aria-label="Edit goal"
+                      href={`/planning?section=goals&goal=${goal.id}`}
+                    >
                       <PencilIcon />
                     </Link>
                   </Button>
-                  <form action={setGoalAchievedAction}>
+                  <OfflineActionForm
+                    action={setGoalAchievedAction}
+                    actionName="setGoalAchievedAction"
+                    invalidateKeys={[["goals"], ["insights"]]}
+                    store="goals"
+                  >
                     <input name="id" type="hidden" value={goal.id} />
                     <input
                       name="isAchieved"
@@ -85,20 +107,34 @@ export function GoalList({ goals }: GoalListProps) {
                       value={goal.is_achieved ? "false" : "true"}
                     />
                     <Button
-                      aria-label={goal.is_achieved ? "Mark goal active" : "Mark goal achieved"}
+                      aria-label={
+                        goal.is_achieved
+                          ? "Mark goal active"
+                          : "Mark goal achieved"
+                      }
                       size="icon"
                       type="submit"
                       variant="ghost"
                     >
                       <CheckCircle2Icon />
                     </Button>
-                  </form>
-                  <form action={deleteGoalAction}>
+                  </OfflineActionForm>
+                  <OfflineActionForm
+                    action={deleteGoalAction}
+                    actionName="deleteGoalAction"
+                    invalidateKeys={[["goals"], ["insights"]]}
+                    store="goals"
+                  >
                     <input name="id" type="hidden" value={goal.id} />
-                    <Button aria-label="Delete goal" size="icon" type="submit" variant="ghost">
+                    <Button
+                      aria-label="Delete goal"
+                      size="icon"
+                      type="submit"
+                      variant="ghost"
+                    >
                       <Trash2Icon />
                     </Button>
-                  </form>
+                  </OfflineActionForm>
                 </div>
               </div>
             </div>

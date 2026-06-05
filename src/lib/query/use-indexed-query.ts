@@ -1,0 +1,194 @@
+"use client";
+
+import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+
+import {
+  readAll,
+  readOne,
+  upsertMany,
+  writeAll,
+} from "@/platform/indexed-db/crud";
+
+import type { StoreName, StoreValue } from "@/platform/indexed-db/config";
+
+type IndexedListQueryOptions<TStore extends StoreName> = {
+  queryKey: QueryKey;
+  store: TStore;
+  url: string;
+};
+
+type IndexedOneQueryOptions<TStore extends StoreName> =
+  IndexedListQueryOptions<TStore> & {
+    id: string;
+  };
+
+type IndexedDetailQueryOptions<TStore extends StoreName> =
+  IndexedOneQueryOptions<TStore>;
+
+export function useIndexedListQuery<TStore extends StoreName>({
+  queryKey,
+  store,
+  url,
+}: IndexedListQueryOptions<TStore>) {
+  const queryClient = useQueryClient();
+  const [cachedData, setCachedData] = useState<StoreValue<TStore>[]>();
+  const [hydrated, setHydrated] = useState(false);
+  const queryKeyHash = JSON.stringify(queryKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- queryKeyHash keeps equivalent query keys stable across renders.
+  const stableQueryKey = useMemo(() => queryKey, [queryKeyHash]);
+
+  useEffect(() => {
+    let active = true;
+
+    readAll(store)
+      .then((cached) => {
+        if (!active) {
+          return;
+        }
+
+        setCachedData(cached.length > 0 ? cached : undefined);
+
+        if (cached.length > 0) {
+          queryClient.setQueryData(stableQueryKey, cached);
+        }
+        setHydrated(true);
+      })
+      .catch(() => {
+        if (active) {
+          setHydrated(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [queryClient, queryKeyHash, stableQueryKey, store]);
+
+  return useQuery({
+    enabled: hydrated,
+    initialData: cachedData,
+    queryKey: stableQueryKey,
+    queryFn: async () => {
+      const rows = await fetchJson<StoreValue<TStore>[]>(url);
+      await writeAll(store, rows);
+
+      return rows;
+    },
+  });
+}
+
+export function useIndexedOneQuery<TStore extends StoreName>({
+  id,
+  queryKey,
+  store,
+  url,
+}: IndexedOneQueryOptions<TStore>) {
+  const queryClient = useQueryClient();
+  const [cachedData, setCachedData] = useState<StoreValue<TStore>>();
+  const [hydrated, setHydrated] = useState(false);
+  const queryKeyHash = JSON.stringify(queryKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- queryKeyHash keeps equivalent query keys stable across renders.
+  const stableQueryKey = useMemo(() => queryKey, [queryKeyHash]);
+
+  useEffect(() => {
+    let active = true;
+
+    readOne(store, id)
+      .then((cached) => {
+        if (!active) {
+          return;
+        }
+
+        setCachedData(cached);
+
+        if (cached) {
+          queryClient.setQueryData(stableQueryKey, cached);
+        }
+        setHydrated(true);
+      })
+      .catch(() => {
+        if (active) {
+          setHydrated(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, queryClient, queryKeyHash, stableQueryKey, store]);
+
+  return useQuery({
+    enabled: hydrated && Boolean(id),
+    initialData: cachedData,
+    queryKey: stableQueryKey,
+    queryFn: async () => {
+      const row = await fetchJson<StoreValue<TStore>>(url);
+      await upsertMany(store, [row]);
+
+      return row;
+    },
+  });
+}
+
+export function useIndexedDetailQuery<
+  TData extends { id: string },
+  TStore extends StoreName,
+>({ id, queryKey, store, url }: IndexedDetailQueryOptions<TStore>) {
+  const queryClient = useQueryClient();
+  const [cachedData, setCachedData] = useState<TData>();
+  const [hydrated, setHydrated] = useState(false);
+  const queryKeyHash = JSON.stringify(queryKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- queryKeyHash keeps equivalent query keys stable across renders.
+  const stableQueryKey = useMemo(() => queryKey, [queryKeyHash]);
+
+  useEffect(() => {
+    let active = true;
+
+    readOne(store, id)
+      .then((cached) => {
+        if (!active) {
+          return;
+        }
+
+        const row = cached as TData | undefined;
+        setCachedData(row);
+
+        if (row) {
+          queryClient.setQueryData(stableQueryKey, row);
+        }
+        setHydrated(true);
+      })
+      .catch(() => {
+        if (active) {
+          setHydrated(true);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, queryClient, queryKeyHash, stableQueryKey, store]);
+
+  return useQuery({
+    enabled: hydrated && Boolean(id),
+    initialData: cachedData,
+    queryKey: stableQueryKey,
+    queryFn: async () => {
+      const row = await fetchJson<TData>(url);
+      await upsertMany(store, [row as unknown as StoreValue<TStore>]);
+
+      return row;
+    },
+  });
+}
+
+export async function fetchJson<TData>(url: string): Promise<TData> {
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch ${url}`);
+  }
+
+  return response.json() as Promise<TData>;
+}

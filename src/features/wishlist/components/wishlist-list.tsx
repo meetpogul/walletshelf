@@ -4,12 +4,16 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { WISHLIST_PRIORITY_LABELS } from "@/features/wishlist/domain/constants";
 import {
   deleteWishlistItemAction,
   setWishlistPurchasedAction,
 } from "@/features/wishlist/server/actions";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 import type { WishlistItem } from "@/features/wishlist/domain/types";
 
@@ -62,30 +66,55 @@ export function WishlistList({ items }: WishlistListProps) {
               </p>
               <div className="flex shrink-0 items-center gap-1">
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="Edit wishlist item" href={`/planning?section=wishlist&item=${item.id}`}>
+                  <Link
+                    aria-label="Edit wishlist item"
+                    href={`/planning?section=wishlist&item=${item.id}`}
+                  >
                     <PencilIcon />
                   </Link>
                 </Button>
-                <form action={setWishlistPurchasedAction}>
+                <OfflineActionForm
+                  action={setWishlistPurchasedAction}
+                  actionName="setWishlistPurchasedAction"
+                  invalidateKeys={[["wishlist"], ["goals"]]}
+                  store="wishlist"
+                >
                   <input name="id" type="hidden" value={item.id} />
-                  <input name="goalId" type="hidden" value={item.savings_goal_id ?? ""} />
+                  <input
+                    name="goalId"
+                    type="hidden"
+                    value={item.savings_goal_id ?? ""}
+                  />
                   <input
                     name="isPurchased"
                     type="hidden"
                     value={item.is_purchased ? "false" : "true"}
                   />
                   <Button
-                    aria-label={item.is_purchased ? "Mark item unpurchased" : "Mark item purchased"}
+                    aria-label={
+                      item.is_purchased
+                        ? "Mark item unpurchased"
+                        : "Mark item purchased"
+                    }
                     size="icon"
                     type="submit"
                     variant="ghost"
                   >
                     <CheckCircle2Icon />
                   </Button>
-                </form>
-                <form action={deleteWishlistItemAction}>
+                </OfflineActionForm>
+                <OfflineActionForm
+                  action={deleteWishlistItemAction}
+                  actionName="deleteWishlistItemAction"
+                  invalidateKeys={[["wishlist"], ["goals"]]}
+                  store="wishlist"
+                >
                   <input name="id" type="hidden" value={item.id} />
-                  <input name="goalId" type="hidden" value={item.savings_goal_id ?? ""} />
+                  <input
+                    name="goalId"
+                    type="hidden"
+                    value={item.savings_goal_id ?? ""}
+                  />
                   <Button
                     aria-label="Delete wishlist item"
                     size="icon"
@@ -94,7 +123,7 @@ export function WishlistList({ items }: WishlistListProps) {
                   >
                     <Trash2Icon />
                   </Button>
-                </form>
+                </OfflineActionForm>
               </div>
             </div>
           </div>

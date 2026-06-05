@@ -43,16 +43,16 @@ export async function getInsightsOverview(
     goals,
     loans,
   ] = await Promise.all([
-      getFinancialHealth(supabase),
-      getTransactions(supabase, { from: getMonthsAgoDate(now, 5) }),
-      getBudgets(supabase),
-      getRecurringRules(supabase),
-      getDailyLimit(supabase),
-      getEmiReminders(supabase),
-      getDebts(supabase),
-      getGoals(supabase),
-      getLoans(supabase),
-    ]);
+    getFinancialHealth(supabase),
+    getTransactions(supabase, { from: getMonthsAgoDate(now, 5) }),
+    getBudgets(supabase),
+    getRecurringRules(supabase),
+    getDailyLimit(supabase),
+    getEmiReminders(supabase),
+    getDebts(supabase),
+    getGoals(supabase),
+    getLoans(supabase),
+  ]);
   const report = buildMonthlyReport(transactions, now);
   const trendPoints = buildTrendPoints(transactions, now);
   const dueRecurringRules = getDueRecurringRules(
@@ -112,7 +112,7 @@ async function getFinancialHealth(supabase: SupabaseClient) {
   return mapFinancialHealthRow(data as HealthScoreRow | null);
 }
 
-async function getDailyLimit(supabase: SupabaseClient) {
+export async function getDailyLimit(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("profiles")
     .select("daily_limit")
@@ -143,7 +143,9 @@ function getCurrentMonthTransactions(
 ) {
   const monthKey = monthKeyFromDate(now);
 
-  return transactions.filter((transaction) => transaction.date.startsWith(monthKey));
+  return transactions.filter((transaction) =>
+    transaction.date.startsWith(monthKey),
+  );
 }
 
 function getDailyExpense(
@@ -169,9 +171,7 @@ function getDueRecurringRules(
   maxDate.setDate(maxDate.getDate() + reminderDays);
   const maxKey = maxDate.toISOString().slice(0, 10);
 
-  return rules.filter(
-    (rule) => rule.is_active && rule.next_due_date <= maxKey,
-  );
+  return rules.filter((rule) => rule.is_active && rule.next_due_date <= maxKey);
 }
 
 function getMonthsAgoDate(now: Date, monthsAgo: number) {

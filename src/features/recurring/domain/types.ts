@@ -25,6 +25,7 @@ export type RecurringRule = {
   is_active: boolean;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
   accounts?: Pick<Account, "id" | "name" | "type"> | null;
   categories?: Pick<Category, "id" | "name" | "icon" | "type" | "color"> | null;
 };

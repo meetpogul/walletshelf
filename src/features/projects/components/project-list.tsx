@@ -1,15 +1,25 @@
 import Link from "next/link";
-import { ArchiveIcon, EyeIcon, PencilIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import {
+  ArchiveIcon,
+  EyeIcon,
+  PencilIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { PROJECT_STATUS_LABELS } from "@/features/projects/domain/constants";
 import {
   deleteProjectAction,
   setProjectActiveAction,
 } from "@/features/projects/server/actions";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 import type { ProjectWithSummary } from "@/features/projects/domain/types";
 
@@ -41,7 +51,9 @@ export function ProjectList({ projects }: ProjectListProps) {
                 <Badge>{PROJECT_STATUS_LABELS[project.summary.status]}</Badge>
               </div>
               <p className="text-muted-foreground mt-1 text-xs">
-                {project.start_date ? formatDate(project.start_date) : "No start"}
+                {project.start_date
+                  ? formatDate(project.start_date)
+                  : "No start"}
                 {" - "}
                 {project.end_date ? formatDate(project.end_date) : "No end"}
               </p>
@@ -62,33 +74,60 @@ export function ProjectList({ projects }: ProjectListProps) {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="View project" href={`/planning/projects/${project.id}`}>
+                  <Link
+                    aria-label="View project"
+                    href={`/planning/projects/${project.id}`}
+                  >
                     <EyeIcon />
                   </Link>
                 </Button>
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="Edit project" href={`/planning?section=projects&project=${project.id}`}>
+                  <Link
+                    aria-label="Edit project"
+                    href={`/planning?section=projects&project=${project.id}`}
+                  >
                     <PencilIcon />
                   </Link>
                 </Button>
-                <form action={setProjectActiveAction}>
+                <OfflineActionForm
+                  action={setProjectActiveAction}
+                  actionName="setProjectActiveAction"
+                  invalidateKeys={[["projects"]]}
+                  store="projects"
+                >
                   <input name="id" type="hidden" value={project.id} />
-                  <input name="isActive" type="hidden" value={project.is_active ? "false" : "true"} />
+                  <input
+                    name="isActive"
+                    type="hidden"
+                    value={project.is_active ? "false" : "true"}
+                  />
                   <Button
-                    aria-label={project.is_active ? "Archive project" : "Resume project"}
+                    aria-label={
+                      project.is_active ? "Archive project" : "Resume project"
+                    }
                     size="icon"
                     type="submit"
                     variant="ghost"
                   >
                     {project.is_active ? <ArchiveIcon /> : <RotateCcwIcon />}
                   </Button>
-                </form>
-                <form action={deleteProjectAction}>
+                </OfflineActionForm>
+                <OfflineActionForm
+                  action={deleteProjectAction}
+                  actionName="deleteProjectAction"
+                  invalidateKeys={[["projects"]]}
+                  store="projects"
+                >
                   <input name="id" type="hidden" value={project.id} />
-                  <Button aria-label="Delete project" size="icon" type="submit" variant="ghost">
+                  <Button
+                    aria-label="Delete project"
+                    size="icon"
+                    type="submit"
+                    variant="ghost"
+                  >
                     <Trash2Icon />
                   </Button>
-                </form>
+                </OfflineActionForm>
               </div>
             </div>
           </div>

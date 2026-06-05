@@ -20,12 +20,10 @@ import {
 } from "@/features/loans/domain/loan.schema";
 import { recordLoanPaymentAction } from "@/features/loans/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Category } from "@/features/categories/domain/types";
-import type {
-  Loan,
-  LoanPaymentAccount,
-} from "@/features/loans/domain/types";
+import type { Loan, LoanPaymentAccount } from "@/features/loans/domain/types";
 import type { ActionState } from "@/lib/actions/state";
 import type { RefObject } from "react";
 
@@ -62,15 +60,25 @@ export function LoanPaymentForm({
       note: "",
       payment_date: loan.next_emi_date,
       payment_type: "emi",
-      principal_amount: String(Math.min(loan.emi_amount, loan.outstanding_amount)),
+      principal_amount: String(
+        Math.min(loan.emi_amount, loan.outstanding_amount),
+      ),
       total_amount: String(loan.emi_amount),
     },
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       <input name="loanId" type="hidden" value={loan.id} />
-      <FormField error={errors.payment_type?.message ?? state.fieldErrors?.payment_type} htmlFor="payment_type" label="Payment type">
+      <FormField
+        error={errors.payment_type?.message ?? state.fieldErrors?.payment_type}
+        htmlFor="payment_type"
+        label="Payment type"
+      >
         <Select id="payment_type" {...register("payment_type")}>
           {LOAN_PAYMENT_TYPES.map((type) => (
             <option key={type} value={type}>
@@ -80,7 +88,11 @@ export function LoanPaymentForm({
         </Select>
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.account_id?.message ?? state.fieldErrors?.account_id} htmlFor="payment_account_id" label="Account">
+        <FormField
+          error={errors.account_id?.message ?? state.fieldErrors?.account_id}
+          htmlFor="payment_account_id"
+          label="Account"
+        >
           <Select id="payment_account_id" {...register("account_id")}>
             {accounts.map((account) => (
               <option key={account.id} value={account.id}>
@@ -100,27 +112,77 @@ export function LoanPaymentForm({
           </Select>
         </FormField>
       </div>
-      <FormField error={errors.payment_date?.message ?? state.fieldErrors?.payment_date} htmlFor="payment_date" label="Date">
+      <FormField
+        error={errors.payment_date?.message ?? state.fieldErrors?.payment_date}
+        htmlFor="payment_date"
+        label="Date"
+      >
         <Input id="payment_date" type="date" {...register("payment_date")} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.total_amount?.message ?? state.fieldErrors?.total_amount} htmlFor="total_amount" label="Total">
-          <Input id="total_amount" inputMode="decimal" {...register("total_amount")} />
+        <FormField
+          error={
+            errors.total_amount?.message ?? state.fieldErrors?.total_amount
+          }
+          htmlFor="total_amount"
+          label="Total"
+        >
+          <Input
+            id="total_amount"
+            inputMode="decimal"
+            {...register("total_amount")}
+          />
         </FormField>
-        <FormField error={errors.principal_amount?.message ?? state.fieldErrors?.principal_amount} htmlFor="principal_amount" label="Principal">
-          <Input id="principal_amount" inputMode="decimal" {...register("principal_amount")} />
+        <FormField
+          error={
+            errors.principal_amount?.message ??
+            state.fieldErrors?.principal_amount
+          }
+          htmlFor="principal_amount"
+          label="Principal"
+        >
+          <Input
+            id="principal_amount"
+            inputMode="decimal"
+            {...register("principal_amount")}
+          />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.interest_amount?.message ?? state.fieldErrors?.interest_amount} htmlFor="interest_amount" label="Interest">
-          <Input id="interest_amount" inputMode="decimal" {...register("interest_amount")} />
+        <FormField
+          error={
+            errors.interest_amount?.message ??
+            state.fieldErrors?.interest_amount
+          }
+          htmlFor="interest_amount"
+          label="Interest"
+        >
+          <Input
+            id="interest_amount"
+            inputMode="decimal"
+            {...register("interest_amount")}
+          />
         </FormField>
-        <FormField error={errors.extra_amount?.message ?? state.fieldErrors?.extra_amount} htmlFor="extra_amount" label="Extra">
-          <Input id="extra_amount" inputMode="decimal" {...register("extra_amount")} />
+        <FormField
+          error={
+            errors.extra_amount?.message ?? state.fieldErrors?.extra_amount
+          }
+          htmlFor="extra_amount"
+          label="Extra"
+        >
+          <Input
+            id="extra_amount"
+            inputMode="decimal"
+            {...register("extra_amount")}
+          />
         </FormField>
       </div>
       <FormField htmlFor="payment_note" label="Note">
-        <Textarea id="payment_note" placeholder="Optional" {...register("note")} />
+        <Textarea
+          id="payment_note"
+          placeholder="Optional"
+          {...register("note")}
+        />
       </FormField>
       <ActionStatus state={state} />
       <Button className="h-11 w-full" disabled={isPending}>
@@ -142,7 +204,13 @@ export function LoanPaymentFormContainer({
 }) {
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
     recordLoanPaymentAction,
+    {
+      actionName: "recordLoanPaymentAction",
+      invalidateKeys: [["accounts"], ["loans"], ["transactions"]],
+      store: "loan_payments",
+    },
   );
+  useActionInvalidation(state, [["accounts"], ["loans"], ["transactions"]]);
 
   return (
     <LoanPaymentForm

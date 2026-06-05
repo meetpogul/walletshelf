@@ -150,13 +150,12 @@ describe("TransactionFormContainer", () => {
     expect(screen.getByLabelText("Category")).toHaveValue("");
   });
 
-  it("renders compact mode with category without icon", () => {
+  it("renders with category without icon", () => {
     const noIconCategories = [{ ...categoriesFixture[0]!, icon: null }];
     render(
       <TransactionFormContainer
         accounts={accountsFixture}
         categories={noIconCategories}
-        compact={true}
       />,
     );
     expect(screen.getByRole("option", { name: "Food & Dining" })).toBeVisible(); // no icon space
@@ -181,6 +180,32 @@ describe("TransactionFormContainer", () => {
     expect(
       screen.getByRole("button", { name: /update transaction/i }),
     ).toBeEnabled();
+  });
+
+  it("toggles the mobile keypad for amount entry", async () => {
+    const user = userEvent.setup();
+    render(
+      <TransactionFormContainer
+        accounts={accountsFixture}
+        categories={categoriesFixture}
+      />,
+    );
+
+    const keypadToggle = screen.getByTitle("Hide numeric keypad");
+    expect(screen.getByTestId("keypad-btn-done")).toBeVisible();
+
+    await user.click(keypadToggle);
+
+    expect(screen.getByTitle("Show numeric keypad")).toBeVisible();
+    expect(screen.queryByTestId("keypad-btn-done")).toBeNull();
+
+    await user.click(screen.getByTitle("Show numeric keypad"));
+
+    expect(screen.getByTitle("Hide numeric keypad")).toBeVisible();
+
+    await user.click(screen.getByTestId("keypad-btn-done"));
+
+    expect(screen.getByTitle("Show numeric keypad")).toBeVisible();
   });
 
   it("disables submit when no account exists", () => {
@@ -225,7 +250,7 @@ describe("TransactionFormContainer", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^saving/i })).toBeDisabled();
   });
 
   it("handles fallback gracefully when no categories exist", () => {

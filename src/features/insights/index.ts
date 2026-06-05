@@ -4,6 +4,7 @@ export { InsightsTrends } from "./components/insights-trends";
 export { MonthlyReportCard } from "./components/monthly-report";
 export { NotificationSettingsFormContainer } from "./components/notification-settings-form";
 export { NotificationsList } from "./components/notifications-list";
+export { useInsights, useNotificationSettings } from "./hooks/use-insights";
 export * from "./domain/constants";
 export * from "./domain/insights.schema";
 export * from "./domain/metrics";

@@ -18,6 +18,7 @@ import {
   updateProjectAction,
 } from "@/features/projects/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Project } from "@/features/projects/domain/types";
 import type { ActionState } from "@/lib/actions/state";
@@ -57,35 +58,80 @@ export function ProjectForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       {project ? <input name="id" type="hidden" value={project.id} /> : null}
-      <FormField error={errors.name?.message ?? state.fieldErrors?.name} htmlFor="project_name" label="Name">
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="project_name"
+        label="Name"
+      >
         <Input id="project_name" placeholder="Goa trip" {...register("name")} />
       </FormField>
-      <FormField error={errors.budget?.message ?? state.fieldErrors?.budget} htmlFor="project_budget" label="Budget">
-        <Input id="project_budget" inputMode="decimal" placeholder="50000" {...register("budget")} />
+      <FormField
+        error={errors.budget?.message ?? state.fieldErrors?.budget}
+        htmlFor="project_budget"
+        label="Budget"
+      >
+        <Input
+          id="project_budget"
+          inputMode="decimal"
+          placeholder="50000"
+          {...register("budget")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.start_date?.message ?? state.fieldErrors?.start_date} htmlFor="project_start_date" label="Starts">
-          <Input id="project_start_date" type="date" {...register("start_date")} />
+        <FormField
+          error={errors.start_date?.message ?? state.fieldErrors?.start_date}
+          htmlFor="project_start_date"
+          label="Starts"
+        >
+          <Input
+            id="project_start_date"
+            type="date"
+            {...register("start_date")}
+          />
         </FormField>
-        <FormField error={errors.end_date?.message ?? state.fieldErrors?.end_date} htmlFor="project_end_date" label="Ends">
+        <FormField
+          error={errors.end_date?.message ?? state.fieldErrors?.end_date}
+          htmlFor="project_end_date"
+          label="Ends"
+        >
           <Input id="project_end_date" type="date" {...register("end_date")} />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField htmlFor="project_icon" label="Icon">
-          <Input id="project_icon" placeholder="Optional" {...register("icon")} />
+          <Input
+            id="project_icon"
+            placeholder="Optional"
+            {...register("icon")}
+          />
         </FormField>
         <FormField htmlFor="project_color" label="Color">
-          <Input id="project_color" placeholder="Optional" {...register("color")} />
+          <Input
+            id="project_color"
+            placeholder="Optional"
+            {...register("color")}
+          />
         </FormField>
       </div>
       <FormField htmlFor="project_notes" label="Notes">
-        <Textarea id="project_notes" placeholder="Optional" {...register("notes")} />
+        <Textarea
+          id="project_notes"
+          placeholder="Optional"
+          {...register("notes")}
+        />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_active")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_active")}
+        />
         Active
       </label>
       <ActionStatus state={state} />
@@ -99,7 +145,15 @@ export function ProjectForm({
 
 export function ProjectFormContainer({ project }: { project?: Project }) {
   const action = project ? updateProjectAction : createProjectAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: project ? "updateProjectAction" : "createProjectAction",
+      invalidateKeys: [["projects"]],
+      store: "projects",
+    },
+  );
+  useActionInvalidation(state, [["projects"]]);
 
   return (
     <ProjectForm

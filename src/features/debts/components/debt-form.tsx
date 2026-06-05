@@ -10,13 +10,20 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { DEBT_TYPES, DEBT_TYPE_LABELS } from "@/features/debts/domain/constants";
+import {
+  DEBT_TYPES,
+  DEBT_TYPE_LABELS,
+} from "@/features/debts/domain/constants";
 import {
   debtFormSchema,
   type DebtFormValues,
 } from "@/features/debts/domain/debt.schema";
-import { createDebtAction, updateDebtAction } from "@/features/debts/server/actions";
+import {
+  createDebtAction,
+  updateDebtAction,
+} from "@/features/debts/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Debt } from "@/features/debts/domain/types";
 import type { ActionState } from "@/lib/actions/state";
@@ -54,16 +61,36 @@ export function DebtForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       {debt ? <input name="id" type="hidden" value={debt.id} /> : null}
-      <FormField error={errors.person_name?.message ?? state.fieldErrors?.person_name} htmlFor="person_name" label="Who">
-        <Input id="person_name" placeholder="Person name" {...register("person_name")} />
+      <FormField
+        error={errors.person_name?.message ?? state.fieldErrors?.person_name}
+        htmlFor="person_name"
+        label="Who"
+      >
+        <Input
+          id="person_name"
+          placeholder="Person name"
+          {...register("person_name")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.amount?.message ?? state.fieldErrors?.amount} htmlFor="debt_amount" label="Amount">
+        <FormField
+          error={errors.amount?.message ?? state.fieldErrors?.amount}
+          htmlFor="debt_amount"
+          label="Amount"
+        >
           <Input id="debt_amount" inputMode="decimal" {...register("amount")} />
         </FormField>
-        <FormField error={errors.type?.message ?? state.fieldErrors?.type} htmlFor="debt_type" label="Type">
+        <FormField
+          error={errors.type?.message ?? state.fieldErrors?.type}
+          htmlFor="debt_type"
+          label="Type"
+        >
           <Select id="debt_type" {...register("type")}>
             {DEBT_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -73,14 +100,22 @@ export function DebtForm({
           </Select>
         </FormField>
       </div>
-      <FormField error={errors.due_date?.message ?? state.fieldErrors?.due_date} htmlFor="debt_due_date" label="Due date">
+      <FormField
+        error={errors.due_date?.message ?? state.fieldErrors?.due_date}
+        htmlFor="debt_due_date"
+        label="Due date"
+      >
         <Input id="debt_due_date" type="date" {...register("due_date")} />
       </FormField>
       <FormField htmlFor="debt_note" label="Note">
         <Textarea id="debt_note" placeholder="Optional" {...register("note")} />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_settled")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_settled")}
+        />
         Settled
       </label>
       <ActionStatus state={state} />
@@ -94,7 +129,15 @@ export function DebtForm({
 
 export function DebtFormContainer({ debt }: { debt?: Debt }) {
   const action = debt ? updateDebtAction : createDebtAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: debt ? "updateDebtAction" : "createDebtAction",
+      invalidateKeys: [["debts"], ["insights"]],
+      store: "debts",
+    },
+  );
+  useActionInvalidation(state, [["debts"], ["insights"]]);
 
   return (
     <DebtForm

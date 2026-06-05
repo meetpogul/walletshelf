@@ -10,7 +10,10 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { WISHLIST_PRIORITIES, WISHLIST_PRIORITY_LABELS } from "@/features/wishlist/domain/constants";
+import {
+  WISHLIST_PRIORITIES,
+  WISHLIST_PRIORITY_LABELS,
+} from "@/features/wishlist/domain/constants";
 import {
   wishlistFormSchema,
   type WishlistFormValues,
@@ -20,6 +23,7 @@ import {
   updateWishlistItemAction,
 } from "@/features/wishlist/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Goal } from "@/features/goals/domain/types";
 import type { WishlistItem } from "@/features/wishlist/domain/types";
@@ -62,16 +66,41 @@ export function WishlistForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       {item ? <input name="id" type="hidden" value={item.id} /> : null}
-      <FormField error={errors.name?.message ?? state.fieldErrors?.name} htmlFor="wishlist_name" label="Item">
-        <Input id="wishlist_name" placeholder="MacBook, trip, course..." {...register("name")} />
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="wishlist_name"
+        label="Item"
+      >
+        <Input
+          id="wishlist_name"
+          placeholder="MacBook, trip, course..."
+          {...register("name")}
+        />
       </FormField>
-      <FormField error={errors.amount?.message ?? state.fieldErrors?.amount} htmlFor="wishlist_amount" label="Amount">
-        <Input id="wishlist_amount" inputMode="decimal" placeholder="75000" {...register("amount")} />
+      <FormField
+        error={errors.amount?.message ?? state.fieldErrors?.amount}
+        htmlFor="wishlist_amount"
+        label="Amount"
+      >
+        <Input
+          id="wishlist_amount"
+          inputMode="decimal"
+          placeholder="75000"
+          {...register("amount")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.priority?.message ?? state.fieldErrors?.priority} htmlFor="priority" label="Priority">
+        <FormField
+          error={errors.priority?.message ?? state.fieldErrors?.priority}
+          htmlFor="priority"
+          label="Priority"
+        >
           <Select id="priority" {...register("priority")}>
             {WISHLIST_PRIORITIES.map((priority) => (
               <option key={priority} value={priority}>
@@ -81,7 +110,10 @@ export function WishlistForm({
           </Select>
         </FormField>
         <FormField
-          error={errors.savings_goal_id?.message ?? state.fieldErrors?.savings_goal_id}
+          error={
+            errors.savings_goal_id?.message ??
+            state.fieldErrors?.savings_goal_id
+          }
           htmlFor="savings_goal_id"
           label="Linked goal"
         >
@@ -95,17 +127,37 @@ export function WishlistForm({
           </Select>
         </FormField>
       </div>
-      <FormField error={errors.target_date?.message ?? state.fieldErrors?.target_date} htmlFor="target_date" label="Target date">
+      <FormField
+        error={errors.target_date?.message ?? state.fieldErrors?.target_date}
+        htmlFor="target_date"
+        label="Target date"
+      >
         <Input id="target_date" type="date" {...register("target_date")} />
       </FormField>
-      <FormField error={errors.url?.message ?? state.fieldErrors?.url} htmlFor="wishlist_url" label="URL">
-        <Input id="wishlist_url" placeholder="https://..." {...register("url")} />
+      <FormField
+        error={errors.url?.message ?? state.fieldErrors?.url}
+        htmlFor="wishlist_url"
+        label="URL"
+      >
+        <Input
+          id="wishlist_url"
+          placeholder="https://..."
+          {...register("url")}
+        />
       </FormField>
       <FormField htmlFor="wishlist_notes" label="Notes">
-        <Textarea id="wishlist_notes" placeholder="Optional" {...register("notes")} />
+        <Textarea
+          id="wishlist_notes"
+          placeholder="Optional"
+          {...register("notes")}
+        />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_purchased")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_purchased")}
+        />
         Purchased
       </label>
       <ActionStatus state={state} />
@@ -125,7 +177,17 @@ export function WishlistFormContainer({
   item?: WishlistItem;
 }) {
   const action = item ? updateWishlistItemAction : createWishlistItemAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: item
+        ? "updateWishlistItemAction"
+        : "createWishlistItemAction",
+      invalidateKeys: [["wishlist"], ["goals"]],
+      store: "wishlist",
+    },
+  );
+  useActionInvalidation(state, [["wishlist"], ["goals"]]);
 
   return (
     <WishlistForm

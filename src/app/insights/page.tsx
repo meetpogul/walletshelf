@@ -1,22 +1,18 @@
 import type { Metadata } from "next";
 
+import { AppShell } from "@/components/layout";
+
+import { InsightsView } from "./insights-view";
+
 export const metadata: Metadata = {
   title: "Insights",
   description: "Financial health, reports, alerts, and trends.",
 };
 
-import { AppShell } from "@/components/layout";
-import { getSupabaseAndUser } from "@/features/auth/server/session";
-import { InsightsDashboard } from "@/features/insights";
-import { getInsightsOverview } from "@/features/insights/server/queries";
-
-export default async function InsightsPage() {
-  const { supabase } = await getSupabaseAndUser();
-  const overview = await getInsightsOverview(supabase);
-
+export default function InsightsPage() {
   return (
     <AppShell>
-      <InsightsDashboard overview={overview} />
+      <InsightsView />
     </AppShell>
   );
 }

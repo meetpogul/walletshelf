@@ -23,6 +23,7 @@ import {
   updateSubscriptionAction,
 } from "@/features/subscriptions/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Category } from "@/features/categories/domain/types";
@@ -71,16 +72,44 @@ export function SubscriptionForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
-      {subscription ? <input name="id" type="hidden" value={subscription.id} /> : null}
-      <FormField error={errors.name?.message ?? state.fieldErrors?.name} htmlFor="subscription_name" label="Name">
-        <Input id="subscription_name" placeholder="Netflix" {...register("name")} />
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
+      {subscription ? (
+        <input name="id" type="hidden" value={subscription.id} />
+      ) : null}
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="subscription_name"
+        label="Name"
+      >
+        <Input
+          id="subscription_name"
+          placeholder="Netflix"
+          {...register("name")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.amount?.message ?? state.fieldErrors?.amount} htmlFor="subscription_amount" label="Amount">
-          <Input id="subscription_amount" inputMode="decimal" {...register("amount")} />
+        <FormField
+          error={errors.amount?.message ?? state.fieldErrors?.amount}
+          htmlFor="subscription_amount"
+          label="Amount"
+        >
+          <Input
+            id="subscription_amount"
+            inputMode="decimal"
+            {...register("amount")}
+          />
         </FormField>
-        <FormField error={errors.billing_cycle?.message ?? state.fieldErrors?.billing_cycle} htmlFor="billing_cycle" label="Billing">
+        <FormField
+          error={
+            errors.billing_cycle?.message ?? state.fieldErrors?.billing_cycle
+          }
+          htmlFor="billing_cycle"
+          label="Billing"
+        >
           <Select id="billing_cycle" {...register("billing_cycle")}>
             {BILLING_CYCLES.map((cycle) => (
               <option key={cycle} value={cycle}>
@@ -113,30 +142,81 @@ export function SubscriptionForm({
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.next_renewal_date?.message ?? state.fieldErrors?.next_renewal_date} htmlFor="next_renewal_date" label="Next renewal">
-          <Input id="next_renewal_date" type="date" {...register("next_renewal_date")} />
+        <FormField
+          error={
+            errors.next_renewal_date?.message ??
+            state.fieldErrors?.next_renewal_date
+          }
+          htmlFor="next_renewal_date"
+          label="Next renewal"
+        >
+          <Input
+            id="next_renewal_date"
+            type="date"
+            {...register("next_renewal_date")}
+          />
         </FormField>
-        <FormField error={errors.last_used_date?.message ?? state.fieldErrors?.last_used_date} htmlFor="last_used_date" label="Last used">
-          <Input id="last_used_date" type="date" {...register("last_used_date")} />
+        <FormField
+          error={
+            errors.last_used_date?.message ?? state.fieldErrors?.last_used_date
+          }
+          htmlFor="last_used_date"
+          label="Last used"
+        >
+          <Input
+            id="last_used_date"
+            type="date"
+            {...register("last_used_date")}
+          />
         </FormField>
       </div>
-      <FormField error={errors.reminder_days?.message ?? state.fieldErrors?.reminder_days} htmlFor="reminder_days" label="Reminder days">
-        <Input id="reminder_days" inputMode="numeric" {...register("reminder_days")} />
+      <FormField
+        error={
+          errors.reminder_days?.message ?? state.fieldErrors?.reminder_days
+        }
+        htmlFor="reminder_days"
+        label="Reminder days"
+      >
+        <Input
+          id="reminder_days"
+          inputMode="numeric"
+          {...register("reminder_days")}
+        />
       </FormField>
-      <FormField error={errors.url?.message ?? state.fieldErrors?.url} htmlFor="subscription_url" label="URL">
-        <Input id="subscription_url" placeholder="https://..." {...register("url")} />
+      <FormField
+        error={errors.url?.message ?? state.fieldErrors?.url}
+        htmlFor="subscription_url"
+        label="URL"
+      >
+        <Input
+          id="subscription_url"
+          placeholder="https://..."
+          {...register("url")}
+        />
       </FormField>
       <FormField htmlFor="subscription_notes" label="Notes">
-        <Textarea id="subscription_notes" placeholder="Optional" {...register("notes")} />
+        <Textarea
+          id="subscription_notes"
+          placeholder="Optional"
+          {...register("notes")}
+        />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_active")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_active")}
+        />
         Active
       </label>
       <ActionStatus state={state} />
       <Button disabled={isPending}>
         <CheckIcon data-icon="inline-start" />
-        {isPending ? "Saving..." : subscription ? "Update subscription" : "Save subscription"}
+        {isPending
+          ? "Saving..."
+          : subscription
+            ? "Update subscription"
+            : "Save subscription"}
       </Button>
     </form>
   );
@@ -151,8 +231,20 @@ export function SubscriptionFormContainer({
   categories: Category[];
   subscription?: Subscription;
 }) {
-  const action = subscription ? updateSubscriptionAction : createSubscriptionAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const action = subscription
+    ? updateSubscriptionAction
+    : createSubscriptionAction;
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: subscription
+        ? "updateSubscriptionAction"
+        : "createSubscriptionAction",
+      invalidateKeys: [["subscriptions"]],
+      store: "subscriptions",
+    },
+  );
+  useActionInvalidation(state, [["subscriptions"]]);
 
   return (
     <SubscriptionForm

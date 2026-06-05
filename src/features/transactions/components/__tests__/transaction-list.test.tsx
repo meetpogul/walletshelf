@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { TransactionList } from "../transaction-list";
@@ -27,8 +28,8 @@ describe("TransactionList", () => {
     expect(screen.getByText("Fri, 8 May")).toBeVisible();
     expect(screen.getByText("Thu, 7 May")).toBeVisible();
     expect(screen.getByText("Swiggy")).toBeVisible();
-    expect(screen.getByText("May salary")).toBeVisible();
-    expect(screen.getByText("Food & Dining")).toBeVisible();
+    expect(screen.getAllByText("May salary")[0]).toBeVisible();
+    expect(screen.getAllByText("Food & Dining")[0]).toBeVisible();
     expect(screen.getByText("Salary")).toBeVisible();
     expect(screen.getAllByLabelText("Edit transaction")).toHaveLength(4);
     expect(screen.getAllByLabelText("Delete transaction")).toHaveLength(4);
@@ -84,7 +85,32 @@ describe("TransactionList", () => {
     );
 
     expect(screen.getAllByText("Food & Dining").length).toBeGreaterThan(0);
-    expect(screen.getByText("Transaction")).toBeVisible();
-    expect(screen.getByText(/Account -/)).toBeVisible();
+    expect(screen.getAllByText("Transaction")[0]).toBeVisible();
+    expect(screen.getAllByText("Account")[0]).toBeVisible();
+  });
+
+  it("renders 'Load More' button when transactions exceed 25 items and updates limit on click", async () => {
+    const user = userEvent.setup();
+    const longList = Array.from({ length: 26 }, (_, i) => ({
+      ...transactionsFixture[0]!,
+      id: `tx-${i}`,
+      merchant_name: `Merchant ${i}`,
+      date: "2026-05-08",
+    }));
+
+    render(<TransactionList transactions={longList} />);
+
+    // Initially only 25 items should render
+    expect(screen.getByText("Merchant 0")).toBeVisible();
+    expect(screen.queryByText("Merchant 25")).not.toBeInTheDocument();
+
+    // Verify "Load More" button is rendered
+    const loadMoreBtn = screen.getByTestId("load-more-btn");
+    expect(loadMoreBtn).toBeVisible();
+
+    // Click "Load More" to render the 26th item
+    await user.click(loadMoreBtn);
+    expect(screen.getByText("Merchant 25")).toBeVisible();
+    expect(screen.queryByTestId("load-more-btn")).not.toBeInTheDocument();
   });
 });

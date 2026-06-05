@@ -15,6 +15,7 @@ export type Goal = {
   is_achieved: boolean;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
 };
 
 export type GoalProgress = {

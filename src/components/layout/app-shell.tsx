@@ -1,11 +1,20 @@
 import type { ReactNode } from "react";
-import { LogOutIcon, PlusIcon, SettingsIcon, WalletCardsIcon } from "lucide-react";
+import {
+  LogOutIcon,
+  PlusIcon,
+  SettingsIcon,
+  WalletCardsIcon,
+} from "lucide-react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/features/auth/server/actions";
 
 import { AppNav } from "./app-nav";
+import { AppDrawers } from "./app-drawers";
+import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
+import { ConnectivityBar } from "./connectivity-bar";
+import { SyncStatus } from "./sync-status";
 
 type AppShellProps = {
   children: ReactNode;
@@ -13,21 +22,24 @@ type AppShellProps = {
 
 export function AppShell({ children }: AppShellProps) {
   return (
-    <main className="bg-background text-foreground min-h-svh">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pb-[calc(env(safe-area-inset-bottom)+8.5rem)] pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
+    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:pb-8 md:pb-0">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
         <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:gap-4 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-4">
-            <Link className="flex items-center gap-3" href="/">
-              <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
-                <WalletCardsIcon />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-semibold">Expense Manager</span>
-                <span className="text-muted-foreground text-xs">
-                  Personal tracking
-                </span>
-              </div>
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link className="flex items-center gap-3" href="/">
+                <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
+                  <WalletCardsIcon />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-semibold">Expense Manager</span>
+                  <span className="text-muted-foreground text-xs">
+                    Personal tracking
+                  </span>
+                </div>
+              </Link>
+              <SyncStatus />
+            </div>
             <div className="flex items-center gap-2">
               <Button asChild className="hidden sm:inline-flex" size="sm">
                 <Link href="/transactions">
@@ -35,12 +47,19 @@ export function AppShell({ children }: AppShellProps) {
                   Add
                 </Link>
               </Button>
-              <Button asChild aria-label="Settings" size="icon" variant="ghost">
+              <PwaInstallPrompt variant="header" />
+              <Button
+                asChild
+                aria-label="Settings"
+                size="icon"
+                variant="ghost"
+                className="hidden md:inline-flex"
+              >
                 <Link href="/settings">
                   <SettingsIcon />
                 </Link>
               </Button>
-              <form action={signOutAction}>
+              <form action={signOutAction} className="hidden md:block">
                 <Button
                   aria-label="Sign out"
                   size="icon"
@@ -52,10 +71,17 @@ export function AppShell({ children }: AppShellProps) {
               </form>
             </div>
           </div>
-          <AppNav />
+          <AppNav variant="top" />
         </header>
         {children}
       </div>
+
+      {/* Mobile navigation: outside header to avoid backdrop-filter container bugs */}
+      <AppNav variant="bottom" />
+
+      {/* Global Bottom Drawers */}
+      <AppDrawers />
+      <ConnectivityBar />
     </main>
   );
 }

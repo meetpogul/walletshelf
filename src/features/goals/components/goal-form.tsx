@@ -12,8 +12,12 @@ import {
   goalFormSchema,
   type GoalFormValues,
 } from "@/features/goals/domain/goal.schema";
-import { createGoalAction, updateGoalAction } from "@/features/goals/server/actions";
+import {
+  createGoalAction,
+  updateGoalAction,
+} from "@/features/goals/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Goal } from "@/features/goals/domain/types";
 import type { ActionState } from "@/lib/actions/state";
@@ -52,28 +56,58 @@ export function GoalForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       {goal ? <input name="id" type="hidden" value={goal.id} /> : null}
-      <FormField error={errors.name?.message ?? state.fieldErrors?.name} htmlFor="goal_name" label="Name">
-        <Input id="goal_name" placeholder="Emergency fund" {...register("name")} />
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="goal_name"
+        label="Name"
+      >
+        <Input
+          id="goal_name"
+          placeholder="Emergency fund"
+          {...register("name")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          error={errors.target_amount?.message ?? state.fieldErrors?.target_amount}
+          error={
+            errors.target_amount?.message ?? state.fieldErrors?.target_amount
+          }
           htmlFor="target_amount"
           label="Target"
         >
-          <Input id="target_amount" inputMode="decimal" placeholder="100000" {...register("target_amount")} />
+          <Input
+            id="target_amount"
+            inputMode="decimal"
+            placeholder="100000"
+            {...register("target_amount")}
+          />
         </FormField>
         <FormField
-          error={errors.current_amount?.message ?? state.fieldErrors?.current_amount}
+          error={
+            errors.current_amount?.message ?? state.fieldErrors?.current_amount
+          }
           htmlFor="current_amount"
           label="Saved"
         >
-          <Input id="current_amount" inputMode="decimal" placeholder="0" {...register("current_amount")} />
+          <Input
+            id="current_amount"
+            inputMode="decimal"
+            placeholder="0"
+            {...register("current_amount")}
+          />
         </FormField>
       </div>
-      <FormField error={errors.deadline?.message ?? state.fieldErrors?.deadline} htmlFor="deadline" label="Deadline">
+      <FormField
+        error={errors.deadline?.message ?? state.fieldErrors?.deadline}
+        htmlFor="deadline"
+        label="Deadline"
+      >
         <Input id="deadline" type="date" {...register("deadline")} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -81,11 +115,19 @@ export function GoalForm({
           <Input id="goal_icon" placeholder="Optional" {...register("icon")} />
         </FormField>
         <FormField htmlFor="goal_color" label="Color">
-          <Input id="goal_color" placeholder="Optional" {...register("color")} />
+          <Input
+            id="goal_color"
+            placeholder="Optional"
+            {...register("color")}
+          />
         </FormField>
       </div>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_achieved")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_achieved")}
+        />
         Achieved
       </label>
       <ActionStatus state={state} />
@@ -99,7 +141,15 @@ export function GoalForm({
 
 export function GoalFormContainer({ goal }: { goal?: Goal }) {
   const action = goal ? updateGoalAction : createGoalAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: goal ? "updateGoalAction" : "createGoalAction",
+      invalidateKeys: [["goals"], ["insights"]],
+      store: "goals",
+    },
+  );
+  useActionInvalidation(state, [["goals"], ["insights"]]);
 
   return (
     <GoalForm

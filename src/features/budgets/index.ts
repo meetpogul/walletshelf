@@ -38,3 +38,4 @@ export {
 export { BudgetDetail as BudgetDetailView } from "./components/budget-detail";
 export { BudgetForm, BudgetFormContainer } from "./components/budget-form";
 export { BudgetList } from "./components/budget-list";
+export { useBudget, useBudgets } from "./hooks/use-budgets";

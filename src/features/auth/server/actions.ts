@@ -59,3 +59,36 @@ export async function signOutAction() {
   await supabase.auth.signOut();
   redirect("/auth/login");
 }
+
+export async function signInWithGoogleAction() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+
+  if (error || !data.url) {
+    return actionError("Google sign in failed. Please try again.");
+  }
+
+  redirect(data.url);
+}
+
+export async function signInWithGitHubAction() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
+    options: {
+      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+    },
+  });
+
+  if (error || !data.url) {
+    return actionError("GitHub sign in failed. Please try again.");
+  }
+
+  redirect(data.url);
+}

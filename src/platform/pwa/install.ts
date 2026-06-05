@@ -7,6 +7,17 @@ export type BeforeInstallPromptEvent = Event & {
 };
 
 let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+const installPromptListeners: Array<(event: BeforeInstallPromptEvent) => void> =
+  [];
+
+// Register immediately to capture the event before React hydrates
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    installPromptListeners.forEach((cb) => cb(deferredInstallPrompt!));
+  });
+}
 
 export function listenForInstallPrompt(
   callback?: (event: BeforeInstallPromptEvent) => void,
@@ -15,19 +26,20 @@ export function listenForInstallPrompt(
     return () => undefined;
   }
 
-  const handleBeforeInstallPrompt = (event: Event) => {
-    event.preventDefault();
-    deferredInstallPrompt = event as BeforeInstallPromptEvent;
-    callback?.(deferredInstallPrompt);
-  };
+  if (callback) {
+    installPromptListeners.push(callback);
+  }
 
-  window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+  // If the event already fired, notify immediately
+  if (deferredInstallPrompt) {
+    callback?.(deferredInstallPrompt);
+  }
 
   return () => {
-    window.removeEventListener(
-      "beforeinstallprompt",
-      handleBeforeInstallPrompt,
-    );
+    if (callback) {
+      const idx = installPromptListeners.indexOf(callback);
+      if (idx >= 0) installPromptListeners.splice(idx, 1);
+    }
   };
 }
 

@@ -24,6 +24,7 @@ import {
 } from "@/features/recurring/server/actions";
 import { todayInputValue } from "@/features/transactions/domain/format";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 import { cn } from "@/lib/utils";
 
 import type { Account } from "@/features/accounts/domain/types";
@@ -295,8 +296,17 @@ export function RecurringRuleFormContainer({
   rule?: RecurringRule;
 }) {
   const action = rule ? updateRecurringRuleAction : createRecurringRuleAction;
-  const { formRef, isPending, state, submitFormData } =
-    useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: rule
+        ? "updateRecurringRuleAction"
+        : "createRecurringRuleAction",
+      invalidateKeys: [["recurring"], ["insights"]],
+      store: "recurring_rules",
+    },
+  );
+  useActionInvalidation(state, [["recurring"], ["insights"]]);
 
   return (
     <RecurringRuleForm

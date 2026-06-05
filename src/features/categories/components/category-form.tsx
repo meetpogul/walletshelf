@@ -18,6 +18,7 @@ import {
   updateCategoryAction,
 } from "@/features/categories/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Category } from "@/features/categories/domain/types";
 
@@ -111,8 +112,15 @@ export function CategoryForm({
 
 export function CategoryFormContainer({ category }: { category?: Category }) {
   const action = category ? updateCategoryAction : createCategoryAction;
-  const { formRef, isPending, state, submitFormData } =
-    useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: category ? "updateCategoryAction" : "createCategoryAction",
+      invalidateKeys: [["categories"], ["transactions"]],
+      store: "categories",
+    },
+  );
+  useActionInvalidation(state, [["categories"], ["transactions"]]);
 
   return (
     <CategoryForm

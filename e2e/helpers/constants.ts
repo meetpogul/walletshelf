@@ -47,6 +47,54 @@ export const TEST_RECURRING = {
   frequency: "monthly" as const,
 };
 
+export const TEST_GOAL = {
+  name: `${TEST_PREFIX}Goal`,
+  targetAmount: "50000",
+  currentAmount: "10000",
+};
+
+export const TEST_LOAN = {
+  name: `${TEST_PREFIX}Loan`,
+  principalAmount: "200000",
+  emiAmount: "5000",
+  lenderName: `${TEST_PREFIX}Bank`,
+  loanType: "Personal",
+};
+
+export const TEST_LOAN_PAYMENT = {
+  paymentType: "EMI",
+  totalAmount: "5000",
+};
+
+export const TEST_DEBT = {
+  personName: `${TEST_PREFIX}Person`,
+  amount: "3000",
+  type: "i_owe" as const,
+};
+
+export const TEST_DEBT_THEY_OWE = {
+  personName: `${TEST_PREFIX}Borrower`,
+  amount: "1500",
+  type: "they_owe" as const,
+};
+
+export const TEST_PROJECT = {
+  name: `${TEST_PREFIX}Project`,
+  budget: "25000",
+};
+
+export const TEST_SUBSCRIPTION = {
+  name: `${TEST_PREFIX}Subscription`,
+  amount: "999",
+  billingCycle: "monthly",
+};
+
+export const TEST_WISHLIST = {
+  name: `${TEST_PREFIX}Wishlist-Item`,
+  amount: "75000",
+  priority: "High",
+};
+
 export const ROUTES = {
   dashboard: "/",
   login: "/auth/login",
@@ -56,6 +104,9 @@ export const ROUTES = {
   budgets: "/budgets",
   recurring: "/recurring",
   settings: "/settings",
+  planning: "/planning",
+  insights: "/insights",
+  advancedFinance: "/advanced-finance",
 } as const;
 
 export const SELECTORS = {

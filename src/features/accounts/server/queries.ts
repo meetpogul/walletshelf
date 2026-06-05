@@ -1,12 +1,14 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/platform/supabase/server";
 
 import type { Account } from "../domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function getAccounts(supabase: SupabaseClient) {
+export const getAccounts = cache(async (supabase: SupabaseClient) => {
   const { data, error } = await supabase
     .from("accounts")
     .select("*")
@@ -19,7 +21,7 @@ export async function getAccounts(supabase: SupabaseClient) {
   }
 
   return (data ?? []).map(normalizeAccount);
-}
+});
 
 export function normalizeAccount(account: Record<string, unknown>): Account {
   return {

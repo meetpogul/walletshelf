@@ -2,3 +2,17 @@
 - Mobile friendly UI/UX
 - Offline - Mobile native support
 - Vercel Deploymment
+- RTK query caching api call
+- skeleton loader
+- fast system app like system
+- enchance mobile UI
+- merge repeat feature like recurring module into dept, subscription loanm etc
+- reusability
+- clean up
+  - remove unwanted library or use library upto standard
+- improve and verify e2e
+- standard migration folder to migrate supabase in future
+- fix multi lcick issue
+- improve backend
+  - rate limit, speed, security, etc
+- SSO

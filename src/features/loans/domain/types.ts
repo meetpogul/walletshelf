@@ -45,6 +45,7 @@ export type Loan = {
   notes: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
 };
 
 export type LoanAnalytics = Loan & {
@@ -85,6 +86,8 @@ export type LoanPayment = {
   outstanding_after: number;
   note: string | null;
   created_at: string;
+  updated_at?: string;
+  deleted_at?: string | null;
 };
 
 export type LoanDetail = LoanAnalytics & {
@@ -92,5 +95,8 @@ export type LoanDetail = LoanAnalytics & {
   progress: LoanProgress;
 };
 
-export type LoanPaymentAccount = Pick<Account, "id" | "name" | "type" | "balance">;
+export type LoanPaymentAccount = Pick<
+  Account,
+  "id" | "name" | "type" | "balance"
+>;
 export type LoanPaymentCategory = Pick<Category, "id" | "name" | "type">;

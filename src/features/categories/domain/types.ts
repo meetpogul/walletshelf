@@ -11,5 +11,6 @@ export type Category = {
   type: CategoryType;
   is_default: boolean;
   created_at: string;
+  updated_at?: string;
   deleted_at: string | null;
 };

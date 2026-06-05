@@ -21,5 +21,6 @@ export type WishlistItem = {
   purchased_at: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
   savings_goals?: WishlistGoalSummary | null;
 };

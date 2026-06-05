@@ -14,6 +14,7 @@ export type Transaction = {
   note: string | null;
   merchant_name: string | null;
   date: string;
+  syncPending?: boolean;
   time: string | null;
   payment_method: string | null;
   is_recurring?: boolean;

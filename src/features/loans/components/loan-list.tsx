@@ -10,15 +10,22 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import {
   LOAN_STATUS_LABELS,
   LOAN_TYPE_LABELS,
 } from "@/features/loans/domain/constants";
 import { setLoanActiveAction } from "@/features/loans/server/actions";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
 
-import type { LoanAnalytics, LoanProgress } from "@/features/loans/domain/types";
+import type {
+  LoanAnalytics,
+  LoanProgress,
+} from "@/features/loans/domain/types";
 
 type LoanListItem = LoanAnalytics & { progress: LoanProgress };
 
@@ -83,21 +90,35 @@ export function LoanList({ loans }: LoanListProps) {
               </div>
               <div className="flex shrink-0 items-center gap-1">
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="View loan" href={`/advanced-finance/loans/${loan.id}`}>
+                  <Link
+                    aria-label="View loan"
+                    href={`/advanced-finance/loans/${loan.id}`}
+                  >
                     <EyeIcon />
                   </Link>
                 </Button>
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="Record loan payment" href={`/advanced-finance/loans/${loan.id}/payment`}>
+                  <Link
+                    aria-label="Record loan payment"
+                    href={`/advanced-finance/loans/${loan.id}/payment`}
+                  >
                     <CreditCardIcon />
                   </Link>
                 </Button>
                 <Button asChild size="icon" variant="ghost">
-                  <Link aria-label="Edit loan" href={`/advanced-finance?section=loans&loan=${loan.id}`}>
+                  <Link
+                    aria-label="Edit loan"
+                    href={`/advanced-finance?section=loans&loan=${loan.id}`}
+                  >
                     <PencilIcon />
                   </Link>
                 </Button>
-                <form action={setLoanActiveAction}>
+                <OfflineActionForm
+                  action={setLoanActiveAction}
+                  actionName="setLoanActiveAction"
+                  invalidateKeys={[["loans"], ["insights"]]}
+                  store="loans"
+                >
                   <input name="id" type="hidden" value={loan.id} />
                   <input
                     name="isActive"
@@ -112,7 +133,7 @@ export function LoanList({ loans }: LoanListProps) {
                   >
                     {loan.is_active ? <ArchiveIcon /> : <RotateCcwIcon />}
                   </Button>
-                </form>
+                </OfflineActionForm>
               </div>
             </div>
           </div>

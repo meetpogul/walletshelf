@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/platform/supabase/server";
 import { wishlistItemFromRow } from "@/features/wishlist/infrastructure/wishlist-row.mapper";
 import { calculateGoalProgress } from "../domain/progress";
@@ -10,19 +12,21 @@ import type { Transaction } from "@/features/transactions/domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function getGoals(supabase: SupabaseClient): Promise<Goal[]> {
-  const { data, error } = await supabase
-    .from("savings_goals")
-    .select("*")
-    .order("is_achieved", { ascending: true })
-    .order("created_at", { ascending: false });
+export const getGoals = cache(
+  async (supabase: SupabaseClient): Promise<Goal[]> => {
+    const { data, error } = await supabase
+      .from("savings_goals")
+      .select("*")
+      .order("is_achieved", { ascending: true })
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  return (data ?? []).map(goalFromRow);
-}
+    return (data ?? []).map(goalFromRow);
+  },
+);
 
 export async function getGoalById(
   supabase: SupabaseClient,
@@ -74,7 +78,9 @@ async function getGoalTransactions(
 async function getGoalWishlistItems(supabase: SupabaseClient, goalId: string) {
   const { data, error } = await supabase
     .from("wishlist")
-    .select("*, savings_goals(id,name,target_amount,current_amount,is_achieved)")
+    .select(
+      "*, savings_goals(id,name,target_amount,current_amount,is_achieved)",
+    )
     .eq("savings_goal_id", goalId)
     .order("is_purchased", { ascending: true })
     .order("priority", { ascending: false })
@@ -87,7 +93,9 @@ async function getGoalWishlistItems(supabase: SupabaseClient, goalId: string) {
   return (data ?? []).map(wishlistItemFromRow);
 }
 
-function normalizeTransaction(transaction: Record<string, unknown>): Transaction {
+function normalizeTransaction(
+  transaction: Record<string, unknown>,
+): Transaction {
   return {
     ...(transaction as Omit<Transaction, "amount">),
     amount: Number(transaction.amount ?? 0),

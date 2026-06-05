@@ -1,9 +1,15 @@
 import Link from "next/link";
-import { CheckCircle2Icon, PencilIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import {
+  CheckCircle2Icon,
+  PencilIcon,
+  RotateCcwIcon,
+  Trash2Icon,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import {
   DEBT_STATUS_LABELS,
   DEBT_TYPE_LABELS,
@@ -13,7 +19,10 @@ import {
   deleteDebtAction,
   setDebtSettledAction,
 } from "@/features/debts/server/actions";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
 
 import type { Debt } from "@/features/debts/domain/types";
@@ -57,7 +66,9 @@ export function DebtList({ debts }: { debts: Debt[] }) {
                   <Badge>{DEBT_STATUS_LABELS[status]}</Badge>
                 </div>
                 <p className="text-muted-foreground mt-1 truncate text-xs">
-                  {debt.due_date ? `Due ${formatDate(debt.due_date)}` : "No due date"}
+                  {debt.due_date
+                    ? `Due ${formatDate(debt.due_date)}`
+                    : "No due date"}
                   {debt.note ? ` - ${debt.note}` : ""}
                 </p>
               </div>
@@ -67,11 +78,19 @@ export function DebtList({ debts }: { debts: Debt[] }) {
                 </p>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button asChild size="icon" variant="ghost">
-                    <Link aria-label="Edit debt" href={`/advanced-finance?section=debts&debt=${debt.id}`}>
+                    <Link
+                      aria-label="Edit debt"
+                      href={`/advanced-finance?section=debts&debt=${debt.id}`}
+                    >
                       <PencilIcon />
                     </Link>
                   </Button>
-                  <form action={setDebtSettledAction}>
+                  <OfflineActionForm
+                    action={setDebtSettledAction}
+                    actionName="setDebtSettledAction"
+                    invalidateKeys={[["debts"], ["insights"]]}
+                    store="debts"
+                  >
                     <input name="id" type="hidden" value={debt.id} />
                     <input
                       name="isSettled"
@@ -79,20 +98,36 @@ export function DebtList({ debts }: { debts: Debt[] }) {
                       value={debt.is_settled ? "false" : "true"}
                     />
                     <Button
-                      aria-label={debt.is_settled ? "Reopen debt" : "Settle debt"}
+                      aria-label={
+                        debt.is_settled ? "Reopen debt" : "Settle debt"
+                      }
                       size="icon"
                       type="submit"
                       variant="ghost"
                     >
-                      {debt.is_settled ? <RotateCcwIcon /> : <CheckCircle2Icon />}
+                      {debt.is_settled ? (
+                        <RotateCcwIcon />
+                      ) : (
+                        <CheckCircle2Icon />
+                      )}
                     </Button>
-                  </form>
-                  <form action={deleteDebtAction}>
+                  </OfflineActionForm>
+                  <OfflineActionForm
+                    action={deleteDebtAction}
+                    actionName="deleteDebtAction"
+                    invalidateKeys={[["debts"], ["insights"]]}
+                    store="debts"
+                  >
                     <input name="id" type="hidden" value={debt.id} />
-                    <Button aria-label="Delete debt" size="icon" type="submit" variant="ghost">
+                    <Button
+                      aria-label="Delete debt"
+                      size="icon"
+                      type="submit"
+                      variant="ghost"
+                    >
                       <Trash2Icon />
                     </Button>
-                  </form>
+                  </OfflineActionForm>
                 </div>
               </div>
             </div>

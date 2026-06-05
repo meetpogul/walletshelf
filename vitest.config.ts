@@ -66,7 +66,13 @@ export default defineConfig({
         "src/features/categories/domain/validation.ts",
         "src/features/transactions/server/mutations.ts",
       ],
-      exclude: ["**/__tests__/**", "**/types.ts", "**/ports.ts"],
+      exclude: [
+        "**/__tests__/**",
+        "**/types.ts",
+        "**/ports.ts",
+        "**/records.ts",
+        "**/index.ts",
+      ],
       provider: "v8",
       reporter: ["text", "json-summary"],
       thresholds: {

@@ -20,8 +20,12 @@ import {
   loanFormSchema,
   type LoanFormValues,
 } from "@/features/loans/domain/loan.schema";
-import { createLoanAction, updateLoanAction } from "@/features/loans/server/actions";
+import {
+  createLoanAction,
+  updateLoanAction,
+} from "@/features/loans/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Loan } from "@/features/loans/domain/types";
@@ -76,13 +80,25 @@ export function LoanForm({
   });
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={handleSubmit(submitFormData)} ref={formRef}>
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit(submitFormData)}
+      ref={formRef}
+    >
       {loan ? <input name="id" type="hidden" value={loan.id} /> : null}
-      <FormField error={errors.name?.message ?? state.fieldErrors?.name} htmlFor="loan_name" label="Name">
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="loan_name"
+        label="Name"
+      >
         <Input id="loan_name" placeholder="Home loan" {...register("name")} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.loan_type?.message ?? state.fieldErrors?.loan_type} htmlFor="loan_type" label="Type">
+        <FormField
+          error={errors.loan_type?.message ?? state.fieldErrors?.loan_type}
+          htmlFor="loan_type"
+          label="Type"
+        >
           <Select id="loan_type" {...register("loan_type")}>
             {LOAN_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -103,29 +119,90 @@ export function LoanForm({
         </FormField>
       </div>
       <FormField htmlFor="lender_name" label="Lender">
-        <Input id="lender_name" placeholder="Bank or person" {...register("lender_name")} />
+        <Input
+          id="lender_name"
+          placeholder="Bank or person"
+          {...register("lender_name")}
+        />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.principal_amount?.message ?? state.fieldErrors?.principal_amount} htmlFor="principal_amount" label="Principal">
-          <Input id="principal_amount" inputMode="decimal" {...register("principal_amount")} />
+        <FormField
+          error={
+            errors.principal_amount?.message ??
+            state.fieldErrors?.principal_amount
+          }
+          htmlFor="principal_amount"
+          label="Principal"
+        >
+          <Input
+            id="principal_amount"
+            inputMode="decimal"
+            {...register("principal_amount")}
+          />
         </FormField>
-        <FormField error={errors.outstanding_amount?.message ?? state.fieldErrors?.outstanding_amount} htmlFor="outstanding_amount" label="Outstanding">
-          <Input id="outstanding_amount" inputMode="decimal" placeholder="Defaults to principal" {...register("outstanding_amount")} />
+        <FormField
+          error={
+            errors.outstanding_amount?.message ??
+            state.fieldErrors?.outstanding_amount
+          }
+          htmlFor="outstanding_amount"
+          label="Outstanding"
+        >
+          <Input
+            id="outstanding_amount"
+            inputMode="decimal"
+            placeholder="Defaults to principal"
+            {...register("outstanding_amount")}
+          />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.emi_amount?.message ?? state.fieldErrors?.emi_amount} htmlFor="emi_amount" label="EMI">
-          <Input id="emi_amount" inputMode="decimal" {...register("emi_amount")} />
+        <FormField
+          error={errors.emi_amount?.message ?? state.fieldErrors?.emi_amount}
+          htmlFor="emi_amount"
+          label="EMI"
+        >
+          <Input
+            id="emi_amount"
+            inputMode="decimal"
+            {...register("emi_amount")}
+          />
         </FormField>
-        <FormField error={errors.tenure_months?.message ?? state.fieldErrors?.tenure_months} htmlFor="tenure_months" label="Tenure months">
-          <Input id="tenure_months" inputMode="numeric" {...register("tenure_months")} />
+        <FormField
+          error={
+            errors.tenure_months?.message ?? state.fieldErrors?.tenure_months
+          }
+          htmlFor="tenure_months"
+          label="Tenure months"
+        >
+          <Input
+            id="tenure_months"
+            inputMode="numeric"
+            {...register("tenure_months")}
+          />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.interest_rate?.message ?? state.fieldErrors?.interest_rate} htmlFor="interest_rate" label="Interest %">
-          <Input id="interest_rate" inputMode="decimal" {...register("interest_rate")} />
+        <FormField
+          error={
+            errors.interest_rate?.message ?? state.fieldErrors?.interest_rate
+          }
+          htmlFor="interest_rate"
+          label="Interest %"
+        >
+          <Input
+            id="interest_rate"
+            inputMode="decimal"
+            {...register("interest_rate")}
+          />
         </FormField>
-        <FormField error={errors.interest_type?.message ?? state.fieldErrors?.interest_type} htmlFor="interest_type" label="Interest type">
+        <FormField
+          error={
+            errors.interest_type?.message ?? state.fieldErrors?.interest_type
+          }
+          htmlFor="interest_type"
+          label="Interest type"
+        >
           <Select id="interest_type" {...register("interest_type")}>
             {INTEREST_TYPES.map((type) => (
               <option key={type} value={type}>
@@ -136,34 +213,87 @@ export function LoanForm({
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.start_date?.message ?? state.fieldErrors?.start_date} htmlFor="loan_start_date" label="Start">
+        <FormField
+          error={errors.start_date?.message ?? state.fieldErrors?.start_date}
+          htmlFor="loan_start_date"
+          label="Start"
+        >
           <Input id="loan_start_date" type="date" {...register("start_date")} />
         </FormField>
-        <FormField error={errors.end_date?.message ?? state.fieldErrors?.end_date} htmlFor="loan_end_date" label="End">
+        <FormField
+          error={errors.end_date?.message ?? state.fieldErrors?.end_date}
+          htmlFor="loan_end_date"
+          label="End"
+        >
           <Input id="loan_end_date" type="date" {...register("end_date")} />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.next_emi_date?.message ?? state.fieldErrors?.next_emi_date} htmlFor="next_emi_date" label="Next EMI">
-          <Input id="next_emi_date" type="date" {...register("next_emi_date")} />
+        <FormField
+          error={
+            errors.next_emi_date?.message ?? state.fieldErrors?.next_emi_date
+          }
+          htmlFor="next_emi_date"
+          label="Next EMI"
+        >
+          <Input
+            id="next_emi_date"
+            type="date"
+            {...register("next_emi_date")}
+          />
         </FormField>
-        <FormField error={errors.emi_day?.message ?? state.fieldErrors?.emi_day} htmlFor="emi_day" label="EMI day">
+        <FormField
+          error={errors.emi_day?.message ?? state.fieldErrors?.emi_day}
+          htmlFor="emi_day"
+          label="EMI day"
+        >
           <Input id="emi_day" inputMode="numeric" {...register("emi_day")} />
         </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField error={errors.emi_reminder_days?.message ?? state.fieldErrors?.emi_reminder_days} htmlFor="emi_reminder_days" label="Reminder days">
-          <Input id="emi_reminder_days" inputMode="numeric" {...register("emi_reminder_days")} />
+        <FormField
+          error={
+            errors.emi_reminder_days?.message ??
+            state.fieldErrors?.emi_reminder_days
+          }
+          htmlFor="emi_reminder_days"
+          label="Reminder days"
+        >
+          <Input
+            id="emi_reminder_days"
+            inputMode="numeric"
+            {...register("emi_reminder_days")}
+          />
         </FormField>
-        <FormField error={errors.low_balance_threshold?.message ?? state.fieldErrors?.low_balance_threshold} htmlFor="low_balance_threshold" label="Low balance alert">
-          <Input id="low_balance_threshold" inputMode="decimal" placeholder="Optional" {...register("low_balance_threshold")} />
+        <FormField
+          error={
+            errors.low_balance_threshold?.message ??
+            state.fieldErrors?.low_balance_threshold
+          }
+          htmlFor="low_balance_threshold"
+          label="Low balance alert"
+        >
+          <Input
+            id="low_balance_threshold"
+            inputMode="decimal"
+            placeholder="Optional"
+            {...register("low_balance_threshold")}
+          />
         </FormField>
       </div>
       <FormField htmlFor="loan_notes" label="Notes">
-        <Textarea id="loan_notes" placeholder="Optional" {...register("notes")} />
+        <Textarea
+          id="loan_notes"
+          placeholder="Optional"
+          {...register("notes")}
+        />
       </FormField>
       <label className="flex items-center gap-2 text-sm">
-        <input className="border-input size-4 rounded" type="checkbox" {...register("is_active")} />
+        <input
+          className="border-input size-4 rounded"
+          type="checkbox"
+          {...register("is_active")}
+        />
         Active
       </label>
       <ActionStatus state={state} />
@@ -183,7 +313,15 @@ export function LoanFormContainer({
   loan?: Loan;
 }) {
   const action = loan ? updateLoanAction : createLoanAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: loan ? "updateLoanAction" : "createLoanAction",
+      invalidateKeys: [["loans"], ["insights"]],
+      store: "loans",
+    },
+  );
+  useActionInvalidation(state, [["loans"], ["insights"]]);
 
   return (
     <LoanForm

@@ -1,5 +1,7 @@
 import "server-only";
 
+import { cache } from "react";
+
 import { createClient } from "@/platform/supabase/server";
 import { calculateProjectSpendSummary } from "../domain/spend";
 import { projectFromRow } from "../infrastructure/project-row.mapper";
@@ -9,27 +11,27 @@ import type { Transaction } from "@/features/transactions/domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function getProjects(
-  supabase: SupabaseClient,
-): Promise<ProjectWithSummary[]> {
-  const { data, error } = await supabase
-    .from("projects")
-    .select("*")
-    .order("is_active", { ascending: false })
-    .order("created_at", { ascending: false });
+export const getProjects = cache(
+  async (supabase: SupabaseClient): Promise<ProjectWithSummary[]> => {
+    const { data, error } = await supabase
+      .from("projects")
+      .select("*")
+      .order("is_active", { ascending: false })
+      .order("created_at", { ascending: false });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    if (error) {
+      throw new Error(error.message);
+    }
 
-  const projects = (data ?? []).map(projectFromRow);
-  const transactions = await getProjectTransactions(supabase);
+    const projects = (data ?? []).map(projectFromRow);
+    const transactions = await getProjectTransactions(supabase);
 
-  return projects.map((project) => ({
-    ...project,
-    summary: calculateProjectSpendSummary(project, transactions),
-  }));
-}
+    return projects.map((project) => ({
+      ...project,
+      summary: calculateProjectSpendSummary(project, transactions),
+    }));
+  },
+);
 
 export async function getProjectById(
   supabase: SupabaseClient,
@@ -80,7 +82,9 @@ async function getProjectTransactions(
   return (data ?? []).map(normalizeTransaction);
 }
 
-function normalizeTransaction(transaction: Record<string, unknown>): Transaction {
+function normalizeTransaction(
+  transaction: Record<string, unknown>,
+): Transaction {
   return {
     ...(transaction as Omit<Transaction, "amount">),
     amount: Number(transaction.amount ?? 0),
