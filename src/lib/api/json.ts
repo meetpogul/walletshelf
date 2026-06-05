@@ -11,10 +11,10 @@ export async function supabaseJson<TData>(
   load: (supabase: SupabaseClient) => Promise<TData>,
 ) {
   try {
-    const { supabase, user } = await getSupabaseAndUser();
+    const { supabase, userId } = await getSupabaseAndUser();
 
     // Rate limit check
-    const limit = checkRateLimit(user.id);
+    const limit = checkRateLimit(userId);
     if (!limit.ok) {
       const retryAfter = Math.ceil((limit.resetAt - Date.now()) / 1000);
       return NextResponse.json(
