@@ -76,7 +76,7 @@ test.describe("Budget Detail", () => {
     await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
     await page.getByLabel("Merchant").fill(merchant);
     await page.getByLabel("Account").selectOption(accountName);
-    await page.getByLabel("Category").selectOption(categoryName);
+    await page.getByLabel("Category").first().selectOption(categoryName);
     await page.getByRole("button", { name: "Save transaction" }).click();
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
@@ -85,7 +85,7 @@ test.describe("Budget Detail", () => {
       await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
       await page.getByLabel("Merchant").fill(merchant);
       await page.getByLabel("Account").selectOption(accountName);
-      await page.getByLabel("Category").selectOption(categoryName);
+      await page.getByLabel("Category").first().selectOption(categoryName);
       await page.getByRole("button", { name: "Save transaction" }).click();
     }
     await expect(page.getByText("Transaction saved.")).toBeVisible({

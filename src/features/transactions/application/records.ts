@@ -11,6 +11,8 @@ export type TransactionRecord = {
   merchant_name: string | null;
   is_recurring?: boolean;
   recurring_id?: string | null;
+  savings_goal_id?: string | null;
+  project_id?: string | null;
   deleted_at?: string | null;
 };
 
@@ -24,6 +26,8 @@ export type TransactionChanges = {
   merchant_name: string | null;
   is_recurring?: boolean;
   recurring_id?: string | null;
+  savings_goal_id?: string | null;
+  project_id?: string | null;
 };
 
 export type NewTransaction = TransactionChanges & {

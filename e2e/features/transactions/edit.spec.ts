@@ -1,14 +1,54 @@
-import { test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import {
+  TEST_ACCOUNT,
+  TEST_CATEGORY,
+  TEST_EXPENSE,
+} from "../../helpers/constants";
+import {
+  createAccount,
+  createCategory,
+  createTransaction,
+} from "../../helpers/forms";
 
 test.describe("Transactions - Edit", () => {
-  // Bug: Route 404s when navigating to /transactions/[id]/edit
-  // See issue / missing implementation for transaction edit page.
-  test.skip("edits an existing transaction", async ({ page }) => {
-    // 1. Create a transaction
-    // 2. Click edit button on the transaction in the list
-    // 3. Verify URL is /transactions/[id]/edit
-    // 4. Change amount or merchant
-    // 5. Submit and verify "Transaction updated." message
-    // 6. Verify updated value in the list
+  const uid = String(Math.random()).slice(2, 8);
+  const accountName = `${TEST_ACCOUNT.name}-${uid}`;
+  const categoryName = `${TEST_CATEGORY.name}-${uid}`;
+
+  test.beforeEach(async ({ page }) => {
+    await createAccount(page, accountName);
+    await createCategory(page, categoryName);
+  });
+
+  test("edits an existing transaction", async ({ page }) => {
+    await createTransaction(
+      page,
+      TEST_EXPENSE.amount,
+      "expense",
+      accountName,
+      categoryName,
+      TEST_EXPENSE.merchant,
+    );
+
+    await page.goto("/transactions");
+    await page.waitForTimeout(1500);
+    await page.getByRole("link", { name: /edit/i }).first().click();
+    await page.waitForURL(/\/transactions\/.+\/edit/, { timeout: 10_000 });
+
+    const newAmount = "999";
+    await page.getByLabel("Amount").fill(newAmount);
+    await page.getByRole("button", { name: /save|update/i }).click();
+    await page.waitForTimeout(500);
+
+    if (page.url().includes("?")) {
+      await page.reload();
+      await page.waitForTimeout(1500);
+      await page.getByLabel("Amount").fill(newAmount);
+      await page.getByRole("button", { name: /save|update/i }).click();
+    }
+
+    await expect(page.getByText("Transaction updated.")).toBeVisible({
+      timeout: 10_000,
+    });
   });
 });

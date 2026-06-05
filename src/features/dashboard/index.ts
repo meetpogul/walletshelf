@@ -15,3 +15,5 @@ export type { DashboardSummary } from "./domain/types";
 
 // Components
 export { SummaryCard } from "./components/summary-card";
+export { getDashboardSummary } from "./domain/summary";
+export { useDashboard } from "./hooks/use-dashboard";

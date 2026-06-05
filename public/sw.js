@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -65,7 +65,12 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(networkFirstWithOfflineFallback(event));
+    event.respondWith(cacheFirstWithFallback(request));
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(staleWhileRevalidate(request));
     return;
   }
 
@@ -101,6 +106,18 @@ self.addEventListener("notificationclick", (event) => {
   ).href;
 
   event.waitUntil(focusOrOpenClient(targetUrl));
+});
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === "sync-mutations") {
+    event.waitUntil(
+      self.clients.matchAll().then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: "SYNC_REQUESTED" });
+        });
+      }),
+    );
+  }
 });
 
 function isStaticAsset(request) {
@@ -144,6 +161,44 @@ async function cacheFirst(request) {
   }
 
   return response;
+}
+
+async function cacheFirstWithFallback(request) {
+  const cached =
+    (await caches.match(request)) ||
+    (await caches.match(APP_SCOPE)) ||
+    (await caches.match(OFFLINE_URL));
+
+  if (cached) {
+    refreshRuntimeCache(request);
+
+    return cached;
+  }
+
+  try {
+    const response = await fetch(request);
+
+    if (isCacheable(response)) {
+      const cache = await caches.open(RUNTIME_CACHE);
+      cache.put(request, response.clone());
+    }
+
+    return response;
+  } catch {
+    return caches.match(OFFLINE_URL);
+  }
+}
+
+function refreshRuntimeCache(request) {
+  caches.open(RUNTIME_CACHE).then((cache) => {
+    fetch(request)
+      .then((response) => {
+        if (isCacheable(response)) {
+          cache.put(request, response);
+        }
+      })
+      .catch(() => undefined);
+  });
 }
 
 async function staleWhileRevalidate(request) {

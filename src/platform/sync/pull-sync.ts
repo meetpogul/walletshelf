@@ -1,0 +1,95 @@
+"use client";
+
+import {
+  deleteOne,
+  getSyncMeta,
+  setSyncMeta,
+  upsertMany,
+} from "@/platform/indexed-db/crud";
+
+import type { StoreName } from "@/platform/indexed-db/config";
+
+type PullSyncResult =
+  | { status: "offline" }
+  | { errors: number; status: "done"; stores: StoreName[]; synced: number };
+
+const SYNC_TARGETS = [
+  { apiPath: "/api/accounts", store: "accounts" },
+  { apiPath: "/api/categories", store: "categories" },
+  { apiPath: "/api/transactions", store: "transactions" },
+  { apiPath: "/api/budgets", store: "budgets" },
+  { apiPath: "/api/goals", store: "goals" },
+  { apiPath: "/api/projects", store: "projects" },
+  { apiPath: "/api/wishlist", store: "wishlist" },
+  { apiPath: "/api/loans", store: "loans" },
+  { apiPath: "/api/loans/raw", store: "loan_rows" },
+  { apiPath: "/api/debts", store: "debts" },
+  { apiPath: "/api/subscriptions", store: "subscriptions" },
+  { apiPath: "/api/recurring", store: "recurring_rules" },
+  { apiPath: "/api/insights/settings", store: "notification_settings" },
+  { apiPath: "/api/profiles", store: "profiles" },
+] as const satisfies ReadonlyArray<{ apiPath: string; store: StoreName }>;
+
+export async function pullSync(): Promise<PullSyncResult> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) {
+    return { status: "offline" };
+  }
+
+  let synced = 0;
+  let errors = 0;
+  const stores: StoreName[] = [];
+
+  for (const target of SYNC_TARGETS) {
+    try {
+      await setSyncMeta(target.store, { error: null, status: "syncing" });
+
+      const meta = await getSyncMeta(target.store);
+      const url = meta.lastSyncedAt
+        ? `${target.apiPath}?since=${encodeURIComponent(meta.lastSyncedAt)}`
+        : target.apiPath;
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error(`Failed to sync ${target.store}`);
+      }
+
+      const payload = await response.json();
+      const rows = Array.isArray(payload) ? payload : [payload].filter(Boolean);
+      const deleted = rows.filter(hasDeletedAt);
+      const active = rows.filter((row) => !hasDeletedAt(row));
+
+      for (const row of deleted) {
+        await deleteOne(target.store, String(row.id));
+      }
+
+      if (active.length > 0) {
+        await upsertMany(target.store, active as never[]);
+      }
+
+      await setSyncMeta(target.store, {
+        error: null,
+        lastSyncedAt: new Date().toISOString(),
+        status: "idle",
+      });
+      synced++;
+      stores.push(target.store);
+    } catch (error) {
+      errors++;
+      await setSyncMeta(target.store, {
+        error: error instanceof Error ? error.message : "Unknown error",
+        status: "error",
+      });
+    }
+  }
+
+  return { errors, status: "done", stores, synced };
+}
+
+function hasDeletedAt(row: unknown): row is { deleted_at: string; id: string } {
+  return (
+    typeof row === "object" &&
+    row !== null &&
+    "deleted_at" in row &&
+    Boolean(row.deleted_at)
+  );
+}

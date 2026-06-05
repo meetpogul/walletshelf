@@ -9,6 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { emptyActionState } from "@/lib/actions/state";
 import { cn } from "@/lib/utils";
+import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 
 import type { ActionState } from "@/lib/actions/state";
 
@@ -33,7 +34,7 @@ export function AuthForm({ action, pending, state }: AuthFormProps) {
           <button
             aria-pressed={mode === item}
             className={cn(
-              "focus-visible:ring-ring/50 h-9 flex-1 rounded-md border text-sm font-medium transition-colors outline-none focus-visible:ring-[3px]",
+              "focus-visible:ring-ring/50 h-9 flex-1 rounded-md border text-sm font-medium transition-colors outline-none focus-visible:ring-[3px] cursor-pointer touch-manipulation relative z-50",
               mode === item
                 ? "border-border bg-background text-foreground shadow-sm"
                 : "border-transparent text-muted-foreground hover:text-foreground",
@@ -107,5 +108,10 @@ export function AuthFormContainer() {
     emptyActionState,
   );
 
-  return <AuthForm action={formAction} pending={isPending} state={state} />;
+  return (
+    <>
+      <AuthForm action={formAction} pending={isPending} state={state} />
+      <PwaInstallPrompt variant="banner" />
+    </>
+  );
 }

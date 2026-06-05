@@ -22,6 +22,7 @@ import {
   updateBudgetAction,
 } from "@/features/budgets/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Budget } from "@/features/budgets/domain/types";
 import type { Category } from "@/features/categories/domain/types";
@@ -176,8 +177,15 @@ export function BudgetFormContainer({
   categories: Category[];
 }) {
   const action = budget ? updateBudgetAction : createBudgetAction;
-  const { formRef, isPending, state, submitFormData } =
-    useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: budget ? "updateBudgetAction" : "createBudgetAction",
+      invalidateKeys: [["budgets"], ["dashboard"], ["insights"]],
+      store: "budgets",
+    },
+  );
+  useActionInvalidation(state, [["budgets"], ["dashboard"], ["insights"]]);
 
   return (
     <BudgetForm

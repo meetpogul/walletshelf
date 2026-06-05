@@ -19,7 +19,9 @@ describe("transaction row mapper", () => {
         is_recurring: true,
         merchant_name: "",
         note: "Lunch",
+        project_id: "project-1",
         recurring_id: "rule-1",
+        savings_goal_id: "goal-1",
         type: "income",
       }),
     ).toMatchObject({
@@ -29,7 +31,9 @@ describe("transaction row mapper", () => {
       is_recurring: true,
       merchant_name: null,
       note: "Lunch",
+      project_id: "project-1",
       recurring_id: "rule-1",
+      savings_goal_id: "goal-1",
       type: "income",
     });
   });
@@ -66,7 +70,9 @@ describe("transaction row mapper", () => {
       is_recurring: true,
       merchant_name: "Swiggy",
       note: "Lunch",
+      project_id: "project-1",
       recurring_id: "rule-1",
+      savings_goal_id: "goal-1",
       type: "expense" as const,
     };
 
@@ -99,6 +105,8 @@ describe("transaction row mapper", () => {
       date: "2026-05-18",
       merchant_name: "Swiggy",
       note: "Lunch",
+      project_id: undefined,
+      savings_goal_id: undefined,
       type: "expense",
       is_recurring: undefined,
       recurring_id: undefined,
@@ -106,5 +114,7 @@ describe("transaction row mapper", () => {
 
     expect(row).toHaveProperty("is_recurring", false);
     expect(row).toHaveProperty("recurring_id", null);
+    expect(row).toHaveProperty("project_id", null);
+    expect(row).toHaveProperty("savings_goal_id", null);
   });
 });

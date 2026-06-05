@@ -55,6 +55,7 @@ export {
 // Hooks
 export { parseTransactionFilters } from "./hooks/use-transaction-filters";
 export type { TransactionFilters } from "./hooks/use-transaction-filters";
+export { useTransaction, useTransactions } from "./hooks/use-transactions";
 
 // Components
 export {

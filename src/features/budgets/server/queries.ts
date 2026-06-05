@@ -15,13 +15,21 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export async function getBudgets(
   supabase: SupabaseClient,
+  options: { since?: string | null } = {},
 ): Promise<BudgetWithUsage[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from("budgets")
     .select("*, categories(id,name,icon,type,color)")
-    .is("deleted_at", null)
     .order("is_active", { ascending: false })
     .order("created_at", { ascending: false });
+
+  if (options.since) {
+    query = query.gt("updated_at", options.since);
+  } else {
+    query = query.is("deleted_at", null);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(error.message);

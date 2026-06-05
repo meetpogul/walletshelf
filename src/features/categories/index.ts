@@ -28,3 +28,7 @@ export {
   CategoryForm,
   CategoryFormContainer,
 } from "./components/category-form";
+export { CategoriesView } from "./components/categories-view";
+
+// Hooks
+export { useCategories } from "./hooks/use-categories";

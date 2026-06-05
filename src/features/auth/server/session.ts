@@ -1,11 +1,12 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import { createClient } from "@/platform/supabase/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
-export async function getSupabaseAndUser() {
+export const getSupabaseAndUser = cache(async () => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getUser();
   const userId = data?.user?.id;
@@ -15,7 +16,7 @@ export async function getSupabaseAndUser() {
   }
 
   return { supabase, userId };
-}
+});
 
 export function createServiceClient() {
   return createSupabaseClient(
@@ -27,8 +28,8 @@ export function createServiceClient() {
   );
 }
 
-export async function getUser() {
+export const getUser = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return data.user;
-}
+});

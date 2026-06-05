@@ -1,97 +1,108 @@
 import {
-  EXAMPLE_STORE,
   getDatabase,
-  type ExampleRecord,
-  type JsonValue,
+  type StoreName,
+  type StoreValue,
+  type SyncMeta,
 } from "./config";
 
-export type CreateRecordInput<TValue extends JsonValue = JsonValue> = {
+type Identified = {
   id: string;
-  value: TValue;
 };
 
-export type UpdateRecordInput<TValue extends JsonValue = JsonValue> = {
-  value: TValue;
-};
-
-const now = () => new Date().toISOString();
-
-export async function createRecord<TValue extends JsonValue>(
-  record: CreateRecordInput<TValue>,
-) {
-  const db = await getDatabase();
-  const timestamp = now();
-  const newRecord: ExampleRecord = {
-    ...record,
-    createdAt: timestamp,
-    updatedAt: timestamp,
-  };
-
-  await db.add(EXAMPLE_STORE, newRecord);
-
-  return newRecord;
-}
-
-export async function getRecord(id: string) {
+export async function readAll<TStore extends StoreName>(
+  store: TStore,
+): Promise<StoreValue<TStore>[]> {
   const db = await getDatabase();
 
-  return db.get(EXAMPLE_STORE, id);
+  return db.getAll(store);
 }
 
-export async function listRecords() {
-  const db = await getDatabase();
-
-  return db.getAllFromIndex(EXAMPLE_STORE, "by-updated-at");
-}
-
-export async function updateRecord<TValue extends JsonValue>(
+export async function readOne<TStore extends StoreName>(
+  store: TStore,
   id: string,
-  changes: Partial<UpdateRecordInput<TValue>>,
+): Promise<StoreValue<TStore> | undefined> {
+  const db = await getDatabase();
+
+  return db.get(store, id);
+}
+
+export async function writeAll<TStore extends StoreName>(
+  store: TStore,
+  rows: StoreValue<TStore>[],
 ) {
   const db = await getDatabase();
-  const existing = await db.get(EXAMPLE_STORE, id);
+  const tx = db.transaction(store, "readwrite");
 
-  if (!existing) {
-    return null;
+  await tx.store.clear();
+
+  for (const row of rows) {
+    await tx.store.put(row);
   }
 
-  const updated: ExampleRecord = {
-    ...existing,
+  await tx.done;
+}
+
+export async function upsertMany<TStore extends StoreName>(
+  store: TStore,
+  rows: StoreValue<TStore>[],
+) {
+  const db = await getDatabase();
+  const tx = db.transaction(store, "readwrite");
+
+  for (const row of rows) {
+    await tx.store.put(row);
+  }
+
+  await tx.done;
+}
+
+export async function deleteOne<TStore extends StoreName>(
+  store: TStore,
+  id: string,
+) {
+  const db = await getDatabase();
+
+  await db.delete(store, id);
+}
+
+export async function readById<TStore extends StoreName>(
+  store: TStore,
+  id: string,
+) {
+  return readOne(store, id);
+}
+
+export async function replaceWithRows<TStore extends StoreName>(
+  store: TStore,
+  rows: Array<StoreValue<TStore> & Identified>,
+) {
+  await writeAll(store, rows);
+}
+
+export async function getSyncMeta(store: string): Promise<SyncMeta> {
+  const db = await getDatabase();
+  const existing = await db.get("_sync_meta", store);
+
+  return (
+    existing ?? {
+      store,
+      lastSyncedAt: null,
+      status: "idle",
+      error: null,
+    }
+  );
+}
+
+export async function setSyncMeta(
+  store: string,
+  changes: Partial<Omit<SyncMeta, "store">>,
+) {
+  const current = await getSyncMeta(store);
+  const db = await getDatabase();
+
+  await db.put("_sync_meta", {
+    ...current,
     ...changes,
-    updatedAt: now(),
-  };
-
-  await db.put(EXAMPLE_STORE, updated);
-
-  return updated;
-}
-
-export async function upsertRecord<TValue extends JsonValue>(
-  record: CreateRecordInput<TValue>,
-) {
-  const existing = await getRecord(record.id);
-
-  if (existing) {
-    return updateRecord(record.id, { value: record.value });
-  }
-
-  return createRecord(record);
-}
-
-export async function deleteRecord(id: string) {
-  const db = await getDatabase();
-
-  await db.delete(EXAMPLE_STORE, id);
-}
-
-export async function countRecords() {
-  const db = await getDatabase();
-
-  return db.count(EXAMPLE_STORE);
-}
-
-export async function clearRecords() {
-  const db = await getDatabase();
-
-  await db.clear(EXAMPLE_STORE);
+    store,
+  });
 }

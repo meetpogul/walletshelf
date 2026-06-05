@@ -69,7 +69,7 @@ describe("TransactionFilters", () => {
     expect(
       screen.getByRole("option", { name: "Food & Dining" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /filter/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /apply/i })).toBeVisible();
   });
 
   it("renders with default/empty state when no filters are selected", () => {

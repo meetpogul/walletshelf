@@ -110,6 +110,8 @@ export class SupabaseTransactionRepository implements TransactionUnitOfWork {
           date: transaction.date,
           merchant_name: transaction.merchant_name,
           note: transaction.note,
+          project_id: transaction.project_id,
+          savings_goal_id: transaction.savings_goal_id,
           type: transaction.type,
         }),
         deleted_at: transaction.deleted_at ?? null,
@@ -119,5 +121,46 @@ export class SupabaseTransactionRepository implements TransactionUnitOfWork {
     if (error) {
       throw new Error(error.message);
     }
+  }
+
+  async recalculateGoalCurrentAmount(goalId: string) {
+    const { data, error } = await this.supabase
+      .from("transactions")
+      .select("amount")
+      .eq("savings_goal_id", goalId)
+      .eq("type", "income")
+      .is("deleted_at", null);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const currentAmount = (data ?? []).reduce(
+      (total: number, row: { amount: unknown }) => total + Number(row.amount ?? 0),
+      0,
+    );
+    const { data: goal, error: goalError } = await this.supabase
+      .from("savings_goals")
+      .select("target_amount")
+      .eq("id", goalId)
+      .single();
+
+    if (goalError) {
+      throw new Error(goalError.message);
+    }
+
+    const { error: updateError } = await this.supabase
+      .from("savings_goals")
+      .update({
+        current_amount: currentAmount,
+        is_achieved: currentAmount >= Number(goal.target_amount ?? 0),
+      })
+      .eq("id", goalId);
+
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+
+    return currentAmount;
   }
 }

@@ -22,3 +22,7 @@ export {
 
 // Components
 export { AccountForm, AccountFormContainer } from "./components/account-form";
+export { AccountsView } from "./components/accounts-view";
+
+// Hooks
+export { useAccounts } from "./hooks/use-accounts";

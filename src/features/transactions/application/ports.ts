@@ -29,4 +29,6 @@ export type AccountBalanceRepository = {
 };
 
 export type TransactionUnitOfWork = TransactionRepository &
-  AccountBalanceRepository;
+  AccountBalanceRepository & {
+    recalculateGoalCurrentAmount(goalId: string): Promise<number>;
+  };

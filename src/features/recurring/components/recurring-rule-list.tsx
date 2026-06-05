@@ -4,6 +4,7 @@ import { PlayCircleIcon, PencilIcon, PauseCircleIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { RECURRING_FREQUENCY_LABELS } from "@/features/recurring/domain/constants";
 import { isRecurringRuleDue } from "@/features/recurring/domain/schedule";
 import {
@@ -85,7 +86,17 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   {isDue ? (
-                    <form action={executeRecurringRuleAction}>
+                    <OfflineActionForm
+                      action={executeRecurringRuleAction}
+                      actionName="executeRecurringRuleAction"
+                      invalidateKeys={[
+                        ["accounts"],
+                        ["insights"],
+                        ["recurring"],
+                        ["transactions"],
+                      ]}
+                      store="recurring_rules"
+                    >
                       <input name="id" type="hidden" value={rule.id} />
                       <Button
                         aria-label="Run due recurring rule"
@@ -95,7 +106,7 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                       >
                         <PlayCircleIcon />
                       </Button>
-                    </form>
+                    </OfflineActionForm>
                   ) : null}
                   <Button asChild size="icon" variant="ghost">
                     <Link
@@ -106,7 +117,12 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                     </Link>
                   </Button>
                   {rule.is_active ? (
-                    <form action={deactivateRecurringRuleAction}>
+                    <OfflineActionForm
+                      action={deactivateRecurringRuleAction}
+                      actionName="deactivateRecurringRuleAction"
+                      invalidateKeys={[["recurring"], ["insights"]]}
+                      store="recurring_rules"
+                    >
                       <input name="id" type="hidden" value={rule.id} />
                       <Button
                         aria-label="Pause recurring rule"
@@ -116,7 +132,7 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                       >
                         <PauseCircleIcon />
                       </Button>
-                    </form>
+                    </OfflineActionForm>
                   ) : null}
                 </div>
               </div>

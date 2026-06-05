@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import {
   BUDGET_PERIOD_LABELS,
   BUDGET_STATUS_LABELS,
@@ -119,7 +120,12 @@ export function BudgetList({ budgets }: BudgetListProps) {
                       <PencilIcon />
                     </Link>
                   </Button>
-                  <form action={setBudgetActiveAction}>
+                  <OfflineActionForm
+                    action={setBudgetActiveAction}
+                    actionName="setBudgetActiveAction"
+                    invalidateKeys={[["budgets"], ["dashboard"], ["insights"]]}
+                    store="budgets"
+                  >
                     <input name="id" type="hidden" value={budget.id} />
                     <input
                       name="isActive"
@@ -140,7 +146,7 @@ export function BudgetList({ budgets }: BudgetListProps) {
                         <PlayCircleIcon />
                       )}
                     </Button>
-                  </form>
+                  </OfflineActionForm>
                 </div>
               </div>
             </div>

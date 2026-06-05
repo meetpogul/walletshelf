@@ -38,6 +38,10 @@ export class UpdateTransactionUseCase {
         await this.applyDelta(next.accountId, newDelta);
         applied.push({ accountId: next.accountId, delta: newDelta });
       }
+      await this.recalculateAffectedGoals(
+        previousRow.savings_goal_id ?? null,
+        input.savingsGoalId,
+      );
     } catch (error) {
       // Undo already-applied balance deltas before restoring the transaction row.
       for (const item of applied.toReversed()) {
@@ -55,5 +59,18 @@ export class UpdateTransactionUseCase {
 
     const current = await this.repository.getAccountBalance(accountId);
     await this.repository.setAccountBalance(accountId, current.add(delta));
+  }
+
+  private async recalculateAffectedGoals(
+    previousGoalId: string | null,
+    nextGoalId: string | null,
+  ) {
+    const goalIds = Array.from(
+      new Set([previousGoalId, nextGoalId].filter(Boolean)),
+    ) as string[];
+
+    for (const goalId of goalIds) {
+      await this.repository.recalculateGoalCurrentAmount(goalId);
+    }
   }
 }

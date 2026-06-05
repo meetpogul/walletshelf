@@ -10,7 +10,10 @@ import { DeleteTransactionUseCase } from "@/features/transactions/application/us
 import { UpdateTransactionUseCase } from "@/features/transactions/application/use-cases/update-transaction.use-case";
 import { SupabaseTransactionRepository } from "@/features/transactions/infrastructure/supabase-transaction.repository";
 import { actionError } from "@/lib/actions/state";
-import { revalidateFinancePaths } from "@/shared/application/revalidation";
+import {
+  revalidateFinancePaths,
+  revalidatePlanningDetailPaths,
+} from "@/shared/application/revalidation";
 
 import { validateTransactionForm } from "../domain/validation";
 
@@ -30,7 +33,10 @@ export async function createTransactionAction(
     const { supabase, userId } = await getSupabaseAndUser();
     const repository = new SupabaseTransactionRepository(supabase);
     await new CreateTransactionUseCase(repository).execute(parsed.data, userId);
-    revalidateFinancePaths();
+    revalidateTransactionPaths({
+      goalIds: [parsed.data.savingsGoalId],
+      projectIds: [parsed.data.projectId],
+    });
 
     return { ok: true, message: "Transaction saved." };
   } catch (error) {
@@ -58,8 +64,12 @@ export async function updateTransactionAction(
   try {
     const { supabase } = await getSupabaseAndUser();
     const repository = new SupabaseTransactionRepository(supabase);
+    const previous = await repository.getTransaction(id);
     await new UpdateTransactionUseCase(repository).execute(id, parsed.data);
-    revalidateFinancePaths();
+    revalidateTransactionPaths({
+      goalIds: [previous.savings_goal_id, parsed.data.savingsGoalId],
+      projectIds: [previous.project_id, parsed.data.projectId],
+    });
 
     return { ok: true, message: "Transaction updated." };
   } catch (error) {
@@ -83,10 +93,25 @@ export async function deleteTransactionAction(formData: FormData) {
 
   const serviceSupabase = createServiceClient();
   const repository = new SupabaseTransactionRepository(serviceSupabase);
+  const previous = await repository.getTransaction(id);
   await new DeleteTransactionUseCase(repository).execute(
     id,
     new Date().toISOString(),
   );
 
+  revalidateTransactionPaths({
+    goalIds: [previous.savings_goal_id],
+    projectIds: [previous.project_id],
+  });
+}
+
+function revalidateTransactionPaths({
+  goalIds,
+  projectIds,
+}: {
+  goalIds: Array<string | null | undefined>;
+  projectIds: Array<string | null | undefined>;
+}) {
   revalidateFinancePaths();
+  revalidatePlanningDetailPaths({ goalIds, projectIds });
 }

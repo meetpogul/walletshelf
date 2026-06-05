@@ -19,6 +19,7 @@ import {
 } from "@/features/accounts/domain/account.schema";
 import { DEFAULT_ACCOUNT_TYPE } from "@/features/accounts/domain/constants";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
 import type { Account } from "@/features/accounts/domain/types";
 
@@ -116,8 +117,15 @@ export function AccountForm({
 
 export function AccountFormContainer({ account }: { account?: Account }) {
   const action = account ? updateAccountAction : createAccountAction;
-  const { formRef, isPending, state, submitFormData } =
-    useServerActionForm(action);
+  const { formRef, isPending, state, submitFormData } = useServerActionForm(
+    action,
+    {
+      actionName: account ? "updateAccountAction" : "createAccountAction",
+      invalidateKeys: [["accounts"], ["dashboard"]],
+      store: "accounts",
+    },
+  );
+  useActionInvalidation(state, [["accounts"], ["dashboard"]]);
 
   return (
     <AccountForm

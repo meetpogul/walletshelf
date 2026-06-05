@@ -4,6 +4,7 @@ import { PauseCircleIcon, PlayCircleIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import {
   BUDGET_PERIOD_LABELS,
   BUDGET_STATUS_LABELS,
@@ -68,7 +69,12 @@ export function BudgetDetail({ budget }: BudgetDetailProps) {
             </p>
           </div>
           <div className="flex gap-2">
-            <form action={setBudgetActiveAction}>
+            <OfflineActionForm
+              action={setBudgetActiveAction}
+              actionName="setBudgetActiveAction"
+              invalidateKeys={[["budgets"], ["dashboard"], ["insights"]]}
+              store="budgets"
+            >
               <input name="id" type="hidden" value={budget.id} />
               <input
                 name="isActive"
@@ -83,7 +89,7 @@ export function BudgetDetail({ budget }: BudgetDetailProps) {
                 )}
                 {budget.is_active ? "Pause" : "Resume"}
               </Button>
-            </form>
+            </OfflineActionForm>
             <Button asChild size="sm" variant="outline">
               <Link href={`/budgets?edit=${budget.id}`}>Edit</Link>
             </Button>

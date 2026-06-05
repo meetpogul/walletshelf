@@ -19,6 +19,8 @@ class InMemoryTransactionRepository implements TransactionUnitOfWork {
   accounts = new Map<string, Money>();
   transactions = new Map<string, TransactionRecord>();
   failBalanceUpdatesForAccounts = new Set<string>();
+  failGoalRecalculations = false;
+  recalculatedGoalIds: string[] = [];
 
   async getAccountBalance(accountId: AccountId) {
     const balance = this.accounts.get(accountId.value);
@@ -74,6 +76,15 @@ class InMemoryTransactionRepository implements TransactionUnitOfWork {
   ) {
     this.transactions.set(transactionId, { ...transaction });
   }
+
+  async recalculateGoalCurrentAmount(goalId: string) {
+    if (this.failGoalRecalculations) {
+      throw new Error("Injected goal recalculation failure");
+    }
+
+    this.recalculatedGoalIds.push(goalId);
+    return 0;
+  }
 }
 
 const expenseInput: TransactionInput = {
@@ -83,6 +94,8 @@ const expenseInput: TransactionInput = {
   date: "2026-05-18",
   merchantName: "Swiggy",
   note: "Lunch",
+  projectId: "project-1",
+  savingsGoalId: null,
   type: "expense",
 };
 
@@ -93,6 +106,8 @@ const incomeInput: TransactionInput = {
   date: "2026-05-18",
   merchantName: null,
   note: "Salary",
+  projectId: null,
+  savingsGoalId: "goal-1",
   type: "income",
 };
 
@@ -232,12 +247,26 @@ describe("transaction use cases", () => {
     );
 
     expect(repository.accounts.get("bank")?.amount).toBe(20000);
+    expect(repository.recalculatedGoalIds).toEqual(["goal-1"]);
     expect(repository.transactions.get("transaction-1")).toMatchObject({
       type: "income",
       amount: 10000,
       account_id: "bank",
       deleted_at: null,
     });
+  });
+
+  it("rolls back balance and soft-deletes if linked goal recalculation fails on create", async () => {
+    repository.failGoalRecalculations = true;
+
+    await expect(
+      new CreateTransactionUseCase(repository).execute(incomeInput, "user-1"),
+    ).rejects.toThrow("Injected goal recalculation failure");
+
+    expect(repository.accounts.get("bank")?.amount).toBe(10000);
+    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
+      expect.any(String),
+    );
   });
 
   it("deleting an income transaction debits the balance back", async () => {
@@ -251,9 +280,28 @@ describe("transaction use cases", () => {
     );
 
     expect(repository.accounts.get("bank")?.amount).toBe(10000);
+    expect(repository.recalculatedGoalIds).toEqual(["goal-1", "goal-1"]);
     expect(repository.transactions.get("transaction-1")?.deleted_at).toBe(
       "2026-05-19T00:00:00.000Z",
     );
+  });
+
+  it("restores balance and transaction if linked goal recalculation fails on delete", async () => {
+    await new CreateTransactionUseCase(repository).execute(
+      incomeInput,
+      "user-1",
+    );
+    repository.failGoalRecalculations = true;
+
+    await expect(
+      new DeleteTransactionUseCase(repository).execute(
+        "transaction-1",
+        "2026-05-19T00:00:00.000Z",
+      ),
+    ).rejects.toThrow("Injected goal recalculation failure");
+
+    expect(repository.accounts.get("bank")?.amount).toBe(20000);
+    expect(repository.transactions.get("transaction-1")?.deleted_at).toBeNull();
   });
 
   it("throws when trying to update a nonexistent transaction", async () => {
@@ -324,5 +372,23 @@ describe("transaction use cases", () => {
       type: "income",
       amount: 1200,
     });
+  });
+
+  it("recalculates previous and next goal IDs once after update", async () => {
+    await new CreateTransactionUseCase(repository).execute(
+      incomeInput,
+      "user-1",
+    );
+
+    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
+      ...incomeInput,
+      savingsGoalId: "goal-2",
+    });
+
+    expect(repository.recalculatedGoalIds).toEqual([
+      "goal-1",
+      "goal-1",
+      "goal-2",
+    ]);
   });
 });

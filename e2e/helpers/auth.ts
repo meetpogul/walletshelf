@@ -20,7 +20,7 @@ export function getTestCredentials() {
 
 export async function loginAsTestUser(page: Page) {
   const { email, password } = getTestCredentials();
-  await page.goto("/auth/login", { waitUntil: "networkidle", timeout: 60_000 });
+  await page.goto("/auth/login", { waitUntil: "load", timeout: 60_000 });
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).last().click();
