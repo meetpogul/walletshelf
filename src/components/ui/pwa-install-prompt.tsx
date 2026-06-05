@@ -12,7 +12,7 @@ import { triggerHaptic } from "@/lib/haptics";
 export function PwaInstallPrompt({
   variant = "drawer",
 }: {
-  variant?: "drawer" | "banner" | "header";
+  variant?: "drawer" | "banner" | "header" | "grid";
 }) {
   const { isInstallable, isStandalone, isIOS } = usePWA();
   const [showIOSPrompt, setShowIOSPrompt] = useState(false);
@@ -105,6 +105,25 @@ export function PwaInstallPrompt({
         >
           <DownloadIcon className="size-4" />
         </Button>
+        {iOSDrawer}
+      </>
+    );
+  }
+
+  if (variant === "grid") {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={handleInstallClick}
+          aria-label="Download App"
+          className="active:scale-95 hover:bg-muted flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all duration-100 bg-background text-muted-foreground hover:text-foreground border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <DownloadIcon className="size-5 text-teal-600" />
+          <span className="text-[0.72rem] font-semibold leading-tight">
+            Download
+          </span>
+        </button>
         {iOSDrawer}
       </>
     );

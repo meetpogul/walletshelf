@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT, TEST_CATEGORY } from "../helpers/constants";
-import {
-  createAccount,
-  createCategory,
-  mobileCreateAccount,
-  mobileCreateCategory,
-} from "../helpers/forms";
+import { createAccount, createCategory } from "../helpers/forms";
 
 declare global {
   interface Window {

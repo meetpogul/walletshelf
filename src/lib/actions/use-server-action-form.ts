@@ -1,7 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  startTransition,
+  useActionState,
+  useContext,
+  useRef,
+  useState,
+} from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 
 import { emptyActionState } from "./state";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
@@ -23,7 +29,7 @@ export function useServerActionForm(
   action: ServerAction,
   offlineQueue?: OfflineQueueOptions,
 ) {
-  const queryClient = useQueryClient();
+  const queryClient = useContext(QueryClientContext);
   const formRef = useRef<HTMLFormElement>(null);
   const [offlineState, setOfflineState] = useState<ActionState | null>(null);
   const [actionState, formAction, isPending] = useActionState(
@@ -49,7 +55,9 @@ export function useServerActionForm(
         rollbackData: null,
         store: offlineQueue.store,
       });
-      queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+      if (queryClient) {
+        queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+      }
       setOfflineState({
         fieldErrors: {},
         message: "Saved offline. It will sync when you're back online.",

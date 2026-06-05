@@ -36,8 +36,10 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     Promise.all([
       deleteOldCaches(),
-      enableNavigationPreload(),
       self.clients.claim(),
+      self.registration.navigationPreload
+        ? self.registration.navigationPreload.disable()
+        : Promise.resolve(),
     ]),
   );
 });
@@ -65,7 +67,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(cacheFirstWithFallback(request));
+    event.respondWith(cacheFirstWithFallback(request, event.preloadResponse));
     return;
   }
 
@@ -140,12 +142,6 @@ async function deleteOldCaches() {
   );
 }
 
-async function enableNavigationPreload() {
-  if ("navigationPreload" in self.registration) {
-    await self.registration.navigationPreload.enable();
-  }
-}
-
 async function cacheFirst(request) {
   const cached = await caches.match(request);
 
@@ -163,7 +159,7 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function cacheFirstWithFallback(request) {
+async function cacheFirstWithFallback(request, preloadResponsePromise) {
   const cached =
     (await caches.match(request)) ||
     (await caches.match(APP_SCOPE)) ||
@@ -172,7 +168,26 @@ async function cacheFirstWithFallback(request) {
   if (cached) {
     refreshRuntimeCache(request);
 
+    if (preloadResponsePromise) {
+      preloadResponsePromise.catch(() => undefined);
+    }
+
     return cached;
+  }
+
+  try {
+    if (preloadResponsePromise) {
+      const preloadResponse = await preloadResponsePromise;
+      if (preloadResponse) {
+        if (isCacheable(preloadResponse)) {
+          const cache = await caches.open(RUNTIME_CACHE);
+          cache.put(request, preloadResponse.clone());
+        }
+        return preloadResponse;
+      }
+    }
+  } catch (error) {
+    console.warn("Navigation preload failed, falling back to network:", error);
   }
 
   try {
@@ -215,27 +230,6 @@ async function staleWhileRevalidate(request) {
     .catch(() => cached);
 
   return cached || networkFetch;
-}
-
-async function networkFirstWithOfflineFallback(event) {
-  const { request } = event;
-  const cache = await caches.open(RUNTIME_CACHE);
-
-  try {
-    const response = (await event.preloadResponse) || (await fetch(request));
-
-    if (isCacheable(response)) {
-      cache.put(request, response.clone());
-    }
-
-    return response;
-  } catch {
-    return (
-      (await cache.match(request)) ||
-      (await caches.match(request)) ||
-      (await caches.match(OFFLINE_URL))
-    );
-  }
 }
 
 function parsePushPayload(event) {

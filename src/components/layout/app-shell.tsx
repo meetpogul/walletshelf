@@ -47,7 +47,6 @@ export function AppShell({ children }: AppShellProps) {
                   Add
                 </Link>
               </Button>
-              <PwaInstallPrompt variant="header" />
               <Button
                 asChild
                 aria-label="Settings"
@@ -59,6 +58,9 @@ export function AppShell({ children }: AppShellProps) {
                   <SettingsIcon />
                 </Link>
               </Button>
+              <div className="hidden md:inline-flex">
+                <PwaInstallPrompt variant="header" />
+              </div>
               <form action={signOutAction} className="hidden md:block">
                 <Button
                   aria-label="Sign out"

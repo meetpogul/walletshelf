@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { QueryClientContext } from "@tanstack/react-query";
 
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 
@@ -23,7 +23,7 @@ export function OfflineActionForm({
   invalidateKeys,
   store,
 }: OfflineActionFormProps) {
-  const queryClient = useQueryClient();
+  const queryClient = useContext(QueryClientContext);
   const [queued, setQueued] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -52,7 +52,9 @@ export function OfflineActionForm({
       rollbackData: null,
       store,
     });
-    queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+    if (queryClient) {
+      queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+    }
     setQueued(true);
     setSubmitting(false);
   }

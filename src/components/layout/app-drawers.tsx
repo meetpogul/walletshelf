@@ -116,11 +116,11 @@ export function AppDrawers() {
                 </Link>
               );
             })}
+            <PwaInstallPrompt variant="grid" />
           </nav>
 
-          <div className="flex flex-col gap-3 border-t pt-4">
-            <PwaInstallPrompt variant="drawer" />
-            <form action={signOutAction}>
+          <div className="border-t pt-4">
+            <form action={signOutAction} className="w-full">
               <Button
                 variant="destructive"
                 type="submit"
