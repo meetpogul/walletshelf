@@ -143,7 +143,7 @@ function getCurrentMonthTransactions(
 ) {
   const monthKey = monthKeyFromDate(now);
 
-  return transactions.filter((transaction) =>
+  return transactions.filter((transaction: { date: string }) =>
     transaction.date.startsWith(monthKey),
   );
 }
@@ -156,10 +156,14 @@ function getDailyExpense(
 
   return transactions
     .filter(
-      (transaction) =>
+      (transaction: { type: string; date: string }) =>
         transaction.type === "expense" && transaction.date === dayKey,
     )
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .reduce(
+      (sum: number, transaction: { amount: number }) =>
+        sum + transaction.amount,
+      0,
+    );
 }
 
 function getDueRecurringRules(

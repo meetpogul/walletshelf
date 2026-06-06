@@ -6,7 +6,11 @@ import { createClient } from "@/platform/supabase/server";
 import { calculateProjectSpendSummary } from "../domain/spend";
 import { projectFromRow } from "../infrastructure/project-row.mapper";
 
-import type { ProjectDetail, ProjectWithSummary } from "../domain/types";
+import type {
+  Project,
+  ProjectDetail,
+  ProjectWithSummary,
+} from "../domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
@@ -26,7 +30,7 @@ export const getProjects = cache(
     const projects = (data ?? []).map(projectFromRow);
     const transactions = await getProjectTransactions(supabase);
 
-    return projects.map((project) => ({
+    return projects.map((project: Project) => ({
       ...project,
       summary: calculateProjectSpendSummary(project, transactions),
     }));

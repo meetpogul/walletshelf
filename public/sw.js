@@ -7,7 +7,6 @@ const OFFLINE_URL = "/offline.html";
 const APP_SCOPE = "/";
 
 const STATIC_ASSETS = [
-  APP_SCOPE,
   OFFLINE_URL,
   "/manifest.json",
   "/icons/icon-180.png",
@@ -20,14 +19,35 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) =>
-        cache.addAll(
-          STATIC_ASSETS.map(
-            (url) =>
+      .then(async (cache) => {
+        for (const url of STATIC_ASSETS) {
+          try {
+            const response = await fetch(
               new Request(url, { cache: "reload", credentials: "same-origin" }),
-          ),
-        ),
-      )
+            );
+            if (response.ok) {
+              try {
+                await cache.put(url, response.clone());
+              } catch (cacheErr) {
+                // Workaround for redirected responses: construct a new Response object
+                const blob = await response.blob();
+                const cleanResponse = new Response(blob, {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: response.headers,
+                });
+                await cache.put(url, cleanResponse);
+              }
+            } else {
+              console.warn(
+                `Failed to precache asset ${url}: status ${response.status}`,
+              );
+            }
+          } catch (err) {
+            console.error(`Failed to fetch and precache asset ${url}:`, err);
+          }
+        }
+      })
       .then(() => self.skipWaiting()),
   );
 });
@@ -67,7 +87,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (request.mode === "navigate") {
-    event.respondWith(cacheFirstWithFallback(request, event.preloadResponse));
+    event.respondWith(networkFirstWithFallback(request, event.preloadResponse));
     return;
   }
 
@@ -149,32 +169,24 @@ async function cacheFirst(request) {
     return cached;
   }
 
-  const response = await fetch(request);
+  try {
+    const response = await fetch(request);
 
-  if (isCacheable(response)) {
-    const cache = await caches.open(STATIC_CACHE);
-    cache.put(request, response.clone());
-  }
-
-  return response;
-}
-
-async function cacheFirstWithFallback(request, preloadResponsePromise) {
-  const cached =
-    (await caches.match(request)) ||
-    (await caches.match(APP_SCOPE)) ||
-    (await caches.match(OFFLINE_URL));
-
-  if (cached) {
-    refreshRuntimeCache(request);
-
-    if (preloadResponsePromise) {
-      preloadResponsePromise.catch(() => undefined);
+    if (isCacheable(response)) {
+      const cache = await caches.open(STATIC_CACHE);
+      cache.put(request, response.clone());
     }
 
-    return cached;
+    return response;
+  } catch (error) {
+    console.warn("Cache-first fetch failed:", error);
+    // Return a 503 or empty response instead of rejecting
+    return new Response("", { status: 503, statusText: "Offline" });
   }
+}
 
+async function networkFirstWithFallback(request, preloadResponsePromise) {
+  // 1. Try navigation preload if available
   try {
     if (preloadResponsePromise) {
       const preloadResponse = await preloadResponsePromise;
@@ -187,9 +199,13 @@ async function cacheFirstWithFallback(request, preloadResponsePromise) {
       }
     }
   } catch (error) {
-    console.warn("Navigation preload failed, falling back to network:", error);
+    console.warn(
+      "Navigation preload failed, falling back to network fetch:",
+      error,
+    );
   }
 
+  // 2. Try normal network fetch
   try {
     const response = await fetch(request);
 
@@ -199,35 +215,51 @@ async function cacheFirstWithFallback(request, preloadResponsePromise) {
     }
 
     return response;
-  } catch {
-    return caches.match(OFFLINE_URL);
-  }
-}
+  } catch (error) {
+    console.log("Network fetch failed, trying cache:", error);
 
-function refreshRuntimeCache(request) {
-  caches.open(RUNTIME_CACHE).then((cache) => {
-    fetch(request)
-      .then((response) => {
-        if (isCacheable(response)) {
-          cache.put(request, response);
-        }
-      })
-      .catch(() => undefined);
-  });
+    // 3. Network failed (offline), try cache fallback
+    const cached =
+      (await caches.match(request)) ||
+      (await caches.match(APP_SCOPE)) ||
+      (await caches.match(OFFLINE_URL));
+
+    if (cached) {
+      return cached;
+    }
+
+    // 4. If nothing in cache, return the offline fallback page
+    const offlineResponse = await caches.match(OFFLINE_URL);
+    if (offlineResponse) {
+      return offlineResponse;
+    }
+
+    // Fallback to a basic fallback response if even offline.html is missing
+    return new Response(
+      "You are offline, and no cached content is available.",
+      {
+        status: 503,
+        statusText: "Service Unavailable",
+        headers: new Headers({ "Content-Type": "text/html" }),
+      },
+    );
+  }
 }
 
 async function staleWhileRevalidate(request) {
   const cache = await caches.open(RUNTIME_CACHE);
   const cached = await cache.match(request);
+
   const networkFetch = fetch(request)
     .then((response) => {
       if (isCacheable(response)) {
         cache.put(request, response.clone());
       }
-
       return response;
     })
-    .catch(() => cached);
+    .catch(() => {
+      return cached || new Response("", { status: 503, statusText: "Offline" });
+    });
 
   return cached || networkFetch;
 }

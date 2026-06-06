@@ -42,7 +42,7 @@ export async function getBudgets(
   );
 
   return sortBudgetsForAttention(
-    budgets.map((budget) => ({
+    budgets.map((budget: Budget) => ({
       ...budget,
       usage: calculateBudgetUsage(budget, transactions),
     })),

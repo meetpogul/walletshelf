@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
+import { NavProgress } from "@/components/layout/nav-progress";
 import { QueryProvider } from "@/providers/query-provider";
 import "./globals.css";
 
@@ -89,6 +90,7 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground antialiased">
         <QueryProvider>
+          <NavProgress />
           {children}
           <ServiceWorkerRegistration />
         </QueryProvider>

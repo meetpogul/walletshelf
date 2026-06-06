@@ -63,6 +63,8 @@ export function TransactionFormFields({
   setValue,
   errors,
   accounts,
+  goals,
+  projects,
   transaction,
   isPending,
   state,

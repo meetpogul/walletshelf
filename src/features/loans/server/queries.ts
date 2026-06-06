@@ -24,12 +24,15 @@ export async function getLoans(supabase: SupabaseClient) {
   }
 
   return (data ?? [])
-    .map((row) => {
+    .map((row: Record<string, unknown>) => {
       const loan = loanAnalyticsFromRow(row);
 
       return { ...loan, progress: calculateLoanProgress(loan) };
     })
-    .sort((left, right) => Number(right.is_active) - Number(left.is_active));
+    .sort(
+      (left: { is_active: boolean }, right: { is_active: boolean }) =>
+        Number(right.is_active) - Number(left.is_active),
+    );
 }
 
 export async function getLoanRows(supabase: SupabaseClient): Promise<Loan[]> {

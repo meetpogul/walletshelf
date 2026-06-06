@@ -108,8 +108,9 @@ export function TransactionForm({
   const accountId = useWatch({ control, name: "account_id" }) || "";
   const categoryId = useWatch({ control, name: "category_id" }) || "";
   const dateVal = useWatch({ control, name: "date" });
-  const projectId = useWatch({ control, name: "project_id" }) || "";
-  const savingsGoalId = useWatch({ control, name: "savings_goal_id" }) || "";
+  const projectId = (useWatch({ control, name: "project_id" }) as string) || "";
+  const savingsGoalId =
+    (useWatch({ control, name: "savings_goal_id" }) as string) || "";
 
   const visibleCategories = React.useMemo(
     () => categories.filter((c) => c.type === type || c.type === "both"),
@@ -207,10 +208,10 @@ export function TransactionForm({
       showKeypad={showKeypad}
       setShowKeypad={setShowKeypad}
       type={type}
-      amount={amount}
-      accountId={accountId}
-      categoryId={categoryId}
-      dateVal={dateVal}
+      amount={String(amount)}
+      accountId={String(accountId)}
+      categoryId={String(categoryId)}
+      dateVal={String(dateVal)}
       projectId={projectId}
       savingsGoalId={savingsGoalId}
       visibleCategories={visibleCategories}
