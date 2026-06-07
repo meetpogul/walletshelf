@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   RECURRING_FREQUENCIES,
   RECURRING_FREQUENCY_LABELS,
@@ -23,17 +24,16 @@ import {
   updateRecurringRuleAction,
 } from "@/features/recurring/server/actions";
 import { todayInputValue } from "@/features/transactions/domain/format";
-import { useServerActionForm } from "@/lib/actions/use-server-action-form";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
+import { useServerActionForm } from "@/lib/actions/use-server-action-form";
 import { cn } from "@/lib/utils";
+import { ScheduleAdvancedOptions } from "./schedule-advanced-options";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Category } from "@/features/categories/domain/types";
 import type { RecurringRule } from "@/features/recurring/domain/types";
-import type { TransactionType } from "@/features/transactions/domain/types";
-
-import type { RefObject } from "react";
 import type { ActionState } from "@/lib/actions/state";
+import type { RefObject } from "react";
 
 type RecurringRuleFormProps = {
   accounts: Account[];
@@ -54,67 +54,63 @@ export function RecurringRuleForm({
   state,
   submitFormData,
 }: RecurringRuleFormProps) {
-  const defaultType = rule?.type ?? "expense";
-  const defaultCategory =
-    rule?.category_id ??
-    categories.find(
-      (category) => category.type === defaultType || category.type === "both",
-    )?.id ??
+  const [advancedOpen, setAdvancedOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return (
+      window.sessionStorage.getItem("finance-schedule-advanced") === "open"
+    );
+  });
+  const defaultAccount =
+    rule?.account_id ??
+    accounts.find((account) => account.is_default)?.id ??
+    accounts[0]?.id ??
     "";
   const {
-    formState: { errors },
     control,
-    getValues,
+    formState: { errors },
     handleSubmit,
     register,
     setValue,
   } = useForm<RecurringRuleFormValues>({
     resolver: zodResolver(recurringRuleFormSchema, undefined, { raw: true }),
     defaultValues: {
-      account_id:
-        rule?.account_id ??
-        accounts.find((account) => account.is_default)?.id ??
-        accounts[0]?.id ??
-        "",
-      amount: rule ? String(rule.amount) : "",
-      category_id: defaultCategory,
+      account_id: defaultAccount,
+      amount: rule?.amount ? String(rule.amount) : "",
+      amount_type: rule?.amount_type ?? "fixed",
+      category_id: rule?.category_id ?? "",
+      custom_interval_days: rule?.custom_interval_days
+        ? String(rule.custom_interval_days)
+        : "",
       end_date: rule?.end_date ?? "",
       frequency: rule?.frequency ?? "monthly",
       is_active: rule?.is_active ?? true,
+      ledger_action:
+        rule?.ledger_action === "auto_post" ? "auto_post" : "manual_approval",
+      name: rule?.name ?? "",
       next_due_date: rule?.next_due_date ?? todayInputValue(),
       note: rule?.note ?? "",
+      notification_message: rule?.notification_message ?? "",
+      schedule_kind:
+        rule?.schedule_kind === "notification_only"
+          ? "notification_only"
+          : "standard",
       start_date: rule?.start_date ?? todayInputValue(),
-      type: defaultType,
+      type: rule?.type ?? "expense",
     },
   });
-  const type = useWatch({ control, name: "type" }) as TransactionType;
+  const scheduleKind = useWatch({ control, name: "schedule_kind" });
+  const transactionType = useWatch({ control, name: "type" });
+  const amountType = useWatch({ control, name: "amount_type" });
+  const frequency = useWatch({ control, name: "frequency" });
   const visibleCategories = useMemo(
     () =>
       categories.filter(
-        (category) => category.type === type || category.type === "both",
+        (category) =>
+          category.type === transactionType || category.type === "both",
       ),
-    [categories, type],
+    [categories, transactionType],
   );
-
-  useEffect(() => {
-    const currentCategory = getValues("category_id");
-    const categoryIsVisible = visibleCategories.some(
-      (category) => category.id === currentCategory,
-    );
-
-    if (type === "income") {
-      if (currentCategory && !categoryIsVisible) {
-        setValue("category_id", "", { shouldValidate: true });
-      }
-      return;
-    }
-
-    if (!categoryIsVisible) {
-      setValue("category_id", visibleCategories[0]?.id ?? "", {
-        shouldValidate: true,
-      });
-    }
-  }, [getValues, setValue, type, visibleCategories]);
+  const standard = scheduleKind === "standard";
 
   return (
     <form
@@ -123,152 +119,201 @@ export function RecurringRuleForm({
       ref={formRef}
     >
       {rule ? <input name="id" type="hidden" value={rule.id} /> : null}
-      <input type="hidden" {...register("type")} />
-      <div className="bg-muted flex rounded-lg border p-1">
-        {(["expense", "income"] as const).map((item) => (
+      <input type="hidden" {...register("start_date")} />
+      <input type="hidden" {...register("schedule_kind")} />
+      <div className="bg-muted grid grid-cols-2 rounded-lg border p-1">
+        {[
+          { id: "standard" as const, label: "Money" },
+          { id: "notification_only" as const, label: "Reminder only" },
+        ].map((item) => (
           <button
             className={cn(
-              "h-9 flex-1 rounded-md text-sm font-medium transition-colors",
-              type === item
+              "h-9 rounded-md text-sm font-medium transition-colors",
+              scheduleKind === item.id
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",
             )}
-            key={item}
+            key={item.id}
             onClick={() =>
-              setValue("type", item, {
+              setValue("schedule_kind", item.id, {
                 shouldDirty: true,
                 shouldValidate: true,
               })
             }
             type="button"
           >
-            {item === "expense" ? "Expense" : "Income"}
+            {item.label}
           </button>
         ))}
       </div>
       <FormField
-        error={errors.amount?.message ?? state.fieldErrors?.amount}
-        htmlFor="recurring_amount"
-        label="Amount"
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="schedule_name"
+        label="Name"
       >
         <Input
-          id="recurring_amount"
-          inputMode="decimal"
-          placeholder="2500"
-          aria-invalid={!!(errors.amount ?? state.fieldErrors?.amount)}
-          {...register("amount")}
+          id="schedule_name"
+          placeholder={standard ? "Electricity bill" : "Renew insurance"}
+          {...register("name")}
         />
       </FormField>
+      {standard ? (
+        <>
+          <input type="hidden" {...register("type")} />
+          <div className="bg-muted grid grid-cols-2 rounded-lg border p-1">
+            {(["expense", "income"] as const).map((item) => (
+              <button
+                className={cn(
+                  "h-9 rounded-md text-sm font-medium capitalize transition-colors",
+                  transactionType === item
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+                key={item}
+                onClick={() =>
+                  setValue("type", item, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  })
+                }
+                type="button"
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField htmlFor="amount_type" label="Amount">
+              <Select id="amount_type" {...register("amount_type")}>
+                <option value="fixed">Fixed</option>
+                <option value="variable">Variable each cycle</option>
+              </Select>
+            </FormField>
+            {amountType === "fixed" ? (
+              <FormField
+                error={errors.amount?.message ?? state.fieldErrors?.amount}
+                htmlFor="schedule_amount"
+                label="Amount (INR)"
+              >
+                <Input
+                  id="schedule_amount"
+                  inputMode="decimal"
+                  placeholder="2,500"
+                  {...register("amount")}
+                />
+              </FormField>
+            ) : null}
+          </div>
+        </>
+      ) : (
+        <>
+          <input type="hidden" {...register("type")} />
+          <input type="hidden" {...register("amount_type")} />
+          <input type="hidden" {...register("ledger_action")} />
+          <FormField
+            htmlFor="notification_message"
+            label="Notification message"
+          >
+            <Textarea
+              id="notification_message"
+              placeholder="What should the reminder say?"
+              {...register("notification_message")}
+            />
+          </FormField>
+        </>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          error={errors.account_id?.message ?? state.fieldErrors?.account_id}
-          htmlFor="recurring_account_id"
-          label="Account"
+          error={errors.frequency?.message ?? state.fieldErrors?.frequency}
+          htmlFor="schedule_frequency"
+          label="Frequency"
         >
-          <Select
-            id="recurring_account_id"
-            aria-invalid={
-              !!(errors.account_id ?? state.fieldErrors?.account_id)
-            }
-            {...register("account_id")}
-          >
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
+          <Select id="schedule_frequency" {...register("frequency")}>
+            {RECURRING_FREQUENCIES.map((item) => (
+              <option key={item} value={item}>
+                {RECURRING_FREQUENCY_LABELS[item]}
               </option>
             ))}
           </Select>
-        </FormField>
-        <FormField
-          error={errors.category_id?.message ?? state.fieldErrors?.category_id}
-          htmlFor="recurring_category_id"
-          label="Category"
-        >
-          <Select
-            id="recurring_category_id"
-            aria-invalid={
-              !!(errors.category_id ?? state.fieldErrors?.category_id)
-            }
-            {...register("category_id")}
-          >
-            {type === "income" ? <option value="">No category</option> : null}
-            {visibleCategories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.icon ? `${category.icon} ` : ""}
-                {category.name}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-      </div>
-      <FormField
-        error={errors.frequency?.message ?? state.fieldErrors?.frequency}
-        htmlFor="frequency"
-        label="Frequency"
-      >
-        <Select
-          id="frequency"
-          aria-invalid={!!(errors.frequency ?? state.fieldErrors?.frequency)}
-          {...register("frequency")}
-        >
-          {RECURRING_FREQUENCIES.map((frequency) => (
-            <option key={frequency} value={frequency}>
-              {RECURRING_FREQUENCY_LABELS[frequency]}
-            </option>
-          ))}
-        </Select>
-      </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          error={errors.start_date?.message ?? state.fieldErrors?.start_date}
-          htmlFor="recurring_start_date"
-          label="Starts"
-        >
-          <Input
-            id="recurring_start_date"
-            type="date"
-            aria-invalid={
-              !!(errors.start_date ?? state.fieldErrors?.start_date)
-            }
-            {...register("start_date")}
-          />
         </FormField>
         <FormField
           error={
             errors.next_due_date?.message ?? state.fieldErrors?.next_due_date
           }
-          htmlFor="next_due_date"
-          label="Next date"
+          htmlFor="schedule_next_due_date"
+          label="First due date"
         >
           <Input
-            id="next_due_date"
+            id="schedule_next_due_date"
             type="date"
-            aria-invalid={
-              !!(errors.next_due_date ?? state.fieldErrors?.next_due_date)
-            }
             {...register("next_due_date")}
           />
         </FormField>
       </div>
-      <FormField
-        error={errors.end_date?.message ?? state.fieldErrors?.end_date}
-        htmlFor="recurring_end_date"
-        label="Ends"
-      >
-        <Input
-          id="recurring_end_date"
-          type="date"
-          aria-invalid={!!(errors.end_date ?? state.fieldErrors?.end_date)}
-          {...register("end_date")}
-        />
-      </FormField>
-      <FormField htmlFor="note" label="Note">
-        <Input
-          id="note"
-          placeholder="Rent, salary, SIP..."
-          {...register("note")}
-        />
-      </FormField>
+      {frequency === "custom" ? (
+        <FormField
+          error={
+            errors.custom_interval_days?.message ??
+            state.fieldErrors?.custom_interval_days
+          }
+          htmlFor="custom_interval_days"
+          label="Repeat every (days)"
+        >
+          <Input
+            id="custom_interval_days"
+            inputMode="numeric"
+            min={1}
+            {...register("custom_interval_days")}
+          />
+        </FormField>
+      ) : null}
+      {standard ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField
+            error={errors.account_id?.message ?? state.fieldErrors?.account_id}
+            htmlFor="schedule_account_id"
+            label="Account"
+          >
+            <Select id="schedule_account_id" {...register("account_id")}>
+              <option value="">Choose account</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+          <FormField
+            error={
+              errors.ledger_action?.message ?? state.fieldErrors?.ledger_action
+            }
+            htmlFor="schedule_ledger_action"
+            label="When due"
+          >
+            <Select id="schedule_ledger_action" {...register("ledger_action")}>
+              <option value="manual_approval">Ask before posting</option>
+              {amountType === "fixed" ? (
+                <option value="auto_post">Post automatically</option>
+              ) : null}
+            </Select>
+          </FormField>
+        </div>
+      ) : null}
+      <ScheduleAdvancedOptions
+        categories={visibleCategories}
+        errors={errors}
+        onOpenChange={(open) => {
+          setAdvancedOpen(open);
+          window.sessionStorage.setItem(
+            "finance-schedule-advanced",
+            open ? "open" : "closed",
+          );
+        }}
+        open={advancedOpen}
+        register={register}
+        standard={standard}
+        state={state}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input
           className="border-input size-4 rounded"
@@ -278,9 +323,9 @@ export function RecurringRuleForm({
         Active
       </label>
       <ActionStatus state={state} />
-      <Button disabled={isPending || accounts.length === 0}>
+      <Button disabled={isPending || (standard && accounts.length === 0)}>
         <CheckIcon data-icon="inline-start" />
-        {isPending ? "Saving..." : rule ? "Update recurring" : "Save recurring"}
+        {isPending ? "Saving..." : rule ? "Update schedule" : "Save schedule"}
       </Button>
     </form>
   );
@@ -302,11 +347,15 @@ export function RecurringRuleFormContainer({
       actionName: rule
         ? "updateRecurringRuleAction"
         : "createRecurringRuleAction",
-      invalidateKeys: [["recurring"], ["insights"]],
+      invalidateKeys: [["schedules"], ["scheduled-events"], ["insights"]],
       store: "recurring_rules",
     },
   );
-  useActionInvalidation(state, [["recurring"], ["insights"]]);
+  useActionInvalidation(state, [
+    ["schedules"],
+    ["scheduled-events"],
+    ["insights"],
+  ]);
 
   return (
     <RecurringRuleForm

@@ -79,7 +79,9 @@ describe("goal server actions", () => {
   });
 
   it("validates, creates, and handles create errors", async () => {
-    await expect(createGoalAction(initialState, form({}))).resolves.toMatchObject({
+    await expect(
+      createGoalAction(initialState, form({})),
+    ).resolves.toMatchObject({
       ok: false,
     });
     expect(mockCreate).not.toHaveBeenCalled();

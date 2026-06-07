@@ -2,15 +2,30 @@ import { z } from "zod";
 
 import { TRANSACTION_TYPES } from "@/features/transactions/domain/constants";
 
-import { RECURRING_FREQUENCIES } from "./constants";
+import {
+  RECURRING_FREQUENCIES,
+  SCHEDULE_AMOUNT_TYPES,
+  SCHEDULE_KINDS,
+  SCHEDULE_LEDGER_ACTIONS,
+} from "./constants";
 
-export const amountFromForm = z.preprocess((value) => {
+export const optionalAmountFromForm = z.preprocess((value) => {
   if (typeof value !== "string") {
-    return value;
+    return value ?? null;
   }
 
-  return Number(value.replace(/,/g, ""));
-}, z.number().finite());
+  const normalized = value.replace(/,/g, "").trim();
+  return normalized.length > 0 ? Number(normalized) : null;
+}, z.number().finite().positive().nullable());
+
+export const optionalIntegerFromForm = z.preprocess((value) => {
+  if (typeof value !== "string") {
+    return value ?? null;
+  }
+
+  const normalized = value.trim();
+  return normalized.length > 0 ? Number(normalized) : null;
+}, z.number().int().positive().nullable());
 
 export const optionalTextFromForm = z.preprocess((value) => {
   if (typeof value !== "string") {
@@ -40,14 +55,18 @@ export const checkboxFromForm = z.preprocess((value) => {
 
 export const recurringRuleFormSchema = z
   .object({
+    schedule_kind: z.enum(SCHEDULE_KINDS),
+    name: z.string().trim().min(1, "Schedule name is required."),
     type: z.enum(TRANSACTION_TYPES, "Choose income or expense."),
-    amount: amountFromForm.refine((value) => value > 0, {
-      message: "Enter an amount greater than 0.",
-    }),
-    account_id: z.string().trim().min(1, "Choose an account."),
+    amount_type: z.enum(SCHEDULE_AMOUNT_TYPES),
+    amount: optionalAmountFromForm,
+    ledger_action: z.enum(SCHEDULE_LEDGER_ACTIONS),
+    account_id: optionalTextFromForm,
     category_id: optionalTextFromForm,
     note: optionalTextFromForm,
+    notification_message: optionalTextFromForm,
     frequency: z.enum(RECURRING_FREQUENCIES, "Choose a valid frequency."),
+    custom_interval_days: optionalIntegerFromForm,
     start_date: dateFromForm,
     end_date: optionalTextFromForm.refine(
       (value) =>
@@ -59,12 +78,47 @@ export const recurringRuleFormSchema = z
     is_active: checkboxFromForm,
   })
   .superRefine((value, ctx) => {
-    if (value.type === "expense" && !value.category_id) {
+    if (value.schedule_kind === "standard" && !value.account_id) {
       ctx.addIssue({
         code: "custom",
-        input: value.category_id,
-        message: "Choose a category for expenses.",
-        path: ["category_id"],
+        input: value.account_id,
+        message: "Choose an account.",
+        path: ["account_id"],
+      });
+    }
+
+    if (
+      value.schedule_kind === "standard" &&
+      value.amount_type === "fixed" &&
+      !value.amount
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        input: value.amount,
+        message: "Enter an amount greater than 0.",
+        path: ["amount"],
+      });
+    }
+
+    if (
+      value.schedule_kind === "standard" &&
+      value.amount_type === "variable" &&
+      value.ledger_action === "auto_post"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        input: value.ledger_action,
+        message: "Variable schedules require manual approval.",
+        path: ["ledger_action"],
+      });
+    }
+
+    if (value.frequency === "custom" && !value.custom_interval_days) {
+      ctx.addIssue({
+        code: "custom",
+        input: value.custom_interval_days,
+        message: "Enter the number of days between occurrences.",
+        path: ["custom_interval_days"],
       });
     }
 
@@ -93,18 +147,32 @@ export const recurringRuleFormSchema = z
       });
     }
   })
-  .transform((value) => ({
-    type: value.type,
-    amount: value.amount,
-    accountId: value.account_id,
-    categoryId: value.category_id,
-    note: value.note,
-    frequency: value.frequency,
-    startDate: value.start_date,
-    endDate: value.end_date,
-    nextDueDate: value.next_due_date,
-    isActive: value.is_active,
-  }));
+  .transform((value) => {
+    const notificationOnly = value.schedule_kind === "notification_only";
+
+    return {
+      scheduleKind: value.schedule_kind,
+      name: value.name.trim(),
+      type: notificationOnly ? ("expense" as const) : value.type,
+      amountType: notificationOnly ? ("variable" as const) : value.amount_type,
+      amount:
+        notificationOnly || value.amount_type === "variable"
+          ? null
+          : value.amount,
+      ledgerAction: notificationOnly ? ("none" as const) : value.ledger_action,
+      accountId: notificationOnly ? null : value.account_id,
+      categoryId: notificationOnly ? null : value.category_id,
+      note: value.note,
+      notificationMessage: value.notification_message,
+      frequency: value.frequency,
+      customIntervalDays:
+        value.frequency === "custom" ? value.custom_interval_days : null,
+      startDate: value.start_date,
+      endDate: value.end_date,
+      nextDueDate: value.next_due_date,
+      isActive: value.is_active,
+    };
+  });
 
 export type RecurringRuleFormValues = z.input<typeof recurringRuleFormSchema>;
 export type RecurringRuleInput = z.output<typeof recurringRuleFormSchema>;

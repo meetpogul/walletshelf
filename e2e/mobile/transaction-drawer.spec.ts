@@ -1,10 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { TEST_ACCOUNT, TEST_EXPENSE } from "../helpers/constants";
 import {
-  TEST_ACCOUNT,
-  TEST_CATEGORY,
-  TEST_EXPENSE,
-} from "../helpers/constants";
-import { mobileCreateAccount, mobileCreateCategory } from "../helpers/forms";
+  mobileCreateAccount,
+  selectFirstMobileComboboxOption,
+} from "../helpers/forms";
 
 test.describe("Mobile Transaction Drawer (Bottom Sheet)", () => {
   test.beforeEach(async ({ page }) => {
@@ -14,9 +13,7 @@ test.describe("Mobile Transaction Drawer (Bottom Sheet)", () => {
   test("creates an expense transaction via mobile drawer", async ({ page }) => {
     const uid = String(Math.random()).slice(2, 8);
     const accountName = `${TEST_ACCOUNT.name}-${uid}`;
-    const categoryName = `${TEST_CATEGORY.name}-${uid}`;
     await mobileCreateAccount(page, accountName);
-    await mobileCreateCategory(page, categoryName);
 
     await page.goto("/");
     await page.waitForTimeout(2000);
@@ -33,30 +30,11 @@ test.describe("Mobile Transaction Drawer (Bottom Sheet)", () => {
 
     // Account combobox (first one)
     if (triggerCount >= 1) {
-      await comboTriggers.first().click();
-      await page.waitForTimeout(500);
-      const accountDrawer = page.getByRole("dialog", {
-        name: "Choose Account",
-      });
-      await accountDrawer
-        .locator('[data-testid^="combobox-option-"]')
-        .filter({ hasText: accountName })
-        .click();
-      await page.waitForTimeout(600);
-    }
-
-    // Category combobox (second one)
-    if (triggerCount >= 2) {
-      await comboTriggers.nth(1).click();
-      await page.waitForTimeout(500);
-      const categoryDrawer = page.getByRole("dialog", {
-        name: "Choose Category",
-      });
-      await categoryDrawer
-        .locator('[data-testid^="combobox-option-"]')
-        .filter({ hasText: categoryName })
-        .click();
-      await page.waitForTimeout(600);
+      await selectFirstMobileComboboxOption(
+        page,
+        comboTriggers.first(),
+        "Choose Account",
+      );
     }
 
     await drawer.getByRole("button", { name: /save|record/i }).click();
@@ -72,28 +50,11 @@ test.describe("Mobile Transaction Drawer (Bottom Sheet)", () => {
       const retryComboTriggers = retryDrawer.getByTestId("combobox-trigger");
       const retryCount = await retryComboTriggers.count();
       if (retryCount >= 1) {
-        await retryComboTriggers.first().click();
-        await page.waitForTimeout(500);
-        const retryAccountDrawer = page.getByRole("dialog", {
-          name: "Choose Account",
-        });
-        await retryAccountDrawer
-          .locator('[data-testid^="combobox-option-"]')
-          .filter({ hasText: accountName })
-          .click();
-        await page.waitForTimeout(600);
-      }
-      if (retryCount >= 2) {
-        await retryComboTriggers.nth(1).click();
-        await page.waitForTimeout(500);
-        const retryCatDrawer = page.getByRole("dialog", {
-          name: "Choose Category",
-        });
-        await retryCatDrawer
-          .locator('[data-testid^="combobox-option-"]')
-          .filter({ hasText: categoryName })
-          .click();
-        await page.waitForTimeout(600);
+        await selectFirstMobileComboboxOption(
+          page,
+          retryComboTriggers.first(),
+          "Choose Account",
+        );
       }
       await retryDrawer.getByRole("button", { name: /save|record/i }).click();
     }

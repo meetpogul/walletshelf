@@ -45,7 +45,7 @@ describe("project row mapper", () => {
         updated_at: "updated",
         user_id: "user-1",
       }).budget,
-      ).toBeNull();
+    ).toBeNull();
     expect(
       projectFromRow({
         budget: null,

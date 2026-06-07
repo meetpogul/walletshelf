@@ -15,9 +15,9 @@ import {
   updateCategoryAction,
 } from "@/features/categories/server/actions";
 import {
+  archiveDebtAction,
   createDebtAction,
-  deleteDebtAction,
-  setDebtSettledAction,
+  recordDebtEventAction,
   updateDebtAction,
 } from "@/features/debts/server/actions";
 import {
@@ -42,13 +42,20 @@ import {
 import {
   createRecurringRuleAction,
   deactivateRecurringRuleAction,
-  executeRecurringRuleAction,
   updateRecurringRuleAction,
 } from "@/features/recurring/server/actions";
 import {
+  confirmScheduledEventPlainAction,
+  deactivateDeviceTokenAction,
+  markAllNotificationsReadAction,
+  markNotificationReadAction,
+  rescheduleScheduledEventPlainAction,
+  retryNotificationAction,
+  skipScheduledEventPlainAction,
+} from "@/features/scheduler/server/actions";
+import {
+  cancelSubscriptionAction,
   createSubscriptionAction,
-  deleteSubscriptionAction,
-  renewSubscriptionAction,
   setSubscriptionActiveAction,
   updateSubscriptionAction,
 } from "@/features/subscriptions/server/actions";
@@ -89,8 +96,8 @@ export const ACTION_REGISTRY: Record<string, RegistryEntry> = {
   softDeleteCategoryAction: { fn: softDeleteCategoryAction, type: "plain" },
   createDebtAction: { fn: createDebtAction, type: "stateful" },
   updateDebtAction: { fn: updateDebtAction, type: "stateful" },
-  setDebtSettledAction: { fn: setDebtSettledAction, type: "plain" },
-  deleteDebtAction: { fn: deleteDebtAction, type: "plain" },
+  archiveDebtAction: { fn: archiveDebtAction, type: "plain" },
+  recordDebtEventAction: { fn: recordDebtEventAction, type: "stateful" },
   createGoalAction: { fn: createGoalAction, type: "stateful" },
   updateGoalAction: { fn: updateGoalAction, type: "stateful" },
   deleteGoalAction: { fn: deleteGoalAction, type: "plain" },
@@ -119,8 +126,32 @@ export const ACTION_REGISTRY: Record<string, RegistryEntry> = {
     fn: deactivateRecurringRuleAction,
     type: "plain",
   },
-  executeRecurringRuleAction: {
-    fn: executeRecurringRuleAction,
+  confirmScheduledEventPlainAction: {
+    fn: confirmScheduledEventPlainAction,
+    type: "plain",
+  },
+  deactivateDeviceTokenAction: {
+    fn: deactivateDeviceTokenAction,
+    type: "plain",
+  },
+  skipScheduledEventPlainAction: {
+    fn: skipScheduledEventPlainAction,
+    type: "plain",
+  },
+  rescheduleScheduledEventPlainAction: {
+    fn: rescheduleScheduledEventPlainAction,
+    type: "plain",
+  },
+  markNotificationReadAction: {
+    fn: markNotificationReadAction,
+    type: "plain",
+  },
+  markAllNotificationsReadAction: {
+    fn: markAllNotificationsReadAction,
+    type: "plain",
+  },
+  retryNotificationAction: {
+    fn: retryNotificationAction,
     type: "plain",
   },
   createSubscriptionAction: {
@@ -135,8 +166,10 @@ export const ACTION_REGISTRY: Record<string, RegistryEntry> = {
     fn: setSubscriptionActiveAction,
     type: "plain",
   },
-  renewSubscriptionAction: { fn: renewSubscriptionAction, type: "plain" },
-  deleteSubscriptionAction: { fn: deleteSubscriptionAction, type: "plain" },
+  cancelSubscriptionAction: {
+    fn: cancelSubscriptionAction,
+    type: "plain",
+  },
   createTransactionAction: {
     fn: createTransactionAction,
     type: "stateful",

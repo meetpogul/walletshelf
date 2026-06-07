@@ -29,4 +29,4 @@ export {
   RecurringRuleFormContainer,
 } from "./components/recurring-rule-form";
 export { RecurringRuleList } from "./components/recurring-rule-list";
-export { useRecurringRules } from "./hooks/use-recurring";
+export { useFinanceSchedules, useRecurringRules } from "./hooks/use-recurring";

@@ -5,10 +5,18 @@ import type { ReactElement } from "react";
 
 const navigationMock = vi.hoisted(() => ({
   pathname: "/",
+  push: vi.fn(),
+  replace: vi.fn(),
+  back: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMock.pathname,
+  useRouter: () => ({
+    push: navigationMock.push,
+    replace: navigationMock.replace,
+    back: navigationMock.back,
+  }),
 }));
 
 import { AppNav } from "../app-nav";
@@ -100,7 +108,6 @@ describe("AppNav", () => {
     ["/accounts", "account"],
     ["/categories", "category"],
     ["/budgets", "budget"],
-    ["/recurring", "recurring"],
   ])("opens the %s page modal from the mobile FAB", (pathname, modal) => {
     navigationMock.pathname = pathname;
     renderNav(<AppNav variant="bottom" />);
@@ -153,5 +160,18 @@ describe("AppNav", () => {
     fireEvent.click(screen.getByTestId("fab-add-transaction"));
 
     expect(getUiState().activeModal).toBe("loans");
+  });
+
+  it("uses view transition router on NavLink click", () => {
+    renderNav(<AppNav variant="top" />);
+    fireEvent.click(screen.getByRole("link", { name: /transactions/i }));
+    expect(navigationMock.push).toHaveBeenCalledWith("/transactions");
+  });
+
+  it("prefetches route on NavLink pointer enter", () => {
+    renderNav(<AppNav variant="top" />);
+    const link = screen.getByRole("link", { name: /transactions/i });
+    fireEvent.pointerEnter(link);
+    expect(link).toHaveAttribute("href", "/transactions");
   });
 });

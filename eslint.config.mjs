@@ -11,10 +11,16 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "android/**",
     "out/**",
     "build/**",
     "public/sw.js",
     "next-env.d.ts",
+    "scripts/**",
+    "firebase.js",
+    "*-firebase-adminsdk-*.json",
+    "google-services.json",
+    "GoogleService-Info.plist",
   ]),
 ]);
 

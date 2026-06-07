@@ -2,8 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createSubscriptionAction,
-  deleteSubscriptionAction,
-  renewSubscriptionAction,
   setSubscriptionActiveAction,
   updateSubscriptionAction,
 } from "../actions";
@@ -21,19 +19,9 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
 }));
 
-const {
-  mockCreate,
-  mockDelete,
-  mockGet,
-  mockSetActive,
-  mockSetNextRenewal,
-  mockUpdate,
-} = vi.hoisted(() => ({
+const { mockCreate, mockSetActive, mockUpdate } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
-  mockDelete: vi.fn(),
-  mockGet: vi.fn(),
   mockSetActive: vi.fn(),
-  mockSetNextRenewal: vi.fn(),
   mockUpdate: vi.fn(),
 }));
 
@@ -42,10 +30,7 @@ vi.mock(
   () => ({
     SupabaseSubscriptionRepository: class {
       create = mockCreate;
-      delete = mockDelete;
-      get = mockGet;
       setActive = mockSetActive;
-      setNextRenewal = mockSetNextRenewal;
       update = mockUpdate;
     },
   }),
@@ -53,8 +38,10 @@ vi.mock(
 
 const initialState = { ok: false, message: "" };
 const validFields = {
+  account_id: "account-1",
   amount: "799",
   billing_cycle: "monthly",
+  ledger_action: "manual_approval",
   name: "Streaming",
   next_renewal_date: "2026-06-01",
 };
@@ -71,7 +58,9 @@ describe("subscription server actions", () => {
   });
 
   it("validates and creates subscriptions", async () => {
-    expect(await createSubscriptionAction(initialState, form({}))).toMatchObject({
+    expect(
+      await createSubscriptionAction(initialState, form({})),
+    ).toMatchObject({
       ok: false,
     });
 
@@ -103,28 +92,13 @@ describe("subscription server actions", () => {
     ).resolves.toMatchObject({ message: "Subscription updated.", ok: true });
   });
 
-  it("toggles, renews, and deletes with safe missing-id no-ops", async () => {
+  it("toggles active state with a safe missing-id no-op", async () => {
     await setSubscriptionActiveAction(form({ isActive: "true" }));
-    await renewSubscriptionAction(form({}));
-    await deleteSubscriptionAction(form({}));
     expect(mockSetActive).not.toHaveBeenCalled();
-    expect(mockGet).not.toHaveBeenCalled();
-    expect(mockDelete).not.toHaveBeenCalled();
 
     await setSubscriptionActiveAction(
       form({ id: "subscription-1", isActive: "false" }),
     );
-    mockGet.mockResolvedValueOnce({
-      billing_cycle: "monthly",
-      next_renewal_date: "2026-06-01",
-    });
-    await renewSubscriptionAction(form({ id: "subscription-1" }));
-    await deleteSubscriptionAction(form({ id: "subscription-1" }));
     expect(mockSetActive).toHaveBeenCalledWith("subscription-1", false);
-    expect(mockSetNextRenewal).toHaveBeenCalledWith(
-      "subscription-1",
-      "2026-07-01",
-    );
-    expect(mockDelete).toHaveBeenCalledWith("subscription-1");
   });
 });

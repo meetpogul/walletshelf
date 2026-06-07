@@ -108,4 +108,10 @@ describe("recurring schedule", () => {
   it("monthly advance crosses year boundary: Dec → Jan", () => {
     expect(advanceRecurringDueDate("2026-12-15", "monthly")).toBe("2027-01-15");
   });
+
+  it("throws for custom frequency without an interval", () => {
+    expect(() => advanceRecurringDueDate("2026-06-01", "custom")).toThrow(
+      "Custom schedules must provide an interval.",
+    );
+  });
 });

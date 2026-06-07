@@ -35,7 +35,9 @@ export async function createWishlistItemAction(
 
     return { ok: true, message: "Wishlist item saved." };
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 

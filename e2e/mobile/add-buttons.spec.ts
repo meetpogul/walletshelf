@@ -10,7 +10,6 @@ test.describe("Mobile Add Buttons", () => {
     { route: "/accounts", name: "Accounts" },
     { route: "/categories", name: "Categories" },
     { route: "/budgets", name: "Budgets" },
-    { route: "/recurring", name: "Recurring" },
     { route: "/planning", name: "Planning" },
     { route: "/advanced-finance", name: "Advanced Finance" },
   ] as const;

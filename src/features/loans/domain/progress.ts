@@ -16,7 +16,10 @@ export function clampLoanProgress(percent: number) {
 export function calculateLoanProgress(
   loan: Pick<Loan, "principal_amount" | "outstanding_amount" | "is_active">,
 ): LoanProgress {
-  const paidAmount = Math.max(loan.principal_amount - loan.outstanding_amount, 0);
+  const paidAmount = Math.max(
+    loan.principal_amount - loan.outstanding_amount,
+    0,
+  );
   const percent =
     loan.principal_amount > 0 ? (paidAmount / loan.principal_amount) * 100 : 0;
 

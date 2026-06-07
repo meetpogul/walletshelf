@@ -13,6 +13,10 @@ type EditTransactionPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export function generateStaticParams() {
+  return [{ id: "placeholder" }];
+}
+
 export default async function EditTransactionPage({
   params,
 }: EditTransactionPageProps) {

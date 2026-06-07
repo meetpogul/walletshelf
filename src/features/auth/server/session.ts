@@ -29,6 +29,9 @@ export function createServiceClient() {
 }
 
 export const getUser = cache(async () => {
+  if (process.env.NEXT_EXPORT === "true") {
+    return null;
+  }
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   return data.user;

@@ -20,14 +20,25 @@ export type LoanPaymentType =
   | "foreclosure";
 
 export type LoanStatus = "active" | "closed";
+export type LoanLifecycleStatus = LoanStatus | "foreclosed";
+export type LoanKind = "bank" | "informal";
+export type InformalLoanMode =
+  | "no_interest"
+  | "flat_interest"
+  | "interest_only"
+  | "reducing_balance";
+export type LoanPenaltyType = "flat_fee" | "compounding";
 
 export type Loan = {
   id: string;
   user_id: string;
   account_id: string | null;
+  recurring_rule_id?: string | null;
   name: string;
   lender_name: string | null;
   loan_type: LoanType;
+  loan_kind?: LoanKind;
+  informal_mode?: InformalLoanMode | null;
   principal_amount: number;
   outstanding_amount: number;
   interest_rate: number;
@@ -41,6 +52,12 @@ export type Loan = {
   start_date: string;
   end_date: string;
   next_emi_date: string;
+  first_emi_date?: string;
+  ledger_action?: "manual_approval" | "auto_post";
+  penalty_type?: LoanPenaltyType | null;
+  penalty_amount?: number | null;
+  status?: LoanLifecycleStatus;
+  closed_at?: string | null;
   is_active: boolean;
   notes: string | null;
   created_at: string;
@@ -90,9 +107,22 @@ export type LoanPayment = {
   deleted_at?: string | null;
 };
 
+export type LoanRateHistory = {
+  id: string;
+  loan_id: string;
+  old_rate: number;
+  new_rate: number;
+  old_emi: number | null;
+  new_emi: number | null;
+  changed_at: string;
+  notes: string | null;
+  created_at: string;
+};
+
 export type LoanDetail = LoanAnalytics & {
   payments: LoanPayment[];
   progress: LoanProgress;
+  rate_history?: LoanRateHistory[];
 };
 
 export type LoanPaymentAccount = Pick<

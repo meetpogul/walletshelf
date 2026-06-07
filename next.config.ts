@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "path";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
@@ -20,7 +21,7 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-      `connect-src 'self' ${supabaseUrl} https://accounts.google.com https://github.com`,
+      `connect-src 'self' ${supabaseUrl} https://accounts.google.com https://github.com https://*.googleapis.com https://*.firebaseio.com`,
       "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
@@ -30,12 +31,31 @@ const securityHeaders = [
   },
 ];
 
+const isExport = process.env.NEXT_EXPORT === "true";
+
 const nextConfig: NextConfig = {
+  output: isExport ? "export" : undefined,
+  pageExtensions: ["tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
   reactStrictMode: true,
   allowedDevOrigins: ["192.168.175.1", "172.16.0.2", "192.168.29.115"],
+  turbopack: {},
   async headers() {
+    if (isExport) return [];
     return [{ source: "/(.*)", headers: securityHeaders }];
+  },
+  webpack: (config) => {
+    if (isExport) {
+      config.module.rules.push({
+        test: /[\\/]server[\\/]actions\.ts$/,
+        use: [
+          {
+            loader: path.resolve("./scripts/strip-server-actions-loader.cjs"),
+          },
+        ],
+      });
+    }
+    return config;
   },
 };
 

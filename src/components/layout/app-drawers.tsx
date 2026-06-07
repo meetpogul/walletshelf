@@ -4,7 +4,6 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarClockIcon,
   LandmarkIcon,
   FolderIcon,
   GoalIcon,
@@ -54,7 +53,6 @@ export function AppDrawers() {
     { href: "/planning", label: "Planning", icon: GoalIcon },
     { href: "/advanced-finance", label: "Finance", icon: LandmarkIcon },
     { href: "/insights", label: "Insights", icon: LightbulbIcon },
-    { href: "/recurring", label: "Recurring", icon: CalendarClockIcon },
     { href: "/settings", label: "Settings", icon: SettingsIcon },
   ];
 
@@ -120,7 +118,13 @@ export function AppDrawers() {
           </nav>
 
           <div className="border-t pt-4">
-            <form action={signOutAction} className="w-full">
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                await signOutAction();
+              }}
+              className="w-full"
+            >
               <Button
                 variant="destructive"
                 type="submit"

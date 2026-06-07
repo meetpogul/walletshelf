@@ -35,7 +35,13 @@ const settings: NotificationSettings = {
 
 const budget: BudgetWithUsage = {
   amount: 1000,
-  categories: { color: null, icon: null, id: "food", name: "Food", type: "expense" },
+  categories: {
+    color: null,
+    icon: null,
+    id: "food",
+    name: "Food",
+    type: "expense",
+  },
   category_id: "food",
   created_at: "created",
   deleted_at: null,
@@ -242,7 +248,13 @@ describe("generateAlerts", () => {
 
   it("skips daily alerts below limit and uses fallback alert copy", () => {
     const alerts = generateAlerts({
-      budgets: [{ ...budget, categories: null, usage: { ...budget.usage, percentUsed: 85 } }],
+      budgets: [
+        {
+          ...budget,
+          categories: null,
+          usage: { ...budget.usage, percentUsed: 85 },
+        },
+      ],
       dailyExpense: 50,
       dailyLimit: 100,
       debts: [{ ...debt, due_date: "2026-06-30" }],
@@ -281,7 +293,15 @@ describe("generateAlerts", () => {
       debts: [debt, { ...debt, due_date: null, id: "no-date" }],
       emiReminders: [],
       goals: [goal],
-      loans: [loan, { ...loan, id: "closed-loan", is_active: false, low_balance_alert: false }],
+      loans: [
+        loan,
+        {
+          ...loan,
+          id: "closed-loan",
+          is_active: false,
+          low_balance_alert: false,
+        },
+      ],
       now: new Date("2026-05-27T00:00:00.000Z"),
       recurringRules: [],
       settings,
@@ -295,9 +315,9 @@ describe("generateAlerts", () => {
       "loan_milestone",
       "loan_milestone",
     ]);
-    expect(alerts.find((alert) => alert.type === "debt")?.description).toContain(
-      "overdue",
-    );
+    expect(
+      alerts.find((alert) => alert.type === "debt")?.description,
+    ).toContain("overdue");
   });
 
   it("uses debt, low balance, and loan milestone fallback branches", () => {
@@ -335,12 +355,12 @@ describe("generateAlerts", () => {
       transactions: [],
     });
 
-    expect(alerts.find((alert) => alert.type === "debt")?.description).toContain(
-      "is owed",
-    );
-    expect(alerts.find((alert) => alert.type === "low_balance")?.description).toContain(
-      "Linked account",
-    );
+    expect(
+      alerts.find((alert) => alert.type === "debt")?.description,
+    ).toContain("is owed");
+    expect(
+      alerts.find((alert) => alert.type === "low_balance")?.description,
+    ).toContain("Linked account");
     expect(
       alerts.find((alert) => alert.type === "loan_milestone")?.description,
     ).toContain("92% repaid");

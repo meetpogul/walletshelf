@@ -5,17 +5,17 @@
 .DESCRIPTION
   Usage:
     .\run.ps1 [-module <name>] [-workers <int>] [-headed] [-sw]
-    .\run.ps1 accounts              # accounts module, 4 workers
+    .\run.ps1 accounts              # accounts module, 1 worker
     .\run.ps1 transactions --workers 2
     .\run.ps1 all --headed
     .\run.ps1 planning              # goals + wishlist + projects
-    .\run.ps1 advanced-finance      # loans + debts + subscriptions
-    .\run.ps1 finance               # accounts + categories + transactions + budgets + recurring + dashboard
+    .\run.ps1 advanced-finance      # loans + debts + subscriptions + schedules
+    .\run.ps1 finance               # accounts + categories + transactions + budgets + schedules + dashboard
     .\run.ps1 sw                    # offline SW tests (separate config)
 .PARAMETER module
   Module to test (default: "all")
 .PARAMETER workers
-  Worker count (default: 4)
+  Worker count (default: 1)
 .PARAMETER headed
   Run in headed browser mode
 .PARAMETER sw
@@ -24,7 +24,7 @@
 
 param(
   [string]$module = "all",
-  [int]$workers = 4,
+  [int]$workers = 1,
   [switch]$headed,
   [switch]$sw
 )
@@ -50,7 +50,7 @@ $projectMap = @{
   "categories"       = @("categories")
   "transactions"     = @("transactions")
   "budgets"          = @("budgets")
-  "recurring"        = @("recurring")
+  "scheduler"        = @("scheduler")
   "dashboard"        = @("dashboard")
   "goals"            = @("goals")
   "loans"            = @("loans")
@@ -64,8 +64,8 @@ $projectMap = @{
   "cross-feature"    = @("cross-feature")
   "mobile"           = @("mobile")
   "planning"         = @("goals", "wishlist", "projects")
-  "advanced-finance" = @("loans", "debts", "subscriptions")
-  "finance"          = @("accounts", "categories", "transactions", "budgets", "recurring", "dashboard")
+  "advanced-finance" = @("loans", "debts", "subscriptions", "scheduler")
+  "finance"          = @("accounts", "categories", "transactions", "budgets", "scheduler", "dashboard")
 }
 
 $projects = $projectMap[$module]

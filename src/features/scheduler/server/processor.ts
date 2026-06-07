@@ -1,0 +1,167 @@
+import "server-only";
+
+import { ConfirmScheduledEventUseCase } from "../application/use-cases/confirm-scheduled-event.use-case";
+import { GenerateScheduledEventUseCase } from "../application/use-cases/generate-scheduled-event.use-case";
+import {
+  nextRuleStateAfterEvent,
+  overdueNotificationCopy,
+} from "../domain/schedule";
+import { SupabaseSchedulerRepository } from "../infrastructure/supabase-scheduler.repository";
+import { getDueSchedulerRules, getScheduledEvents } from "./queries";
+
+import type { createClient } from "@/platform/supabase/server";
+
+type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+export async function generateDueScheduledEvents(
+  supabase: SupabaseClient,
+  dueOn = todayKey(),
+) {
+  const repository = new SupabaseSchedulerRepository(supabase);
+  const useCase = new GenerateScheduledEventUseCase(repository);
+  const rules = await getDueSchedulerRules(supabase, dueOn);
+  let created = 0;
+  let duplicate = 0;
+
+  for (const rule of rules) {
+    let cursor = rule.next_due_date;
+    let isActive = rule.is_active;
+    let occurrences = 0;
+
+    while (isActive && cursor <= dueOn) {
+      const result = await useCase.execute({
+        ...rule,
+        next_due_date: cursor,
+      });
+
+      if (result.status === "created") {
+        created += 1;
+      }
+
+      if (result.status === "duplicate") {
+        duplicate += 1;
+      }
+
+      const nextState = nextRuleStateAfterEvent(rule, cursor);
+      cursor = nextState.nextDueDate;
+      isActive = nextState.isActive;
+      occurrences += 1;
+
+      if (occurrences > 5000) {
+        throw new Error(`Schedule ${rule.id} exceeded the catch-up limit.`);
+      }
+    }
+
+    await repository.updateRuleExecutionState(rule.id, {
+      isActive,
+      nextDueDate: cursor,
+    });
+  }
+
+  return {
+    created,
+    duplicate,
+    scanned: rules.length,
+  };
+}
+
+export async function markOverdueScheduledEvents(
+  supabase: SupabaseClient,
+  dueOn = todayKey(),
+) {
+  const repository = new SupabaseSchedulerRepository(supabase);
+  const events = await getScheduledEvents(supabase, {
+    dueOn,
+    limit: 1000,
+    statuses: ["pending"],
+  });
+  let overdue = 0;
+
+  for (const event of events) {
+    if (event.due_date >= dueOn) {
+      continue;
+    }
+
+    const { rule } = await repository.getScheduledEventWithRule(event.id);
+    await repository.updateScheduledEvent(event.id, { status: "overdue" });
+    const copy = overdueNotificationCopy(rule, event.due_date);
+    await repository.insertNotification({
+      body: copy.body,
+      relatedEntityId: rule.linked_entity_id,
+      relatedEntityType: rule.linked_entity_type,
+      scheduledEventId: event.id,
+      title: copy.title,
+      type: "overdue",
+      userId: rule.user_id,
+    });
+    overdue += 1;
+  }
+
+  return { overdue, scanned: events.length };
+}
+
+export async function processFinanceSchedules(
+  supabase: SupabaseClient,
+  dueOn = todayKey(),
+) {
+  const generated = await generateDueScheduledEvents(supabase, dueOn);
+  const overdue = await markOverdueScheduledEvents(supabase, dueOn);
+  const autoPosted = await autoPostDueScheduledEvents(supabase, dueOn);
+
+  return { autoPosted, generated, overdue };
+}
+
+export async function autoPostDueScheduledEvents(
+  supabase: SupabaseClient,
+  dueOn = todayKey(),
+) {
+  const repository = new SupabaseSchedulerRepository(supabase);
+  const useCase = new ConfirmScheduledEventUseCase(repository);
+  const events = await getScheduledEvents(supabase, {
+    dueOn,
+    limit: 100,
+    statuses: ["pending", "overdue", "rescheduled"],
+  });
+  let posted = 0;
+  let skipped = 0;
+  const failures: Array<{ eventId: string; message: string }> = [];
+
+  for (const event of events) {
+    const { rule } = await repository.getScheduledEventWithRule(event.id);
+
+    if (rule.ledger_action !== "auto_post") {
+      skipped += 1;
+      continue;
+    }
+
+    try {
+      const result = await useCase.execute({
+        actualAmount: null,
+        id: event.id,
+        note: "Auto-posted by scheduler.",
+        postedDate: event.due_date,
+      });
+
+      if (result.status === "confirmed") {
+        posted += 1;
+      }
+    } catch (error) {
+      failures.push({
+        eventId: event.id,
+        message:
+          error instanceof Error ? error.message : "Could not auto-post.",
+      });
+    }
+  }
+
+  return {
+    failures,
+    posted,
+    scanned: events.length,
+    skipped,
+  };
+}
+
+export function todayKey() {
+  return new Date().toISOString().slice(0, 10);
+}

@@ -1,7 +1,6 @@
 "use server";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
-import { ExecuteRecurringRuleUseCase } from "@/features/recurring/application/use-cases/execute-recurring-rule.use-case";
 import { SupabaseRecurringRuleRepository } from "@/features/recurring/infrastructure/supabase-recurring-rule.repository";
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
@@ -29,7 +28,7 @@ export async function createRecurringRuleAction(
 
     revalidateFinancePaths();
 
-    return { ok: true, message: "Recurring rule saved." };
+    return { ok: true, message: "Schedule saved." };
   } catch (error) {
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
@@ -45,7 +44,7 @@ export async function updateRecurringRuleAction(
   const parsed = validateRecurringRuleForm(formData);
 
   if (!id) {
-    return actionError("Missing recurring rule.");
+    return actionError("Missing schedule.");
   }
 
   if (!parsed.ok) {
@@ -58,7 +57,7 @@ export async function updateRecurringRuleAction(
 
     revalidateFinancePaths();
 
-    return { ok: true, message: "Recurring rule updated." };
+    return { ok: true, message: "Schedule updated." };
   } catch (error) {
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
@@ -75,21 +74,6 @@ export async function deactivateRecurringRuleAction(formData: FormData) {
 
   const { supabase } = await getSupabaseAndUser();
   await new SupabaseRecurringRuleRepository(supabase).deactivate(id);
-
-  revalidateFinancePaths();
-}
-
-export async function executeRecurringRuleAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-
-  if (!id) {
-    return;
-  }
-
-  const { supabase } = await getSupabaseAndUser();
-  await new ExecuteRecurringRuleUseCase(
-    new SupabaseRecurringRuleRepository(supabase),
-  ).execute(id);
 
   revalidateFinancePaths();
 }

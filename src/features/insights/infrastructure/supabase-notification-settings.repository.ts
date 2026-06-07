@@ -4,9 +4,7 @@ import type { NotificationSettingsInput } from "../domain/insights.schema";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export class SupabaseNotificationSettingsRepository
-  implements NotificationSettingsRepository
-{
+export class SupabaseNotificationSettingsRepository implements NotificationSettingsRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
   async update(userId: string, input: NotificationSettingsInput) {

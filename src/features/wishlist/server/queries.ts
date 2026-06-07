@@ -12,7 +12,9 @@ export async function getWishlistItems(
 ): Promise<WishlistItem[]> {
   const { data, error } = await supabase
     .from("wishlist")
-    .select("*, savings_goals(id,name,target_amount,current_amount,is_achieved)")
+    .select(
+      "*, savings_goals(id,name,target_amount,current_amount,is_achieved)",
+    )
     .order("is_purchased", { ascending: true })
     .order("priority", { ascending: false })
     .order("created_at", { ascending: false });

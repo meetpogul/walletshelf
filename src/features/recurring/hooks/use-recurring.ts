@@ -2,10 +2,13 @@
 
 import { useIndexedListQuery } from "@/lib/query/use-indexed-query";
 
-export function useRecurringRules() {
+export function useFinanceSchedules() {
   return useIndexedListQuery({
-    queryKey: ["recurring"],
+    queryKey: ["schedules"],
     store: "recurring_rules",
-    url: "/api/recurring",
+    url: "/api/schedules",
   });
 }
+
+/** @deprecated Use useFinanceSchedules. */
+export const useRecurringRules = useFinanceSchedules;

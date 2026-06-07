@@ -15,6 +15,7 @@ import {
 } from "@/features/transactions/domain/transaction.schema";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
+import { OFFLINE_ACTION_QUEUED_MESSAGE } from "@/lib/actions/state";
 import { triggerHaptic } from "@/lib/haptics";
 import { evaluateExpression } from "@/components/ui/keypad";
 
@@ -191,6 +192,14 @@ export function TransactionForm({
     ],
     [projects],
   );
+  const visibleState =
+    transaction?.syncPending && !state.message
+      ? {
+          fieldErrors: {},
+          message: OFFLINE_ACTION_QUEUED_MESSAGE,
+          ok: true,
+        }
+      : state;
 
   return (
     <TransactionFormFields
@@ -204,7 +213,7 @@ export function TransactionForm({
       projects={projects}
       transaction={transaction}
       isPending={isPending}
-      state={state}
+      state={visibleState}
       showKeypad={showKeypad}
       setShowKeypad={setShowKeypad}
       type={type}

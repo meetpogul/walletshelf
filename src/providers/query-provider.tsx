@@ -5,7 +5,8 @@ import {
   QueryClientProvider,
   type QueryClientConfig,
 } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { initNativePlatform } from "@/lib/native";
 
 const queryClientConfig: QueryClientConfig = {
   defaultOptions: {
@@ -21,6 +22,12 @@ const queryClientConfig: QueryClientConfig = {
 
 export function QueryProvider({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient(queryClientConfig));
+
+  useEffect(() => {
+    initNativePlatform().catch((err) => {
+      console.error("Failed to initialize native platform:", err);
+    });
+  }, []);
 
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }

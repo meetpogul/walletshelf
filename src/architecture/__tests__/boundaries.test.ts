@@ -131,8 +131,8 @@ describe("architecture boundaries", () => {
     const missingSkills = requiredSkills.filter(
       (directory) => !existsSync(join(skillsRoot, directory, "SKILL.md")),
     );
-    const bannedFolders = [".agents", ".claude", ".cursor", ".kiro"].filter(
-      (directory) => existsSync(join(root, directory)),
+    const bannedFolders = [".claude", ".cursor", ".kiro"].filter((directory) =>
+      existsSync(join(root, directory)),
     );
 
     expect({

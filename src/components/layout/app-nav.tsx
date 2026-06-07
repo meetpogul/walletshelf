@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarClockIcon,
   LandmarkIcon,
   FolderIcon,
   GoalIcon,
@@ -11,7 +10,6 @@ import {
   LightbulbIcon,
   ListIcon,
   PiggyBankIcon,
-  SettingsIcon,
   WalletCardsIcon,
   PlusIcon,
   MoreHorizontalIcon,
@@ -20,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useAppUiState } from "@/lib/ui/use-app-ui-state";
 import { usePrefetchRoute } from "@/lib/query/use-route-prefetch";
+import { useViewTransitionRouter } from "@/lib/transitions/use-view-transition";
 
 const navItems = [
   { href: "/", label: "Dashboard", icon: HomeIcon },
@@ -29,9 +28,7 @@ const navItems = [
   { href: "/planning", label: "Planning", icon: GoalIcon },
   { href: "/advanced-finance", label: "Finance", icon: LandmarkIcon },
   { href: "/insights", label: "Insights", icon: LightbulbIcon },
-  { href: "/recurring", label: "Recurring", icon: CalendarClockIcon },
   { href: "/categories", label: "Categories", icon: FolderIcon },
-  { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
 export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
@@ -58,7 +55,7 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
   const renderBottomNav = () => (
     <nav
       aria-label="Mobile Bottom Navigation"
-      className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/85 fixed inset-x-0 bottom-0 z-[50] grid grid-cols-5 items-center gap-0.5 border-t px-1 pb-[calc(env(safe-area-inset-bottom)+0.2rem)] pt-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur md:hidden h-[calc(env(safe-area-inset-bottom)+4.5rem)] touch-none"
+      className="bottom-nav border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/85 fixed inset-x-0 bottom-0 z-[50] grid grid-cols-5 items-center gap-0.5 border-t px-1 pb-[calc(env(safe-area-inset-bottom)+0.2rem)] pt-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.06)] backdrop-blur md:hidden h-[calc(env(safe-area-inset-bottom)+4.5rem)] touch-none"
     >
       {/* 1. Dashboard */}
       <NavLink
@@ -87,8 +84,6 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
             setActiveModal("account");
           } else if (pathname === "/categories") {
             setActiveModal("category");
-          } else if (pathname === "/recurring") {
-            setActiveModal("recurring");
           } else if (pathname === "/planning") {
             const params = new URLSearchParams(window.location.search);
             const section = params.get("section") || "goals";
@@ -169,14 +164,21 @@ function NavLink({
 }) {
   const Icon = item.icon;
   const prefetchRoute = usePrefetchRoute();
+  const transitionRouter = useViewTransitionRouter();
   const active =
     item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    transitionRouter.push(item.href);
+  };
 
   return (
     <Link
       aria-current={active ? "page" : undefined}
       prefetch={true}
       onPointerEnter={() => prefetchRoute(item.href)}
+      onClick={handleClick}
       className={cn(
         variant === "top"
           ? "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-all duration-100 active:scale-98"

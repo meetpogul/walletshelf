@@ -105,7 +105,11 @@ export function buildTrendPoints(
   months = 6,
 ): InsightTrendPoint[] {
   const monthKeys = Array.from({ length: months }, (_, index) => {
-    const date = new Date(now.getFullYear(), now.getMonth() - (months - 1 - index), 1);
+    const date = new Date(
+      now.getFullYear(),
+      now.getMonth() - (months - 1 - index),
+      1,
+    );
 
     return getMonthKey(date);
   });
@@ -166,7 +170,8 @@ export function calculateCategoryInsights(
         amount,
         categoryId: transaction.category_id,
         label: transaction.categories?.name ?? "Uncategorized",
-        percent: total > 0 ? clampPercent(Math.round((amount / total) * 100)) : 0,
+        percent:
+          total > 0 ? clampPercent(Math.round((amount / total) * 100)) : 0,
       });
 
       return groups;

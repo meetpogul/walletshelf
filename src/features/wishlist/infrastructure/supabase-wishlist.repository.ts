@@ -46,7 +46,10 @@ export class SupabaseWishlistRepository implements WishlistRepository {
   }
 
   async delete(itemId: string) {
-    const { error } = await this.supabase.from("wishlist").delete().eq("id", itemId);
+    const { error } = await this.supabase
+      .from("wishlist")
+      .delete()
+      .eq("id", itemId);
 
     if (error) {
       throw new Error(error.message);

@@ -35,10 +35,25 @@ vi.mock("@/features/budgets/server/actions", () => ({
 }));
 
 vi.mock("@/features/recurring/server/actions", () => ({
+  autoPostDueScheduledEventsAction: vi.fn(),
   createRecurringRuleAction: vi.fn(),
   deactivateRecurringRuleAction: vi.fn(),
-  executeRecurringRuleAction: vi.fn(),
+  generateDueScheduledEventsAction: vi.fn(),
   updateRecurringRuleAction: vi.fn(),
+}));
+
+vi.mock("@/features/scheduler/server/actions", () => ({
+  autoPostDueScheduledEventsAction: vi.fn(),
+  confirmScheduledEventAction: vi.fn(),
+  confirmScheduledEventPlainAction: vi.fn(),
+  deactivateDeviceTokenAction: vi.fn(),
+  generateDueScheduledEventsAction: vi.fn(),
+  registerDeviceTokenAction: vi.fn(),
+  retryNotificationAction: vi.fn(),
+  rescheduleScheduledEventAction: vi.fn(),
+  rescheduleScheduledEventPlainAction: vi.fn(),
+  skipScheduledEventAction: vi.fn(),
+  skipScheduledEventPlainAction: vi.fn(),
 }));
 
 vi.mock("@/features/goals/server/actions", () => ({
@@ -70,16 +85,15 @@ vi.mock("@/features/loans/server/actions", () => ({
 }));
 
 vi.mock("@/features/debts/server/actions", () => ({
+  archiveDebtAction: vi.fn(),
   createDebtAction: vi.fn(),
-  deleteDebtAction: vi.fn(),
-  setDebtSettledAction: vi.fn(),
+  recordDebtEventAction: vi.fn(),
   updateDebtAction: vi.fn(),
 }));
 
 vi.mock("@/features/subscriptions/server/actions", () => ({
+  cancelSubscriptionAction: vi.fn(),
   createSubscriptionAction: vi.fn(),
-  deleteSubscriptionAction: vi.fn(),
-  renewSubscriptionAction: vi.fn(),
   setSubscriptionActiveAction: vi.fn(),
   updateSubscriptionAction: vi.fn(),
 }));

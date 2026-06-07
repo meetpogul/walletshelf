@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
@@ -33,11 +35,14 @@ const buttonVariants = cva(
   },
 );
 
+import { tapHaptic } from "@/lib/native/haptics";
+
 function Button({
   className,
   variant,
   size,
   asChild = false,
+  onClick,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
@@ -45,10 +50,18 @@ function Button({
   }) {
   const Comp = asChild ? Slot : "button";
 
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    tapHaptic().catch(() => {});
+    if (onClick) {
+      onClick(e);
+    }
+  };
+
   return (
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      onClick={handleClick}
       {...props}
     />
   );

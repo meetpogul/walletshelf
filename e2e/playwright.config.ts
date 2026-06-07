@@ -8,7 +8,7 @@ export default defineConfig({
   ],
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.PW_WORKERS ? Number(process.env.PW_WORKERS) : 4,
+  workers: process.env.PW_WORKERS ? Number(process.env.PW_WORKERS) : 1,
   reporter: [
     ["html", { outputFolder: "../playwright-report" }],
     ["json", { outputFile: "../playwright-report/results.json" }],
@@ -85,8 +85,8 @@ export default defineConfig({
       dependencies: ["setup"],
     },
     {
-      name: "recurring",
-      testMatch: "features/recurring/*.spec.ts",
+      name: "scheduler",
+      testMatch: "features/scheduler/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
         storageState: "e2e/.auth/user.json",

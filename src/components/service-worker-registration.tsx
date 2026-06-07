@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 
 import { registerServiceWorker } from "@/platform/pwa";
+import { refreshPushNotificationTokenIfGranted } from "@/lib/notifications/firebase-messaging";
 
 export function ServiceWorkerRegistration() {
   useEffect(() => {
@@ -17,6 +18,10 @@ export function ServiceWorkerRegistration() {
       if (result.status === "error") {
         console.error("Service worker registration failed:", result.error);
       }
+
+      await refreshPushNotificationTokenIfGranted().catch((error) => {
+        console.warn("Push token refresh failed:", error);
+      });
     };
 
     if (document.readyState === "complete") {

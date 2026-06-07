@@ -9,9 +9,15 @@ export const ROUTE_PREFETCH_MAP: Record<string, string[][]> = {
   "/accounts": [["accounts"]],
   "/budgets": [["budgets"]],
   "/planning": [["goals"], ["projects"], ["wishlist"]],
-  "/advanced-finance": [["loans"], ["debts"], ["subscriptions"]],
+  "/advanced-finance": [
+    ["loans"],
+    ["debts"],
+    ["subscriptions"],
+    ["schedules"],
+    ["scheduled-events"],
+    ["notifications"],
+  ],
   "/insights": [["insights"]],
-  "/recurring": [["recurring"], ["categories"], ["accounts"]],
   "/categories": [["categories"]],
   "/settings": [["profiles"]],
 };

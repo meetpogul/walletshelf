@@ -4,17 +4,25 @@ test.describe("Service worker", () => {
   test("service worker is registered in production builds", async ({
     page,
   }) => {
-    await page.goto("/auth/login");
+    await page.goto("/");
 
-    const hasSw = await page.evaluate(async () => {
-      if (!("serviceWorker" in navigator)) return "unsupported";
-      const registrations = await navigator.serviceWorker.getRegistrations();
-      return registrations.length > 0 ? "registered" : "none";
-    });
+    const supported = await page.evaluate(() => "serviceWorker" in navigator);
 
-    if (hasSw === "unsupported") {
+    if (!supported) {
       test.skip(true, "Service workers not supported in this browser");
     }
+
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            const registrations =
+              await navigator.serviceWorker.getRegistrations();
+            return registrations.length;
+          }),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
   });
 
   test("manifest.json has required PWA fields", async ({ request }) => {

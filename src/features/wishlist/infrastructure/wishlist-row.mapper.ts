@@ -2,8 +2,13 @@ import { numberFromNumeric } from "@/platform/supabase/normalize";
 
 import type { WishlistItem, WishlistPriority } from "../domain/types";
 
-export function wishlistItemFromRow(row: Record<string, unknown>): WishlistItem {
-  const joinedGoal = row.savings_goals as Record<string, unknown> | null | undefined;
+export function wishlistItemFromRow(
+  row: Record<string, unknown>,
+): WishlistItem {
+  const joinedGoal = row.savings_goals as
+    | Record<string, unknown>
+    | null
+    | undefined;
 
   return {
     amount: numberFromNumeric(row.amount),

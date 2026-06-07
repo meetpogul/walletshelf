@@ -16,8 +16,10 @@ type EnqueueInput = Omit<
   "attempts" | "createdAt" | "error" | "id" | "lastAttemptAt" | "status"
 >;
 
-export async function enqueueMutation(input: EnqueueInput): Promise<string> {
-  const id = crypto.randomUUID();
+export async function enqueueMutation(
+  input: EnqueueInput,
+  id = crypto.randomUUID(),
+): Promise<string> {
   const mutation: QueuedMutation = {
     ...input,
     id,

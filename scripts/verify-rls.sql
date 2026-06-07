@@ -1,45 +1,38 @@
--- =============================================================
--- Verify Row Level Security is enabled on ALL public tables
--- Run this in the Supabase SQL Editor
--- =============================================================
+-- Run in the Supabase SQL editor or with psql after migrations.
+-- The first query must return zero rows before a production release.
 
--- 1. List all tables and their RLS status
-SELECT
+select
   schemaname,
-  tablename,
-  rowsecurity AS rls_enabled
-FROM pg_tables
-WHERE schemaname = 'public'
-ORDER BY tablename;
+  tablename
+from pg_tables
+where schemaname = 'public'
+  and rowsecurity = false
+order by tablename;
 
--- Expected: ALL tables should have rls_enabled = true
-
--- 2. List all RLS policies
-SELECT
+-- Show every public-table policy so ownership predicates can be reviewed.
+select
   schemaname,
   tablename,
   policyname,
-  permissive,
   roles,
   cmd,
-  qual::text AS using_expression,
-  with_check::text AS check_expression
-FROM pg_policies
-WHERE schemaname = 'public'
-ORDER BY tablename, policyname;
+  qual,
+  with_check
+from pg_policies
+where schemaname = 'public'
+order by tablename, policyname;
 
--- Expected: Each table should have at least:
---   - A SELECT policy with: auth.uid() = user_id
---   - An INSERT policy with: auth.uid() = user_id
---   - An UPDATE policy with: auth.uid() = user_id
---   - A DELETE policy with: auth.uid() = user_id (or soft-delete)
-
--- 3. Find tables WITHOUT any RLS policies (CRITICAL)
-SELECT t.tablename
-FROM pg_tables t
-LEFT JOIN pg_policies p ON t.tablename = p.tablename AND t.schemaname = p.schemaname
-WHERE t.schemaname = 'public'
-  AND p.policyname IS NULL
-ORDER BY t.tablename;
-
--- If this returns any rows, those tables have NO security policies!
+-- Tables with user-owned data should have a user_id index for RLS lookups.
+select
+  table_name
+from information_schema.columns
+where table_schema = 'public'
+  and column_name = 'user_id'
+  and not exists (
+    select 1
+    from pg_indexes
+    where schemaname = 'public'
+      and tablename = information_schema.columns.table_name
+      and indexdef ilike '%(user_id)%'
+  )
+order by table_name;

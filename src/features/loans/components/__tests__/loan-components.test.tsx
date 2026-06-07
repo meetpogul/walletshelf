@@ -1,11 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import {
   actionStateMock,
   resetActionState,
 } from "@/test/mock-use-action-state";
-
 import type { Account } from "@/features/accounts/domain/types";
 import type { Category } from "@/features/categories/domain/types";
 import type {
@@ -17,7 +16,6 @@ import type {
 
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
-
   return {
     ...actual,
     useActionState: vi.fn(() => [
@@ -47,7 +45,6 @@ const account: Account = {
   updated_at: "updated",
   user_id: "user-1",
 };
-
 const category: Category = {
   color: null,
   created_at: "created",
@@ -59,7 +56,6 @@ const category: Category = {
   type: "expense",
   user_id: "user-1",
 };
-
 const loan: Loan = {
   account_id: "account-1",
   created_at: "created",
@@ -85,7 +81,6 @@ const loan: Loan = {
   updated_at: "updated",
   user_id: "user-1",
 };
-
 const loanSummary: LoanAnalytics & { progress: LoanDetailType["progress"] } = {
   ...loan,
   estimated_months_to_finish: 10,
@@ -108,7 +103,6 @@ const loanSummary: LoanAnalytics & { progress: LoanDetailType["progress"] } = {
   total_paid_so_far: 2200,
   total_payable: 12000,
 };
-
 const payment: LoanPayment = {
   created_at: "created",
   extra_amount: 0,
@@ -128,13 +122,13 @@ const payment: LoanPayment = {
 describe("loan components", () => {
   beforeEach(() => {
     resetActionState();
+    window.sessionStorage.clear();
   });
 
   it("renders empty and populated loan lists", () => {
     const { unmount } = render(<LoanList loans={[]} />);
     expect(screen.getByText("No loans yet")).toBeVisible();
     unmount();
-
     render(
       <LoanList
         loans={[
@@ -171,14 +165,10 @@ describe("loan components", () => {
   });
 
   it("renders loan detail with payments and empty history", () => {
-    const detail: LoanDetailType = {
-      ...loanSummary,
-      payments: [payment],
-    };
+    const detail: LoanDetailType = { ...loanSummary, payments: [payment] };
     const { rerender } = render(<LoanDetailView loan={detail} />);
     expect(screen.getByText(/June EMI/)).toBeVisible();
     expect(screen.getByText("20% paid")).toBeVisible();
-
     rerender(
       <LoanDetailView
         loan={{
@@ -189,22 +179,77 @@ describe("loan components", () => {
       />,
     );
     expect(screen.getByText(/No lender/)).toBeVisible();
-
     rerender(<LoanDetailView loan={{ ...detail, payments: [] }} />);
     expect(screen.getByText("No payments yet")).toBeVisible();
   });
 
-  it("renders loan forms and pending validation state", () => {
+  it("renders loan detail with rate history", () => {
+    const detail: LoanDetailType = {
+      ...loanSummary,
+      payments: [payment],
+      rate_history: [
+        {
+          changed_at: "2026-03-01",
+          created_at: "2026-03-01T00:00:00.000Z",
+          id: "rate-1",
+          loan_id: "loan-1",
+          new_emi: 1100,
+          new_rate: 9,
+          notes: "Rate increased due to market",
+          old_emi: 1000,
+          old_rate: 8,
+        },
+        {
+          changed_at: "2026-01-01",
+          created_at: "2026-01-01T00:00:00.000Z",
+          id: "rate-2",
+          loan_id: "loan-1",
+          new_emi: null,
+          new_rate: 8,
+          notes: null,
+          old_emi: null,
+          old_rate: 7,
+        },
+      ],
+    };
+    render(<LoanDetailView loan={detail} />);
+    expect(screen.getByText("Rate changes")).toBeVisible();
+    expect(screen.getByText("8% to 9%")).toBeVisible();
+    expect(screen.getByText(/Rate increased due to market/)).toBeVisible();
+    expect(screen.getByText("7% to 8%")).toBeVisible();
+  });
+
+  it("toggles loan kind between bank and informal from the form buttons", async () => {
+    render(<LoanFormContainer accounts={[account]} />);
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /save loan/i })).toBeEnabled(),
+    );
+    expect(screen.getByRole("button", { name: /bank/i })).toBeVisible();
+    expect(screen.getByRole("button", { name: /informal/i })).toBeVisible();
+  });
+
+  it("renders loan advanced options with penalty and interest fields", () => {
+    render(<LoanFormContainer accounts={[account]} />);
+    expect(screen.getByText("Advanced options")).toBeVisible();
+  });
+
+  it("renders loan forms and pending validation state", async () => {
     const { unmount } = render(<LoanFormContainer accounts={[account]} />);
-    expect(screen.getByRole("button", { name: /save loan/i })).toBeEnabled();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /save loan/i })).toBeEnabled();
+    });
     expect(screen.getByRole("option", { name: "Bank" })).toBeVisible();
     unmount();
 
     const editForm = render(
       <LoanFormContainer accounts={[account]} loan={loan} />,
     );
-    expect(screen.getByLabelText("Name")).toHaveValue("Personal loan");
-    expect(screen.getByRole("button", { name: /update loan/i })).toBeEnabled();
+    await waitFor(() => {
+      expect(screen.getByLabelText("Loan name")).toHaveValue("Personal loan");
+      expect(
+        screen.getByRole("button", { name: /update loan/i }),
+      ).toBeEnabled();
+    });
     editForm.unmount();
 
     resetActionState({
@@ -214,8 +259,10 @@ describe("loan components", () => {
     });
     actionStateMock.pending = true;
     render(<LoanFormContainer accounts={[account]} loan={loan} />);
-    expect(screen.getByText("Loan name is required.")).toBeVisible();
-    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByText("Loan name is required.")).toBeVisible();
+      expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
+    });
   });
 
   it("renders loan payment form defaults and errors", () => {
@@ -228,7 +275,9 @@ describe("loan components", () => {
     );
     expect(screen.getByLabelText("Account")).toHaveValue("account-1");
     expect(screen.getByLabelText("Total")).toHaveValue("1000");
-    expect(screen.getByRole("button", { name: /record payment/i })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: /record payment/i }),
+    ).toBeEnabled();
     unmount();
 
     resetActionState({
@@ -249,9 +298,124 @@ describe("loan components", () => {
     pendingForm.unmount();
 
     const emptyFallback = render(
-      <LoanPaymentFormContainer accounts={[]} categories={[]} loan={{ ...loan, account_id: null }} />,
+      <LoanPaymentFormContainer
+        accounts={[]}
+        categories={[]}
+        loan={{ ...loan, account_id: null }}
+      />,
     );
     expect(screen.getByLabelText("Account")).toBeVisible();
     emptyFallback.unmount();
+  });
+
+  it("supports informal no-interest loan options", async () => {
+    const user = userEvent.setup();
+    render(<LoanFormContainer accounts={[account]} />);
+
+    await user.click(screen.getByRole("button", { name: /informal/i }));
+    await user.click(screen.getByText("Advanced options"));
+    expect(screen.getByLabelText("Informal repayment mode")).toBeVisible();
+
+    await user.selectOptions(
+      screen.getByLabelText("Informal repayment mode"),
+      "no_interest",
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByLabelText("Interest % p.a."),
+      ).not.toBeInTheDocument();
+    });
+    expect(window.sessionStorage.getItem("finance-loan-advanced")).toBe("open");
+  });
+
+  it("manages foreclosure charges and recalculates payment fields", async () => {
+    const user = userEvent.setup();
+    render(
+      <LoanPaymentFormContainer
+        accounts={[account]}
+        categories={[category]}
+        loan={loan}
+      />,
+    );
+    await user.selectOptions(
+      screen.getByLabelText("Payment type"),
+      "foreclosure",
+    );
+    expect(screen.getByLabelText("Prepayment effect")).toBeVisible();
+    expect(screen.getByText("Closure charges")).toBeVisible();
+    await user.click(screen.getByLabelText("Add closure charge"));
+    await user.click(screen.getByLabelText("Add closure charge"));
+    const chargeLabels = screen.getAllByLabelText("Charge label");
+    const chargeAmounts = screen.getAllByLabelText("Charge amount");
+    await user.type(chargeLabels[0], "Lender fee");
+    await user.type(chargeAmounts[0], "50");
+    await user.type(chargeLabels[1], "Tax");
+    await user.type(chargeAmounts[1], "abc");
+    await waitFor(() => {
+      expect(screen.getByLabelText("Total")).toHaveValue("8050");
+      expect(screen.getByLabelText("Principal")).toHaveValue("8000");
+      expect(screen.getByLabelText("Interest")).toHaveValue("0");
+    });
+    await user.click(screen.getAllByLabelText("Remove closure charge")[0]);
+    await user.selectOptions(screen.getByLabelText("Payment type"), "extra");
+    await user.clear(screen.getByLabelText("Total"));
+    await user.type(screen.getByLabelText("Total"), "0");
+    expect(screen.getByLabelText("Prepayment effect")).toBeVisible();
+  });
+
+  it("closes advanced options and types invalid interest rate", async () => {
+    const user = userEvent.setup();
+    render(<LoanFormContainer accounts={[account]} />);
+    await user.click(screen.getByText("Advanced options"));
+    await user.click(screen.getByText("Advanced options"));
+    expect(window.sessionStorage.getItem("finance-loan-advanced")).toBe(
+      "closed",
+    );
+    await user.clear(screen.getByLabelText("Interest % p.a."));
+    await user.type(screen.getByLabelText("Interest % p.a."), "abc");
+    await waitFor(() =>
+      expect(screen.getByLabelText("EMI (INR)")).toBeVisible(),
+    );
+  });
+
+  it("uses empty accounts fallback and restores advanced section state", () => {
+    window.sessionStorage.setItem("finance-loan-advanced", "open");
+    const { unmount } = render(<LoanFormContainer accounts={[]} />);
+    expect(screen.getByRole("button", { name: /save loan/i })).toBeDisabled();
+    unmount();
+    window.sessionStorage.setItem("finance-loan-advanced", "closed");
+    render(<LoanFormContainer accounts={[]} />);
+    expect(screen.queryByText("Penalty type")).not.toBeInTheDocument();
+  });
+
+  it("skips recalculation when total is zero", async () => {
+    const user = userEvent.setup();
+    render(
+      <LoanPaymentFormContainer
+        accounts={[account]}
+        categories={[category]}
+        loan={loan}
+      />,
+    );
+    await user.clear(screen.getByLabelText("Total"));
+    await user.type(screen.getByLabelText("Total"), "0");
+    expect(screen.getByLabelText("Total")).toHaveValue("0");
+    await user.selectOptions(screen.getByLabelText("Payment type"), "extra");
+    expect(screen.getByLabelText("Prepayment effect")).toBeVisible();
+  });
+
+  it("renders edit form with penalty amount and invalid charge JSON", () => {
+    render(
+      <LoanFormContainer
+        accounts={[account]}
+        loan={{
+          ...loan,
+          penalty_amount: 100,
+          penalty_type: "flat_fee",
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("Loan name")).toHaveValue("Personal loan");
   });
 });

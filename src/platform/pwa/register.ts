@@ -16,10 +16,13 @@ export type ServiceWorkerRegistrationResult =
       error: unknown;
     };
 
+import { isNative } from "@/lib/native";
+
 export const isPwaRuntimeSupported = () =>
   typeof window !== "undefined" &&
   "serviceWorker" in navigator &&
-  window.isSecureContext;
+  window.isSecureContext &&
+  !isNative();
 
 export const isStandaloneDisplayMode = () => {
   if (typeof window === "undefined") {

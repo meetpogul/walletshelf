@@ -5,7 +5,10 @@ test.describe("Empty state rendering", () => {
     { path: "/accounts", heading: "Accounts" },
     { path: "/transactions", heading: "Transactions" },
     { path: "/budgets", heading: "Budgets" },
-    { path: "/recurring", heading: "Recurring" },
+    {
+      path: "/advanced-finance?section=schedules",
+      heading: "Advanced finance",
+    },
     { path: "/categories", heading: "Categories" },
   ];
 

@@ -255,40 +255,12 @@ function createMockSupabaseClient() {
   };
 }
 
-let isSupabaseReachable: boolean | null = null;
-
-async function checkReachability(): Promise<boolean> {
-  if (isSupabaseReachable !== null) {
-    return isSupabaseReachable;
-  }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url) {
-    isSupabaseReachable = false;
-    return false;
-  }
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 800);
-    // Ping a simple health endpoint or url root
-    await fetch(url, {
-      method: "HEAD",
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    isSupabaseReachable = true;
-  } catch {
-    isSupabaseReachable = false;
-  }
-  return isSupabaseReachable;
-}
-
 /**
  * If using Fluid compute: Don't put this client in a global variable. Always create a new client within each
  * function when using it.
  */
 export async function createClient() {
-  const reachable = await checkReachability();
-  if (!reachable) {
+  if (process.env.NEXT_EXPORT === "true") {
     return createMockSupabaseClient() as any;
   }
 

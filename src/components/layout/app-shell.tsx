@@ -1,3 +1,5 @@
+"use client";
+
 import type { ReactNode } from "react";
 import {
   LogOutIcon,
@@ -15,6 +17,7 @@ import { AppDrawers } from "./app-drawers";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { ConnectivityBar } from "./connectivity-bar";
 import { SyncStatus } from "./sync-status";
+import { NotificationBell } from "@/features/scheduler/components/notification-bell";
 
 type AppShellProps = {
   children: ReactNode;
@@ -41,6 +44,7 @@ export function AppShell({ children }: AppShellProps) {
               <SyncStatus />
             </div>
             <div className="flex items-center gap-2">
+              <NotificationBell />
               <Button asChild className="hidden sm:inline-flex" size="sm">
                 <Link href="/transactions">
                   <PlusIcon data-icon="inline-start" />
@@ -61,7 +65,13 @@ export function AppShell({ children }: AppShellProps) {
               <div className="hidden md:inline-flex">
                 <PwaInstallPrompt variant="header" />
               </div>
-              <form action={signOutAction} className="hidden md:block">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await signOutAction();
+                }}
+                className="hidden md:block"
+              >
                 <Button
                   aria-label="Sign out"
                   size="icon"

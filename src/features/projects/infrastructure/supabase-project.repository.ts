@@ -46,7 +46,10 @@ export class SupabaseProjectRepository implements ProjectRepository {
   }
 
   async delete(projectId: string) {
-    const { error } = await this.supabase.from("projects").delete().eq("id", projectId);
+    const { error } = await this.supabase
+      .from("projects")
+      .delete()
+      .eq("id", projectId);
 
     if (error) {
       throw new Error(error.message);

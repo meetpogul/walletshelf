@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  archiveDebtAction,
   createDebtAction,
-  deleteDebtAction,
-  setDebtSettledAction,
   updateDebtAction,
 } from "../actions";
 
@@ -20,28 +19,27 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
 }));
 
-const { mockCreate, mockDelete, mockSetSettled, mockUpdate } = vi.hoisted(
-  () => ({
-    mockCreate: vi.fn(),
-    mockDelete: vi.fn(),
-    mockSetSettled: vi.fn(),
-    mockUpdate: vi.fn(),
-  }),
-);
+const { mockCreate, mockDelete, mockUpdate } = vi.hoisted(() => ({
+  mockCreate: vi.fn(),
+  mockDelete: vi.fn(),
+  mockUpdate: vi.fn(),
+}));
 
 vi.mock("@/features/debts/infrastructure/supabase-debt.repository", () => ({
   SupabaseDebtRepository: class {
     create = mockCreate;
     delete = mockDelete;
-    setSettled = mockSetSettled;
     update = mockUpdate;
   },
 }));
 
 const initialState = { ok: false, message: "" };
 const validFields = {
+  account_id: "account-1",
   amount: "100",
+  opening_date: "2026-06-01",
   person_name: "Friend",
+  repayment_frequency: "monthly",
   type: "i_owe",
 };
 
@@ -84,19 +82,11 @@ describe("debt server actions", () => {
     ).resolves.toMatchObject({ message: "Debt updated.", ok: true });
   });
 
-  it("settles and deletes with safe missing-id no-ops", async () => {
-    await setDebtSettledAction(form({ isSettled: "true" }));
-    await deleteDebtAction(form({}));
-    expect(mockSetSettled).not.toHaveBeenCalled();
+  it("archives with a safe missing-id no-op", async () => {
+    await archiveDebtAction(form({}));
     expect(mockDelete).not.toHaveBeenCalled();
 
-    await setDebtSettledAction(form({ id: "debt-1", isSettled: "true" }));
-    await deleteDebtAction(form({ id: "debt-1" }));
-    expect(mockSetSettled).toHaveBeenCalledWith(
-      "debt-1",
-      true,
-      expect.any(String),
-    );
+    await archiveDebtAction(form({ id: "debt-1" }));
     expect(mockDelete).toHaveBeenCalledWith("debt-1");
   });
 });

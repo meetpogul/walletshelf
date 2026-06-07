@@ -36,7 +36,9 @@ export async function createGoalAction(
 
     return { ok: true, message: "Goal saved." };
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 

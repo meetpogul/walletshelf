@@ -1,16 +1,18 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 import { KeyboardResize } from "@capacitor/keyboard";
 
+const serverUrl = process.env.CAP_SERVER_URL?.replace(/\/+$/, "");
+
 const config: CapacitorConfig = {
   appId: "com.expense.manager",
   appName: "Expense Manager",
   webDir: "out",
-  server: {
-    // In dev, proxy to Next.js dev server on LAN
-    // Set CAP_SERVER_URL env variable for development
-    url: process.env.CAP_SERVER_URL,
-    cleartext: true,
-  },
+  server: serverUrl
+    ? {
+        cleartext: serverUrl.startsWith("http://"),
+        url: serverUrl,
+      }
+    : undefined,
   plugins: {
     SplashScreen: {
       launchAutoHide: true,

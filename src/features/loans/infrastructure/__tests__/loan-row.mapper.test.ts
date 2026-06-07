@@ -4,6 +4,7 @@ import {
   loanAnalyticsFromRow,
   loanFromRow,
   loanPaymentFromRow,
+  loanRateHistoryFromRow,
 } from "../loan-row.mapper";
 
 describe("loan row mapper", () => {
@@ -169,6 +170,46 @@ describe("loan row mapper", () => {
         user_id: "user-1",
       }),
     ).toMatchObject({ note: "Paid", transaction_id: "transaction-1" });
+    expect(
+      loanFromRow({
+        account_id: "account-1",
+        created_at: "created",
+        emi_amount: 5000,
+        emi_day: 5,
+        emi_reminder_days: 2,
+        end_date: "2027-01-01",
+        id: "loan-1",
+        interest_rate: 8.5,
+        interest_type: "reducing",
+        is_active: null,
+        lender_name: "Bank",
+        loan_type: "home",
+        ledger_action: "auto_post",
+        informal_mode: "no_interest",
+        penalty_amount: 500,
+        penalty_type: "flat_fee",
+        recurring_rule_id: "rule-1",
+        start_date: "2026-01-01",
+        closed_at: "2026-12-31",
+        status: "foreclosed",
+        outstanding_amount: 5000,
+        name: "Loan",
+        next_emi_date: "2026-06-05",
+        principal_amount: 10000,
+        tenure_months: 12,
+        updated_at: "updated",
+        user_id: "user-1",
+      }),
+    ).toMatchObject({
+      is_active: true,
+      ledger_action: "auto_post",
+      informal_mode: "no_interest",
+      penalty_amount: 500,
+      penalty_type: "flat_fee",
+      recurring_rule_id: "rule-1",
+      closed_at: "2026-12-31",
+      status: "foreclosed",
+    });
     ["car", "personal", "education", "business", "gold", "other"].forEach(
       (loan_type) => {
         expect(
@@ -210,5 +251,109 @@ describe("loan row mapper", () => {
         ).toBe(payment_type);
       },
     );
+  });
+
+  it("applies fallback defaults for ledger_action, penalty_type, and status", () => {
+    expect(
+      loanFromRow({
+        account_id: "",
+        created_at: "created",
+        emi_amount: 1,
+        emi_day: 5,
+        emi_reminder_days: 2,
+        end_date: "2027-01-01",
+        id: "loan-fallback",
+        interest_rate: 1,
+        interest_type: "reducing",
+        is_active: false,
+        loan_type: "personal",
+        low_balance_threshold: 500,
+        name: "Loan",
+        next_emi_date: "2026-06-05",
+        outstanding_amount: 0,
+        principal_amount: 1,
+        start_date: "2026-01-01",
+        tenure_months: 12,
+        updated_at: "updated",
+        user_id: "user-1",
+      }),
+    ).toMatchObject({
+      ledger_action: "manual_approval",
+      penalty_type: null,
+      penalty_amount: null,
+      recurring_rule_id: null,
+      status: "closed",
+      closed_at: null,
+    });
+    expect(
+      loanFromRow({
+        account_id: "account-1",
+        created_at: "created",
+        emi_amount: 1,
+        end_date: "2027-01-01",
+        id: "loan-informal",
+        interest_rate: 1,
+        interest_type: "reducing",
+        is_active: true,
+        loan_type: "personal",
+        informal_mode: "unknown",
+        low_balance_threshold: 500,
+        name: "Loan",
+        next_emi_date: "2026-06-05",
+        outstanding_amount: 5000,
+        penalty_type: "unknown",
+        principal_amount: 1,
+        penalty_amount: 100,
+        start_date: "2026-01-01",
+        tenure_months: 12,
+        updated_at: "updated",
+        user_id: "user-1",
+      }),
+    ).toMatchObject({
+      informal_mode: null,
+      penalty_type: null,
+    });
+  });
+
+  it("normalizes loan rate history rows", () => {
+    expect(
+      loanRateHistoryFromRow({
+        changed_at: "2026-06-01",
+        created_at: "created",
+        id: "rate-history-1",
+        loan_id: "loan-1",
+        new_emi: "5200",
+        new_rate: "7.5",
+        notes: "Rate reduced",
+        old_emi: "5500",
+        old_rate: "8.5",
+      }),
+    ).toMatchObject({
+      changed_at: "2026-06-01",
+      id: "rate-history-1",
+      loan_id: "loan-1",
+      new_emi: 5200,
+      new_rate: 7.5,
+      notes: "Rate reduced",
+      old_emi: 5500,
+      old_rate: 8.5,
+    });
+    expect(
+      loanRateHistoryFromRow({
+        changed_at: "2026-06-15",
+        created_at: "created",
+        id: "rate-history-2",
+        loan_id: "loan-1",
+        new_emi: null,
+        new_rate: "8",
+        notes: undefined,
+        old_emi: null,
+        old_rate: "8",
+      }),
+    ).toMatchObject({
+      new_emi: null,
+      notes: null,
+      old_emi: null,
+    });
   });
 });

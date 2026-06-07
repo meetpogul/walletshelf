@@ -37,6 +37,10 @@ export function advanceRecurringDueDate(
 ) {
   const date = dateFromKey(dueDate);
 
+  if (frequency === "custom") {
+    throw new Error("Custom schedules must provide an interval.");
+  }
+
   if (frequency === "daily") {
     return dateKey(addDays(date, 1));
   }

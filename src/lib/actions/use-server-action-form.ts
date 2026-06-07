@@ -9,7 +9,7 @@ import {
 } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 
-import { emptyActionState } from "./state";
+import { emptyActionState, OFFLINE_ACTION_QUEUED_MESSAGE } from "./state";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 
 import type { ActionState } from "./state";
@@ -47,20 +47,33 @@ export function useServerActionForm(
       typeof navigator !== "undefined" && navigator.onLine === false;
 
     if (isOffline && offlineQueue) {
-      await enqueueMutation({
-        action: offlineQueue.actionName,
-        actionType: "stateful",
-        invalidateKeys: offlineQueue.invalidateKeys,
-        payload: formDataToPayload(formData),
-        rollbackData: null,
-        store: offlineQueue.store,
-      });
+      const mutationId = crypto.randomUUID();
+      const payload = formDataToPayload(formData);
+
+      if (
+        offlineQueue.actionName === "createTransactionAction" &&
+        offlineQueue.store === "transactions"
+      ) {
+        payload.client_id = mutationId;
+      }
+
+      await enqueueMutation(
+        {
+          action: offlineQueue.actionName,
+          actionType: "stateful",
+          invalidateKeys: offlineQueue.invalidateKeys,
+          payload,
+          rollbackData: null,
+          store: offlineQueue.store,
+        },
+        mutationId,
+      );
       if (queryClient) {
         queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
       }
       setOfflineState({
         fieldErrors: {},
-        message: "Saved offline. It will sync when you're back online.",
+        message: OFFLINE_ACTION_QUEUED_MESSAGE,
         ok: true,
       });
 

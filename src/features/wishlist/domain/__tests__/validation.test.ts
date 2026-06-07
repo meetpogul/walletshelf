@@ -40,7 +40,9 @@ describe("wishlist validation", () => {
   });
 
   it("defaults missing optional wishlist fields and accepts normalized values", () => {
-    const result = validateWishlistForm(form({ amount: "100", name: "Course" }));
+    const result = validateWishlistForm(
+      form({ amount: "100", name: "Course" }),
+    );
 
     expect(result.ok).toBe(true);
     if (result.ok) {

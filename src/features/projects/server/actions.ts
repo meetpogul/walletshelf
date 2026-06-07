@@ -35,7 +35,9 @@ export async function createProjectAction(
 
     return { ok: true, message: "Project saved." };
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 
@@ -77,9 +79,9 @@ export async function deleteProjectAction(formData: FormData) {
   }
 
   const { supabase } = await getSupabaseAndUser();
-  await new DeleteProjectUseCase(new SupabaseProjectRepository(supabase)).execute(
-    id,
-  );
+  await new DeleteProjectUseCase(
+    new SupabaseProjectRepository(supabase),
+  ).execute(id);
   revalidatePlanningPaths(id);
 }
 

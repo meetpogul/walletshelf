@@ -123,4 +123,66 @@ describe("subscription row mapper", () => {
       ).toBe(type);
     });
   });
+
+  it("handles subscription edge cases for fallback fields", () => {
+    expect(
+      subscriptionFromRow({
+        amount: "100",
+        auto_debit: true,
+        billing_cycle: "monthly",
+        cancelled_at: "2026-06-01",
+        created_at: "created",
+        custom_interval_days: "15",
+        foreign_amount: "500",
+        foreign_currency: "EUR",
+        id: "subscription-4",
+        is_active: true,
+        ledger_action: "auto_post",
+        name: "Premium",
+        next_renewal_date: "2026-06-01",
+        status: "paused",
+        trial_end_date: "2026-05-01",
+        recurring_rule_id: "rule-1",
+        updated_at: "updated",
+        user_id: "user-1",
+      }),
+    ).toMatchObject({
+      auto_debit: true,
+      cancelled_at: "2026-06-01",
+      custom_interval_days: 15,
+      foreign_amount: 500,
+      foreign_currency: "EUR",
+      ledger_action: "auto_post",
+      status: "paused",
+      trial_end_date: "2026-05-01",
+      recurring_rule_id: "rule-1",
+    });
+    expect(
+      subscriptionFromRow({
+        amount: 1,
+        auto_debit: false,
+        billing_cycle: "monthly",
+        created_at: "created",
+        foreign_currency: "GBP",
+        id: "subscription-5",
+        is_active: true,
+        ledger_action: "manual",
+        name: "Basic",
+        next_renewal_date: "2026-06-01",
+        status: "cancelled",
+        updated_at: "updated",
+        user_id: "user-1",
+      }),
+    ).toMatchObject({
+      auto_debit: false,
+      cancelled_at: null,
+      custom_interval_days: null,
+      foreign_amount: null,
+      foreign_currency: null,
+      ledger_action: "manual_approval",
+      status: "cancelled",
+      trial_end_date: null,
+      recurring_rule_id: null,
+    });
+  });
 });

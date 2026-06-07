@@ -1,6 +1,8 @@
 import type { EmiReminderRow } from "../domain/types";
 
-export function mapEmiReminderRow(row: Record<string, unknown>): EmiReminderRow {
+export function mapEmiReminderRow(
+  row: Record<string, unknown>,
+): EmiReminderRow {
   return {
     days_until_emi: Number(row.days_until_emi ?? 0),
     emi_amount: Number(row.emi_amount ?? 0),

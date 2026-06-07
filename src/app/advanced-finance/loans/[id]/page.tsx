@@ -13,6 +13,10 @@ type LoanDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export function generateStaticParams() {
+  return [{ id: "placeholder" }];
+}
+
 export default async function LoanDetailPage({ params }: LoanDetailPageProps) {
   const { id } = await params;
 

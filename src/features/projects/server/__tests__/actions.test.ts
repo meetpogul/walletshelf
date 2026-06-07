@@ -151,9 +151,7 @@ describe("project server actions", () => {
     expect(mockSetActive).not.toHaveBeenCalled();
 
     await deleteProjectAction(form({ id: "project-1" }));
-    await setProjectActiveAction(
-      form({ id: "project-1", isActive: "false" }),
-    );
+    await setProjectActiveAction(form({ id: "project-1", isActive: "false" }));
     await setProjectActiveAction(form({ id: "project-1" }));
     expect(mockDelete).toHaveBeenCalledWith("project-1");
     expect(mockSetActive).toHaveBeenCalledWith("project-1", false);

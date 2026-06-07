@@ -4,14 +4,14 @@ import { createClient } from "@/platform/supabase/server";
 
 /**
  * OAuth callback handler.
- * Supabase redirects here after Google/GitHub authentication.
+ * Supabase redirects here after Google authentication.
  * Exchanges the authorization code for a session, then redirects
  * the user to the app.
  */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next") ?? "/";
+  const next = safeRelativePath(url.searchParams.get("next"));
   const errorParam = url.searchParams.get("error_description");
 
   // Handle OAuth errors (e.g. user denied access)
@@ -36,4 +36,12 @@ export async function GET(request: Request) {
   return NextResponse.redirect(
     new URL("/auth/login?error=Authentication+failed", url.origin),
   );
+}
+
+function safeRelativePath(value: string | null) {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) {
+    return "/";
+  }
+
+  return value;
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { z } from "zod";
+
 import {
   createServiceClient,
   getSupabaseAndUser,
@@ -29,10 +31,20 @@ export async function createTransactionAction(
     return parsed.state;
   }
 
+  const clientIdValue = String(formData.get("client_id") ?? "").trim();
+  const clientIdResult = z.string().uuid().safeParse(clientIdValue);
+  if (clientIdValue && !clientIdResult.success) {
+    return actionError("Invalid offline transaction identifier.");
+  }
+
   try {
     const { supabase, userId } = await getSupabaseAndUser();
     const repository = new SupabaseTransactionRepository(supabase);
-    await new CreateTransactionUseCase(repository).execute(parsed.data, userId);
+    await new CreateTransactionUseCase(repository).execute(
+      parsed.data,
+      userId,
+      clientIdResult.success ? clientIdResult.data : undefined,
+    );
     revalidateTransactionPaths({
       goalIds: [parsed.data.savingsGoalId],
       projectIds: [parsed.data.projectId],

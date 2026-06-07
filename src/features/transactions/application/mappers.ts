@@ -11,6 +11,7 @@ import type { TransactionInput } from "../domain/validation";
 export function transactionDraftFromInput(
   input: TransactionInput,
   userId: string,
+  transactionId?: string,
 ) {
   return {
     accountId: AccountId.from(input.accountId),
@@ -23,11 +24,16 @@ export function transactionDraftFromInput(
     savingsGoalId: input.savingsGoalId,
     type: input.type,
     userId: UserId.from(userId),
+    ...(transactionId ? { id: TransactionId.from(transactionId) } : {}),
   };
 }
 
-export function transactionFromInput(input: TransactionInput, userId: string) {
-  const draft = transactionDraftFromInput(input, userId);
+export function transactionFromInput(
+  input: TransactionInput,
+  userId: string,
+  transactionId?: string,
+) {
+  const draft = transactionDraftFromInput(input, userId, transactionId);
 
   return input.type === "income"
     ? Transaction.createIncome(draft)
@@ -52,9 +58,12 @@ export function changesFromTransaction(transaction: Transaction) {
 
 export function newTransactionFromDomain(transaction: Transaction) {
   const snapshot = transaction.toSnapshot();
+  const transactionId =
+    snapshot.id.value === "pending" ? {} : { id: snapshot.id.value };
 
   return {
     ...changesFromTransaction(transaction),
+    ...transactionId,
     user_id: snapshot.userId.value,
   };
 }

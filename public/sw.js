@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -58,7 +58,7 @@ self.addEventListener("activate", (event) => {
       deleteOldCaches(),
       self.clients.claim(),
       self.registration.navigationPreload
-        ? self.registration.navigationPreload.disable()
+        ? self.registration.navigationPreload.enable()
         : Promise.resolve(),
     ]),
   );
@@ -92,7 +92,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.pathname.startsWith("/api/")) {
-    event.respondWith(staleWhileRevalidate(request));
+    event.respondWith(networkOnly(request));
     return;
   }
 
@@ -105,16 +105,23 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
+  // If running inside custom native app WebView schemes, let native push plugins handle it
+  if (self.location.protocol.startsWith("capacitor:")) {
+    return;
+  }
+
   const payload = parsePushPayload(event);
-  const title = payload.title ?? "Notification";
+  const notification = payload.notification ?? payload;
+  const data = { ...(payload.data ?? {}), ...(notification.data ?? {}) };
+  const title = notification.title ?? "Expense Manager";
 
   event.waitUntil(
     self.registration.showNotification(title, {
-      body: payload.body,
-      data: payload.data,
-      icon: payload.icon ?? "/icons/icon-192.png",
-      badge: payload.badge ?? "/icons/icon-192.png",
-      tag: payload.tag,
+      body: notification.body,
+      data,
+      icon: notification.icon ?? "/icons/icon-192.png",
+      badge: notification.badge ?? "/icons/icon-192.png",
+      tag: notification.tag ?? data.scheduledEventId,
     }),
   );
 });
@@ -192,8 +199,7 @@ async function networkFirstWithFallback(request, preloadResponsePromise) {
       const preloadResponse = await preloadResponsePromise;
       if (preloadResponse) {
         if (isCacheable(preloadResponse)) {
-          const cache = await caches.open(RUNTIME_CACHE);
-          cache.put(request, preloadResponse.clone());
+          await putRuntimeResponse(request, preloadResponse);
         }
         return preloadResponse;
       }
@@ -210,8 +216,7 @@ async function networkFirstWithFallback(request, preloadResponsePromise) {
     const response = await fetch(request);
 
     if (isCacheable(response)) {
-      const cache = await caches.open(RUNTIME_CACHE);
-      cache.put(request, response.clone());
+      await putRuntimeResponse(request, response);
     }
 
     return response;
@@ -253,7 +258,7 @@ async function staleWhileRevalidate(request) {
   const networkFetch = fetch(request)
     .then((response) => {
       if (isCacheable(response)) {
-        cache.put(request, response.clone());
+        void putRuntimeResponse(request, response);
       }
       return response;
     })
@@ -262,6 +267,52 @@ async function staleWhileRevalidate(request) {
     });
 
   return cached || networkFetch;
+}
+
+async function networkOnly(request) {
+  try {
+    return await fetch(request, { cache: "no-store" });
+  } catch {
+    return new Response(
+      JSON.stringify({
+        error: "Offline",
+        message: "Cached application data remains available on this device.",
+      }),
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "no-store",
+          "Content-Type": "application/json",
+        },
+      },
+    );
+  }
+}
+
+async function putRuntimeResponse(request, response) {
+  const url = new URL(request.url);
+  const cacheControl = response.headers.get("Cache-Control") ?? "";
+
+  if (
+    url.pathname.startsWith("/auth/") ||
+    cacheControl.includes("no-store") ||
+    cacheControl.includes("private")
+  ) {
+    return;
+  }
+
+  const cache = await caches.open(RUNTIME_CACHE);
+  await cache.put(request, response.clone());
+  await pruneCache(cache, 60);
+}
+
+async function pruneCache(cache, maxEntries) {
+  const keys = await cache.keys();
+  const excess = keys.length - maxEntries;
+
+  if (excess <= 0) return;
+
+  await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
 }
 
 function parsePushPayload(event) {

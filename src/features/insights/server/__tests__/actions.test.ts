@@ -83,9 +83,8 @@ describe("insights server actions", () => {
       ok: true,
     });
     expect(mockUpdateSettings).toHaveBeenCalled();
-    const { revalidateFinancePaths } = await import(
-      "@/shared/application/revalidation"
-    );
+    const { revalidateFinancePaths } =
+      await import("@/shared/application/revalidation");
     expect(revalidateFinancePaths).toHaveBeenCalled();
   });
 

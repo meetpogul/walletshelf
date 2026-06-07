@@ -62,10 +62,11 @@ export async function signOutAction() {
 
 export async function signInWithGoogleAction() {
   const supabase = await createClient();
+  const siteUrl = getSiteUrl();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      redirectTo: `${siteUrl}/auth/callback`,
       queryParams: { prompt: "select_account" },
     },
   });
@@ -77,18 +78,13 @@ export async function signInWithGoogleAction() {
   redirect(data.url);
 }
 
-export async function signInWithGitHubAction() {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "github",
-    options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
-    },
-  });
+function getSiteUrl() {
+  const value =
+    process.env.NEXT_PUBLIC_SITE_URL ?? process.env.NEXT_PUBLIC_APP_URL;
 
-  if (error || !data.url) {
-    return actionError("GitHub sign in failed. Please try again.");
+  if (!value) {
+    throw new Error("NEXT_PUBLIC_SITE_URL is required for social sign-in.");
   }
 
-  redirect(data.url);
+  return value.replace(/\/+$/, "");
 }

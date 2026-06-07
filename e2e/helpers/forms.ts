@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 async function retryFill(
   page: Page,
@@ -43,10 +43,7 @@ export async function mobileCreateAccount(page: Page, name: string) {
   await page.waitForTimeout(1500);
   const drawer = page.getByRole("dialog", { name: /add account/i });
   await drawer.getByLabel("Name").fill(name);
-  // Use requestSubmit to trigger the form's React onSubmit handler
-  await drawer.locator("form").evaluate((form: HTMLFormElement) => {
-    form.requestSubmit();
-  });
+  await drawer.getByRole("button", { name: "Save account" }).click();
   await expect(page.getByText("Account saved.")).toBeVisible({
     timeout: 15_000,
   });
@@ -66,12 +63,23 @@ export async function mobileCreateCategory(
   if (categoryType) {
     await drawer.getByLabel("Type").selectOption(categoryType);
   }
-  await drawer.locator("form").evaluate((form: HTMLFormElement) => {
-    form.requestSubmit();
-  });
+  await drawer.getByRole("button", { name: "Save category" }).click();
   await expect(page.getByText("Category saved.")).toBeVisible({
     timeout: 15_000,
   });
+}
+
+export async function selectFirstMobileComboboxOption(
+  page: Page,
+  trigger: Locator,
+  dialogName: string,
+) {
+  await trigger.click();
+  const drawer = page.getByRole("dialog", { name: dialogName });
+  const option = drawer.locator('[data-testid^="combobox-option-"]').first();
+  await expect(option).toBeVisible({ timeout: 10_000 });
+  await option.click();
+  await expect(drawer).toBeHidden({ timeout: 10_000 });
 }
 
 export async function createCategory(

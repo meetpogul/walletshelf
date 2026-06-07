@@ -32,10 +32,24 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+dev-server.err.log
+dev-server-error.log
+dev-server.log
+*.log
+
+# scratch scripts
+test-insert.ts
 
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+
+# local Firebase console exports / service accounts
+firebase.js
+firebase-*.js
+*-firebase-adminsdk-*.json
+google-services.json
+GoogleService-Info.plist
 
 # vercel
 .vercel
@@ -43,5 +57,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
 # Added by code-review-graph
 .code-review-graph/
+
+# agents
+.agents/
+.kiro/
+.claude/

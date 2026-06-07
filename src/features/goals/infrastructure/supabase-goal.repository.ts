@@ -78,7 +78,8 @@ export class SupabaseGoalRepository implements GoalRepository {
     }
 
     const currentAmount = (data ?? []).reduce(
-      (total: number, row: { amount: unknown }) => total + Number(row.amount ?? 0),
+      (total: number, row: { amount: unknown }) =>
+        total + Number(row.amount ?? 0),
       0,
     );
     const { data: goal, error: goalError } = await this.supabase

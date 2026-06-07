@@ -58,7 +58,10 @@ describe("updateNotificationSettings", () => {
     };
 
     await expect(
-      new UpdateNotificationSettingsUseCase(repository).execute("user-1", input),
+      new UpdateNotificationSettingsUseCase(repository).execute(
+        "user-1",
+        input,
+      ),
     ).rejects.toThrow("Update failed");
   });
 });

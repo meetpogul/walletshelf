@@ -105,7 +105,9 @@ describe("wishlist components", () => {
     expect(screen.getByRole("button", { name: /save item/i })).toBeEnabled();
     unmount();
 
-    const editForm = render(<WishlistFormContainer goals={[goal]} item={item} />);
+    const editForm = render(
+      <WishlistFormContainer goals={[goal]} item={item} />,
+    );
     expect(screen.getByRole("button", { name: /update item/i })).toBeEnabled();
     editForm.unmount();
 

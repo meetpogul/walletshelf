@@ -87,8 +87,11 @@ describe("loan domain", () => {
         end_date: "2027-01-01",
         interest_rate: "8.5",
         interest_type: "reducing",
+        informal_mode: "",
         is_active: "on",
+        ledger_action: "manual_approval",
         lender_name: " Bank ",
+        loan_kind: "bank",
         loan_type: "home",
         low_balance_threshold: "1000",
         name: " Home loan ",
@@ -112,21 +115,26 @@ describe("loan domain", () => {
     }
     expect(
       loanFormSchema.safeParse({
-        account_id: null,
+        account_id: "account-1",
         emi_amount: 1,
         emi_day: 1,
         emi_reminder_days: 0,
         end_date: "2026-02-01",
         interest_rate: 1,
         interest_type: "flat",
+        informal_mode: "",
         is_active: false,
+        ledger_action: "manual_approval",
         lender_name: null,
+        loan_kind: "bank",
         loan_type: "other",
         low_balance_threshold: null,
         name: "Loan",
         next_emi_date: "2026-01-02",
         notes: null,
         outstanding_amount: 0,
+        penalty_amount: null,
+        penalty_type: "",
         principal_amount: 1,
         start_date: "2026-01-01",
         tenure_months: 1,
@@ -141,14 +149,19 @@ describe("loan domain", () => {
         end_date: "2025-01-01",
         interest_rate: "1",
         interest_type: "reducing",
+        informal_mode: "",
         is_active: "false",
+        ledger_action: "manual_approval",
         lender_name: "",
+        loan_kind: "bank",
         loan_type: "car",
         low_balance_threshold: "",
         name: "Loan",
         next_emi_date: "2026-01-01",
         notes: "",
         outstanding_amount: "",
+        penalty_amount: "",
+        penalty_type: "",
         principal_amount: "0",
         start_date: "2026-01-01",
         tenure_months: "1",
@@ -156,10 +169,13 @@ describe("loan domain", () => {
     ).toBe(false);
     const defaulted = validateLoanForm(
       form({
+        account_id: "account-1",
         emi_amount: "100",
         end_date: "2026-02-01",
         interest_rate: "1",
         interest_type: "flat",
+        ledger_action: "manual_approval",
+        loan_kind: "bank",
         loan_type: "gold",
         name: "Loan",
         next_emi_date: "2026-01-02",
@@ -228,11 +244,13 @@ describe("loan domain", () => {
       loanPaymentFormSchema.safeParse({
         account_id: "account-1",
         category_id: null,
+        charges_json: "[]",
         extra_amount: 0,
         interest_amount: 10,
         note: null,
         payment_date: "2026-06-05",
         payment_type: "interest_only",
+        prepayment_mode: "",
         principal_amount: 0,
         total_amount: 10,
       }).success,
@@ -278,6 +296,90 @@ describe("loan domain", () => {
       expect(result.state.fieldErrors?.payment_date).toBeDefined();
       expect(result.state.fieldErrors?.payment_type).toBeDefined();
       expect(result.state.fieldErrors?.total_amount).toBeDefined();
+    }
+  });
+
+  it("rejects invalid payment charges json", () => {
+    const result = validateLoanPaymentForm(
+      form({
+        account_id: "account-1",
+        payment_date: "2026-06-05",
+        payment_type: "emi",
+        total_amount: "100",
+        charges_json: "not-json",
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.state.fieldErrors?.charges_json).toBeDefined();
+    }
+  });
+
+  it("rejects informal no-interest loans with non-zero rate", () => {
+    const result = validateLoanForm(
+      form({
+        account_id: "account-1",
+        emi_amount: "1000",
+        end_date: "2027-01-01",
+        interest_rate: "5",
+        interest_type: "reducing",
+        informal_mode: "no_interest",
+        is_active: "on",
+        ledger_action: "manual_approval",
+        loan_kind: "informal",
+        loan_type: "personal",
+        name: "Loan",
+        next_emi_date: "2026-06-05",
+        principal_amount: "10000",
+        start_date: "2026-01-01",
+        tenure_months: "12",
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.state.fieldErrors?.interest_rate).toBeDefined();
+    }
+  });
+
+  it("rejects end date before start date and penalty field values", () => {
+    const result = validateLoanForm(
+      form({
+        account_id: "account-1",
+        emi_amount: "1000",
+        end_date: "2025-01-01",
+        interest_rate: "5",
+        interest_type: "reducing",
+        ledger_action: "manual_approval",
+        loan_kind: "bank",
+        loan_type: "personal",
+        name: "Loan",
+        next_emi_date: "2026-06-05",
+        principal_amount: "10000",
+        start_date: "2026-01-01",
+        tenure_months: "12",
+        penalty_amount: "-1",
+        penalty_type: "invalid",
+      }),
+    );
+    expect(result.ok).toBe(false);
+  });
+
+  it("rejects payment total mismatch and missing prepayment mode", () => {
+    const result = validateLoanPaymentForm(
+      form({
+        account_id: "account-1",
+        extra_amount: "0",
+        interest_amount: "0",
+        payment_date: "2026-06-05",
+        payment_type: "extra",
+        principal_amount: "50",
+        total_amount: "100",
+      }),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.state.fieldErrors?.total_amount).toBeDefined();
+      expect(result.state.fieldErrors?.prepayment_mode).toBeDefined();
     }
   });
 });

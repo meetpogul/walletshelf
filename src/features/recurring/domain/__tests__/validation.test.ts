@@ -6,8 +6,12 @@ import { recurringRuleFormSchema } from "../recurring.schema";
 import { form } from "@/test/form-helper";
 
 const validExpenseFields = {
+  schedule_kind: "standard",
+  name: "Rent",
   type: "expense",
+  amount_type: "fixed",
   amount: "2,500",
+  ledger_action: "manual_approval",
   account_id: "bank",
   category_id: "rent",
   note: "Rent",
@@ -22,17 +26,21 @@ describe("recurring rule validation", () => {
   it("normalizes a valid expense rule", () => {
     const result = validateRecurringRuleForm(form(validExpenseFields));
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       ok: true,
       data: {
         accountId: "bank",
         amount: 2500,
+        amountType: "fixed",
         categoryId: "rent",
         endDate: null,
         frequency: "monthly",
         isActive: true,
+        ledgerAction: "manual_approval",
+        name: "Rent",
         nextDueDate: "2026-06-01",
         note: "Rent",
+        scheduleKind: "standard",
         startDate: "2026-05-01",
         type: "expense",
       },
@@ -42,8 +50,12 @@ describe("recurring rule validation", () => {
   it("allows income rules without a category", () => {
     const result = validateRecurringRuleForm(
       form({
+        schedule_kind: "standard",
+        name: "Salary",
         type: "income",
+        amount_type: "fixed",
         amount: "60000",
+        ledger_action: "manual_approval",
         account_id: "bank",
         category_id: "",
         note: "Salary",
@@ -56,9 +68,10 @@ describe("recurring rule validation", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("requires expense category and next date after start", () => {
+  it("allows an uncategorized expense but requires the next date after start", () => {
     const result = validateRecurringRuleForm(
       form({
+        ...validExpenseFields,
         type: "expense",
         amount: "100",
         account_id: "bank",
@@ -73,7 +86,6 @@ describe("recurring rule validation", () => {
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.state.fieldErrors).toMatchObject({
-        category_id: "Choose a category for expenses.",
         next_due_date: "Next date must be on or after the start date.",
       });
     }
@@ -184,8 +196,12 @@ describe("recurring rule validation", () => {
 
   it("schema amountFromForm and optionalTextFromForm pass through non-string values", () => {
     const result = recurringRuleFormSchema.safeParse({
+      schedule_kind: "standard",
+      name: "Rent",
       type: "expense",
+      amount_type: "fixed",
       amount: 2500,
+      ledger_action: "manual_approval",
       account_id: "bank",
       category_id: "rent",
       note: null,
@@ -205,8 +221,12 @@ describe("recurring rule validation", () => {
 
   it("schema checkboxFromForm coerces null/undefined/non-boolean to false", () => {
     const result = recurringRuleFormSchema.safeParse({
+      schedule_kind: "standard",
+      name: "Rent",
       type: "expense",
+      amount_type: "fixed",
       amount: 2500,
+      ledger_action: "manual_approval",
       account_id: "bank",
       category_id: "rent",
       note: "Rent",
@@ -220,5 +240,84 @@ describe("recurring rule validation", () => {
     if (result.success) {
       expect(result.data.isActive).toBe(false);
     }
+  });
+
+  it("normalizes notification-only schedules", () => {
+    const result = recurringRuleFormSchema.parse({
+      schedule_kind: "notification_only",
+      name: " Tax reminder ",
+      type: "income",
+      amount_type: "fixed",
+      amount: "500",
+      ledger_action: "auto_post",
+      account_id: "account-1",
+      category_id: "category-1",
+      note: 42,
+      notification_message: " File return ",
+      frequency: "custom",
+      custom_interval_days: "30",
+      start_date: "2026-06-01",
+      end_date: null,
+      next_due_date: "2026-06-30",
+      is_active: true,
+    });
+
+    expect(result).toMatchObject({
+      accountId: null,
+      amount: null,
+      amountType: "variable",
+      categoryId: null,
+      customIntervalDays: 30,
+      ledgerAction: "none",
+      name: "Tax reminder",
+      note: null,
+      notificationMessage: "File return",
+      type: "expense",
+    });
+  });
+
+  it("rejects incomplete standard and custom schedules", () => {
+    const result = recurringRuleFormSchema.safeParse({
+      schedule_kind: "standard",
+      name: "Bill",
+      type: "expense",
+      amount_type: "variable",
+      amount: "",
+      ledger_action: "auto_post",
+      account_id: "",
+      category_id: "",
+      note: "",
+      notification_message: "",
+      frequency: "custom",
+      custom_interval_days: "",
+      start_date: "2026-06-01",
+      end_date: "bad",
+      next_due_date: "bad",
+      is_active: false,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const paths = result.error.issues.map((issue) => issue.path[0]);
+      expect(paths).toEqual(
+        expect.arrayContaining([
+          "account_id",
+          "custom_interval_days",
+          "end_date",
+          "ledger_action",
+          "next_due_date",
+        ]),
+      );
+    }
+  });
+
+  it("requires a fixed amount for standard schedules", () => {
+    expect(
+      recurringRuleFormSchema.safeParse({
+        ...validExpenseFields,
+        amount: null,
+        is_active: false,
+      }).success,
+    ).toBe(false);
   });
 });

@@ -1,24 +1,19 @@
+"use client";
+
 import Link from "next/link";
-import {
-  CheckCircle2Icon,
-  PencilIcon,
-  RotateCcwIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ArchiveIcon, PencilIcon, HistoryIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { OfflineActionForm } from "@/components/ui/offline-action-form";
+import { DebtEventPanel } from "@/features/debts/components/debt-event-panel";
 import {
   DEBT_STATUS_LABELS,
   DEBT_TYPE_LABELS,
 } from "@/features/debts/domain/constants";
 import { getDebtStatus } from "@/features/debts/domain/status";
-import {
-  deleteDebtAction,
-  setDebtSettledAction,
-} from "@/features/debts/server/actions";
+import { archiveDebtAction } from "@/features/debts/server/actions";
 import {
   formatCurrency,
   formatDate,
@@ -26,8 +21,15 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { Debt } from "@/features/debts/domain/types";
+import type { Account } from "@/features/accounts/domain/types";
 
-export function DebtList({ debts }: { debts: Debt[] }) {
+export function DebtList({
+  accounts,
+  debts,
+}: {
+  accounts: Account[];
+  debts: Debt[];
+}) {
   if (debts.length === 0) {
     return (
       <Empty
@@ -71,10 +73,15 @@ export function DebtList({ debts }: { debts: Debt[] }) {
                     : "No due date"}
                   {debt.note ? ` - ${debt.note}` : ""}
                 </p>
+                <p className="text-muted-foreground mt-2 text-xs tabular-nums">
+                  Given {formatCurrency(debt.total_given ?? 0)} / Received{" "}
+                  {formatCurrency(debt.total_received ?? 0)}
+                </p>
               </div>
               <div className="flex items-center justify-between gap-3 md:justify-end">
                 <p className="text-sm font-semibold tabular-nums">
-                  {formatCurrency(debt.amount)}
+                  {(debt.net_balance ?? debt.amount) < 0 ? "-" : ""}
+                  {formatCurrency(Math.abs(debt.net_balance ?? debt.amount))}
                 </p>
                 <div className="flex shrink-0 items-center gap-1">
                   <Button asChild size="icon" variant="ghost">
@@ -86,51 +93,32 @@ export function DebtList({ debts }: { debts: Debt[] }) {
                     </Link>
                   </Button>
                   <OfflineActionForm
-                    action={setDebtSettledAction}
-                    actionName="setDebtSettledAction"
-                    invalidateKeys={[["debts"], ["insights"]]}
-                    store="debts"
-                  >
-                    <input name="id" type="hidden" value={debt.id} />
-                    <input
-                      name="isSettled"
-                      type="hidden"
-                      value={debt.is_settled ? "false" : "true"}
-                    />
-                    <Button
-                      aria-label={
-                        debt.is_settled ? "Reopen debt" : "Settle debt"
-                      }
-                      size="icon"
-                      type="submit"
-                      variant="ghost"
-                    >
-                      {debt.is_settled ? (
-                        <RotateCcwIcon />
-                      ) : (
-                        <CheckCircle2Icon />
-                      )}
-                    </Button>
-                  </OfflineActionForm>
-                  <OfflineActionForm
-                    action={deleteDebtAction}
-                    actionName="deleteDebtAction"
+                    action={archiveDebtAction}
+                    actionName="archiveDebtAction"
+                    confirmMessage={`Archive ${debt.person_name}'s debt account? Its event and transaction history will be preserved.`}
                     invalidateKeys={[["debts"], ["insights"]]}
                     store="debts"
                   >
                     <input name="id" type="hidden" value={debt.id} />
                     <Button
-                      aria-label="Delete debt"
+                      aria-label="Archive debt"
                       size="icon"
                       type="submit"
                       variant="ghost"
                     >
-                      <Trash2Icon />
+                      <ArchiveIcon />
                     </Button>
                   </OfflineActionForm>
                 </div>
               </div>
             </div>
+            <details className="mt-3">
+              <summary className="text-muted-foreground hover:text-foreground inline-flex min-h-9 cursor-pointer list-none items-center gap-2 text-sm font-medium">
+                <HistoryIcon className="size-4" />
+                Events and repayment history
+              </summary>
+              <DebtEventPanel accounts={accounts} debt={debt} />
+            </details>
           </div>
         );
       })}

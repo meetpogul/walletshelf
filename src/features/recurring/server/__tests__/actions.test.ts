@@ -3,7 +3,6 @@ import {
   createRecurringRuleAction,
   deactivateRecurringRuleAction,
   updateRecurringRuleAction,
-  executeRecurringRuleAction,
 } from "../actions";
 
 vi.unmock("@/features/recurring/server/actions");
@@ -21,14 +20,11 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
 }));
 
-const { mockCreate, mockDeactivate, mockUpdate, mockExecute } = vi.hoisted(
-  () => ({
-    mockCreate: vi.fn(),
-    mockDeactivate: vi.fn(),
-    mockUpdate: vi.fn(),
-    mockExecute: vi.fn(),
-  }),
-);
+const { mockCreate, mockDeactivate, mockUpdate } = vi.hoisted(() => ({
+  mockCreate: vi.fn(),
+  mockDeactivate: vi.fn(),
+  mockUpdate: vi.fn(),
+}));
 
 vi.mock(
   "@/features/recurring/infrastructure/supabase-recurring-rule.repository",
@@ -37,15 +33,6 @@ vi.mock(
       create = mockCreate;
       deactivate = mockDeactivate;
       update = mockUpdate;
-    },
-  }),
-);
-
-vi.mock(
-  "@/features/recurring/application/use-cases/execute-recurring-rule.use-case",
-  () => ({
-    ExecuteRecurringRuleUseCase: class {
-      execute = mockExecute;
     },
   }),
 );
@@ -59,8 +46,12 @@ function form(values: Record<string, string>) {
 }
 
 const validExpenseFields = {
+  schedule_kind: "standard",
+  name: "Rent",
   type: "expense",
+  amount_type: "fixed",
   amount: "2500",
+  ledger_action: "manual_approval",
   account_id: "bank",
   category_id: "rent",
   frequency: "monthly",
@@ -90,7 +81,7 @@ describe("recurring server actions", () => {
     const result = await createRecurringRuleAction(initialState, formData);
 
     expect(result.ok).toBe(true);
-    expect(result.message).toBe("Recurring rule saved.");
+    expect(result.message).toBe("Schedule saved.");
     expect(mockCreate).toHaveBeenCalled();
   });
 
@@ -128,7 +119,7 @@ describe("recurring server actions", () => {
         form(validExpenseFields),
       );
       expect(result.ok).toBe(false);
-      expect(result.message).toBe("Missing recurring rule.");
+      expect(result.message).toBe("Missing schedule.");
       expect(mockUpdate).not.toHaveBeenCalled();
     });
 
@@ -149,7 +140,7 @@ describe("recurring server actions", () => {
         form({ id: "rule-1", ...validExpenseFields }),
       );
       expect(result.ok).toBe(true);
-      expect(result.message).toBe("Recurring rule updated.");
+      expect(result.message).toBe("Schedule updated.");
       expect(mockUpdate).toHaveBeenCalledWith("rule-1", expect.any(Object));
     });
 
@@ -161,19 +152,6 @@ describe("recurring server actions", () => {
       );
       expect(result.ok).toBe(false);
       expect(result.message).toBe("Update failed");
-    });
-  });
-
-  describe("executeRecurringRuleAction", () => {
-    it("returns early when id is missing", async () => {
-      await executeRecurringRuleAction(form({}));
-      expect(mockExecute).not.toHaveBeenCalled();
-    });
-
-    it("calls use case and revalidates on success", async () => {
-      mockExecute.mockResolvedValueOnce(undefined);
-      await executeRecurringRuleAction(form({ id: "rule-1" }));
-      expect(mockExecute).toHaveBeenCalledWith("rule-1");
     });
   });
 });

@@ -9,6 +9,9 @@ export const emptyActionState: ActionState = {
   message: "",
 };
 
+export const OFFLINE_ACTION_QUEUED_MESSAGE =
+  "Saved offline. It will sync when you're back online.";
+
 export function actionError(message: string): ActionState {
   return { ok: false, message };
 }

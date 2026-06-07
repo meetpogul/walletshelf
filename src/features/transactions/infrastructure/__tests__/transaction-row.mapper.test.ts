@@ -81,6 +81,17 @@ describe("transaction row mapper", () => {
       ...changes,
       user_id: "user-1",
     });
+    expect(
+      rowFromNewTransaction({
+        ...changes,
+        id: "transaction-1",
+        user_id: "user-1",
+      }),
+    ).toEqual({
+      ...changes,
+      id: "transaction-1",
+      user_id: "user-1",
+    });
   });
 
   it("omits recurring columns for ordinary transaction updates", () => {
@@ -110,11 +121,62 @@ describe("transaction row mapper", () => {
       type: "expense",
       is_recurring: undefined,
       recurring_id: undefined,
+      scheduled_event_id: undefined,
+      loan_id: undefined,
+      debt_id: undefined,
+      debt_event_id: undefined,
+      subscription_id: undefined,
+      foreign_amount: undefined,
+      foreign_currency: undefined,
+      exchange_rate: undefined,
+      rate_source: undefined,
     });
 
     expect(row).toHaveProperty("is_recurring", false);
     expect(row).toHaveProperty("recurring_id", null);
     expect(row).toHaveProperty("project_id", null);
     expect(row).toHaveProperty("savings_goal_id", null);
+    expect(row).toHaveProperty("scheduled_event_id", null);
+    expect(row).toHaveProperty("loan_id", null);
+    expect(row).toHaveProperty("debt_id", null);
+    expect(row).toHaveProperty("debt_event_id", null);
+    expect(row).toHaveProperty("subscription_id", null);
+    expect(row).toHaveProperty("foreign_amount", null);
+    expect(row).toHaveProperty("foreign_currency", null);
+    expect(row).toHaveProperty("exchange_rate", null);
+    expect(row).toHaveProperty("rate_source", null);
+  });
+
+  it("preserves all Phase 10 transaction linkage values", () => {
+    expect(
+      rowFromTransactionChanges({
+        account_id: "account-1",
+        amount: 450,
+        category_id: null,
+        date: "2026-06-06",
+        debt_event_id: "event-1",
+        debt_id: "debt-1",
+        exchange_rate: 84.25,
+        foreign_amount: 10,
+        foreign_currency: "USD",
+        loan_id: "loan-1",
+        merchant_name: null,
+        note: null,
+        rate_source: "manual",
+        scheduled_event_id: "schedule-event-1",
+        subscription_id: "subscription-1",
+        type: "expense",
+      }),
+    ).toMatchObject({
+      debt_event_id: "event-1",
+      debt_id: "debt-1",
+      exchange_rate: 84.25,
+      foreign_amount: 10,
+      foreign_currency: "USD",
+      loan_id: "loan-1",
+      rate_source: "manual",
+      scheduled_event_id: "schedule-event-1",
+      subscription_id: "subscription-1",
+    });
   });
 });

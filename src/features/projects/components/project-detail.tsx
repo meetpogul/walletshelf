@@ -4,7 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { PROJECT_STATUS_LABELS } from "@/features/projects/domain/constants";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 import type { ProjectDetail as ProjectDetailType } from "@/features/projects/domain/types";
 
@@ -19,7 +22,9 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-normal">{project.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-normal">
+                {project.name}
+              </h1>
               <Badge>{PROJECT_STATUS_LABELS[project.summary.status]}</Badge>
             </div>
             <p className="text-muted-foreground mt-1 text-sm">
@@ -29,20 +34,32 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
             </p>
           </div>
           <Button asChild size="sm" variant="outline">
-            <Link href={`/planning?section=projects&project=${project.id}`}>Edit</Link>
+            <Link href={`/planning?section=projects&project=${project.id}`}>
+              Edit
+            </Link>
           </Button>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <Metric label="Spent" value={formatCurrency(project.summary.spent)} />
           <Metric
-            label={project.summary.remaining !== null && project.summary.remaining < 0 ? "Over" : "Remaining"}
+            label={
+              project.summary.remaining !== null &&
+              project.summary.remaining < 0
+                ? "Over"
+                : "Remaining"
+            }
             value={
               project.summary.remaining === null
                 ? "No budget"
                 : formatCurrency(Math.abs(project.summary.remaining))
             }
           />
-          <Metric label="Budget" value={project.budget ? formatCurrency(project.budget) : "No budget"} />
+          <Metric
+            label="Budget"
+            value={
+              project.budget ? formatCurrency(project.budget) : "No budget"
+            }
+          />
         </div>
         {project.summary.displayPercent !== null ? (
           <div className="bg-muted mt-5 h-3 overflow-hidden rounded-full">

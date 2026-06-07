@@ -50,7 +50,7 @@ export function Drawer({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-end justify-center",
+        "fixed inset-0 z-[80] flex items-end justify-center",
         !open && "pointer-events-none",
       )}
     >

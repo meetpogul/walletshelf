@@ -41,9 +41,9 @@ export const TEST_BUDGET = {
   period: "monthly" as const,
 };
 
-export const TEST_RECURRING = {
+export const TEST_SCHEDULE = {
   amount: "2000",
-  note: "E2E-TEST-Recurring-Note",
+  note: "E2E-TEST-Schedule-Note",
   frequency: "monthly" as const,
 };
 
@@ -102,7 +102,7 @@ export const ROUTES = {
   categories: "/categories",
   transactions: "/transactions",
   budgets: "/budgets",
-  recurring: "/recurring",
+  schedules: "/advanced-finance?section=schedules",
   settings: "/settings",
   planning: "/planning",
   insights: "/insights",

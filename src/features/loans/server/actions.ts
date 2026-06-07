@@ -12,7 +12,10 @@ import { RecordLoanPaymentUseCase } from "../application/use-cases/record-loan-p
 import { SetLoanActiveUseCase } from "../application/use-cases/set-loan-active.use-case";
 import { UpdateLoanUseCase } from "../application/use-cases/update-loan.use-case";
 import { SupabaseLoanRepository } from "../infrastructure/supabase-loan.repository";
-import { validateLoanForm, validateLoanPaymentForm } from "../domain/validation";
+import {
+  validateLoanForm,
+  validateLoanPaymentForm,
+} from "../domain/validation";
 
 import type { ActionState } from "@/lib/actions/state";
 
@@ -36,7 +39,9 @@ export async function createLoanAction(
 
     return actionSuccess("Loan saved.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 
@@ -65,7 +70,9 @@ export async function updateLoanAction(
 
     return actionSuccess("Loan updated.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not update.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not update.",
+    );
   }
 }
 

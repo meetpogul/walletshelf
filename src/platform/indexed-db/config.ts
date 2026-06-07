@@ -22,12 +22,17 @@ import type {
 } from "@/features/loans/domain/types";
 import type { ProjectWithSummary } from "@/features/projects/domain/types";
 import type { RecurringRule } from "@/features/recurring/domain/types";
+import type {
+  DeviceToken,
+  Notification,
+  ScheduledEvent,
+} from "@/features/scheduler/domain/types";
 import type { Subscription } from "@/features/subscriptions/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 import type { WishlistItem } from "@/features/wishlist/domain/types";
 
 export const DB_NAME = "expense-manager";
-export const DB_VERSION = 3;
+export const DB_VERSION = 4;
 
 export type SyncStatus = "idle" | "syncing" | "error";
 
@@ -133,6 +138,28 @@ export interface AppDatabaseSchema extends DBSchema {
     value: RecurringRule;
     indexes: { "by-updated-at": string };
   };
+  scheduled_events: {
+    key: string;
+    value: ScheduledEvent;
+    indexes: {
+      "by-due-date": string;
+      "by-status": ScheduledEvent["status"];
+      "by-updated-at": string;
+    };
+  };
+  notifications: {
+    key: string;
+    value: Notification;
+    indexes: {
+      "by-status": Notification["status"];
+      "by-updated-at": string;
+    };
+  };
+  device_tokens: {
+    key: string;
+    value: DeviceToken;
+    indexes: { "by-updated-at": string };
+  };
   notification_settings: {
     key: string;
     value: NotificationSettings;
@@ -216,6 +243,18 @@ export function getDatabase() {
         ]);
         createStore(database, "recurring_rules", [
           ["by-updated-at", "updated_at"],
+        ]);
+        createStore(database, "scheduled_events", [
+          ["by-due-date", "due_date"],
+          ["by-status", "status"],
+          ["by-updated-at", "updated_at"],
+        ]);
+        createStore(database, "notifications", [
+          ["by-status", "status"],
+          ["by-updated-at", "updated_at"],
+        ]);
+        createStore(database, "device_tokens", [
+          ["by-updated-at", "last_refreshed_at"],
         ]);
         createStore(database, "notification_settings", [
           ["by-updated-at", "updated_at"],

@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
-import { TEST_ACCOUNT, TEST_CATEGORY } from "../helpers/constants";
-import { createAccount, createCategory } from "../helpers/forms";
+import { expect, test, type Page } from "@playwright/test";
+import { TEST_ACCOUNT } from "../helpers/constants";
+import { createAccount } from "../helpers/forms";
 
 declare global {
   interface Window {
@@ -8,37 +8,87 @@ declare global {
   }
 }
 
+async function waitForTransactionDefaults(page: Page) {
+  await expect(page.locator("#account_id")).not.toHaveValue("", {
+    timeout: 15_000,
+  });
+  await expect(page.locator("#category_id")).not.toHaveValue("", {
+    timeout: 15_000,
+  });
+}
+
+async function setOffline(page: Page, offline: boolean) {
+  await page.context().setOffline(offline);
+  await page.evaluate((isOffline) => {
+    window.dispatchEvent(new Event(isOffline ? "offline" : "online"));
+  }, offline);
+}
+
+async function readMutationQueue(page: Page) {
+  return page.evaluate(
+    () =>
+      new Promise<
+        Array<{
+          action: string;
+          attempts: number;
+          error: string | null;
+          status: string;
+        }>
+      >((resolve, reject) => {
+        const request = indexedDB.open("expense-manager");
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const database = request.result;
+          const transaction = database.transaction(
+            "_mutation_queue",
+            "readonly",
+          );
+          const rows = transaction.objectStore("_mutation_queue").getAll();
+          rows.onerror = () => reject(rows.error);
+          rows.onsuccess = () =>
+            resolve(
+              rows.result.map((row) => ({
+                action: String(row.action),
+                attempts: Number(row.attempts),
+                error: row.error ? String(row.error) : null,
+                status: String(row.status),
+              })),
+            );
+        };
+      }),
+  );
+}
+
 test.describe("Mobile-First PWA Enhancements", () => {
   const uid = String(Math.random()).slice(2, 8);
   const accountName = `${TEST_ACCOUNT.name}-${uid}`;
-  const categoryName = `${TEST_CATEGORY.name}-${uid}`;
   const merchant = `E2E-TEST-Merchant-Offline-${uid}`;
 
   test.beforeEach(async ({ page }) => {
-    // Make sure we have a test account and category to choose in forms
+    // Make sure we have a test account to choose in forms.
     const isMobile = (page.viewportSize()?.width ?? 1280) < 640;
     if (isMobile) {
-      // Mobile layout spacing tests do not need account or category setup
+      // Mobile layout spacing tests do not need account setup.
       return;
     }
     await createAccount(page, accountName);
-    await createCategory(page, categoryName);
   });
 
   test.describe("Offline UI and Sync Badges (R1)", () => {
     test("optimistic updates and sync status transitions", async ({ page }) => {
+      test.setTimeout(120_000);
+
       // 1. Navigate to Transactions
       await page.goto("/transactions");
       await page.waitForTimeout(1500);
+      await waitForTransactionDefaults(page);
 
       // 2. Go Offline
-      await page.context().setOffline(true);
+      await setOffline(page, true);
 
       // 3. Create Transaction Offline
       await page.getByLabel("Amount").fill("1500");
       await page.getByLabel("Merchant").fill(merchant);
-      await page.locator("#account_id").selectOption(accountName);
-      await page.locator("#category_id").selectOption(categoryName);
       await page.getByRole("button", { name: "Save transaction" }).click();
 
       // 4. Verify transaction immediately appears in the list with a "Sync Pending" badge or dashed border
@@ -55,22 +105,50 @@ test.describe("Mobile-First PWA Enhancements", () => {
         .or(transactionRow.getByText(/sync pending|pending/i));
       await expect(syncPendingBadge.first()).toBeVisible({ timeout: 5000 });
 
-      // 5. Update Transaction Offline
-      const editButton = transactionRow
-        .locator("[aria-label='Edit transaction']")
-        .or(transactionRow.getByRole("link", { name: /edit/i }))
-        .first();
-      await editButton.click();
+      // 5. Reconnect so the create mutation receives its durable database row.
+      await setOffline(page, false);
+      await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+      await expect
+        .poll(() => readMutationQueue(page), { timeout: 20_000 })
+        .toEqual([]);
+      await expect(syncPendingBadge.first()).not.toBeVisible({
+        timeout: 20_000,
+      });
+      await expect(page.getByText("Syncing changes...")).not.toBeVisible({
+        timeout: 20_000,
+      });
 
-      // Form could open in a drawer/modal or edit page
-      await page.waitForTimeout(1000);
+      // Preload the edit screen online, then perform the update offline.
+      await transactionRow.hover();
+      const editButton = transactionRow
+        .locator('a[aria-label="Edit transaction"]:visible')
+        .last();
+      await expect(editButton).toBeVisible();
+      const editHref = await editButton.getAttribute("href");
+      expect(editHref).toBeTruthy();
+      await page.goto(editHref!);
+      await expect(page).toHaveURL(/\/transactions\/[^/]+\/edit$/);
       const amountInput = page.getByLabel("Amount").first();
-      await expect(amountInput).toBeVisible({ timeout: 5000 });
+      await expect(amountInput).toBeVisible({ timeout: 10_000 });
+      await waitForTransactionDefaults(page);
+      await setOffline(page, true);
       await amountInput.fill("999");
-      await page
-        .getByRole("button", { name: /save|update/i })
-        .first()
-        .click();
+      await page.getByRole("button", { name: "Update transaction" }).click();
+      await expect
+        .poll(() => readMutationQueue(page), { timeout: 10_000 })
+        .toContainEqual(
+          expect.objectContaining({ action: "updateTransactionAction" }),
+        );
+      await expect(
+        page.getByText("Saved offline. It will sync when you're back online."),
+      ).toBeVisible();
+
+      await setOffline(page, false);
+      await expect
+        .poll(() => readMutationQueue(page), { timeout: 20_000 })
+        .toEqual([]);
+      await page.goto("/transactions");
+      await expect(page).toHaveURL("/transactions");
 
       // Verify transaction list shows updated value immediately
       const updatedRow = page
@@ -84,13 +162,17 @@ test.describe("Mobile-First PWA Enhancements", () => {
           "[data-testid='sync-pending-badge'], .sync-pending, .border-dashed, [aria-label='Sync Pending']",
         )
         .or(updatedRow.getByText(/sync pending|pending/i));
-      await expect(updatedSyncBadge.first()).toBeVisible({ timeout: 5000 });
+      await expect(updatedSyncBadge.first()).not.toBeVisible({
+        timeout: 20_000,
+      });
 
       // 6. Delete Transaction Offline
+      await setOffline(page, true);
+      await updatedRow.hover();
       const deleteButton = updatedRow
-        .locator("[aria-label='Delete transaction']")
-        .or(updatedRow.getByRole("button", { name: /delete/i }))
-        .first();
+        .locator('button[aria-label="Delete transaction"]:visible')
+        .last();
+      await expect(deleteButton).toBeVisible();
       await deleteButton.click();
 
       // Verify transaction disappears immediately
@@ -101,9 +183,10 @@ test.describe("Mobile-First PWA Enhancements", () => {
       ).not.toBeVisible({ timeout: 10_000 });
 
       // 7. Reconnect and check sync completes
-      await page.context().setOffline(false);
-      // Wait a moment for background sync to trigger and complete
-      await page.waitForTimeout(2000);
+      await setOffline(page, false);
+      await expect
+        .poll(() => readMutationQueue(page), { timeout: 20_000 })
+        .toEqual([]);
       // Ensure sync-pending elements are gone
       const remainingBadges = page
         .locator(
@@ -135,12 +218,11 @@ test.describe("Mobile-First PWA Enhancements", () => {
     }) => {
       await page.goto("/transactions");
       await page.waitForTimeout(1500);
+      await waitForTransactionDefaults(page);
 
       // 1. Transaction creation (saving) should trigger vibration
       await page.getByLabel("Amount").fill("888");
       await page.getByLabel("Merchant").fill(`Haptic-Merchant-${uid}`);
-      await page.locator("#account_id").selectOption(accountName);
-      await page.locator("#category_id").selectOption(categoryName);
       await page.getByRole("button", { name: "Save transaction" }).click();
 
       // Wait for success toast / save message
@@ -153,47 +235,22 @@ test.describe("Mobile-First PWA Enhancements", () => {
       expect(vibrations.length).toBeGreaterThanOrEqual(1);
 
       // 2. Swipe transaction row to reveal actions should trigger vibration
+      await page.setViewportSize({ width: 375, height: 812 });
       const row = page
         .locator("[data-testid='transaction-row'], li")
         .filter({ hasText: `Haptic-Merchant-${uid}` })
         .first();
-      await row.evaluate((el) => {
-        const targetEl =
-          el.querySelector('[data-testid="swipeable-content"]') || el;
-        const touchStart = new Touch({
-          identifier: Date.now(),
-          target: targetEl,
-          clientX: 300,
-          clientY: 100,
-        });
-        const touchMove = new Touch({
-          identifier: Date.now(),
-          target: targetEl,
-          clientX: 100,
-          clientY: 100,
-        });
-        targetEl.dispatchEvent(
-          new TouchEvent("touchstart", {
-            touches: [touchStart],
-            targetTouches: [touchStart],
-            bubbles: true,
-          }),
-        );
-        targetEl.dispatchEvent(
-          new TouchEvent("touchmove", {
-            touches: [touchMove],
-            targetTouches: [touchMove],
-            bubbles: true,
-          }),
-        );
-        targetEl.dispatchEvent(
-          new TouchEvent("touchend", {
-            touches: [],
-            targetTouches: [],
-            bubbles: true,
-          }),
-        );
+      const swipeable = row.getByTestId("swipeable-content");
+      await swipeable.dispatchEvent("touchstart", {
+        touches: [{ identifier: 0, clientX: 300, clientY: 300 }],
       });
+      await swipeable.dispatchEvent("touchmove", {
+        touches: [{ identifier: 0, clientX: 50, clientY: 300 }],
+      });
+      await swipeable.dispatchEvent("touchend", {
+        changedTouches: [{ identifier: 0, clientX: 50, clientY: 300 }],
+      });
+      await expect(row.getByTestId(/swipe-delete-/)).toBeVisible();
 
       vibrations = await page.evaluate(() => window.__vibrations || []);
       expect(vibrations.length).toBeGreaterThanOrEqual(2);
@@ -204,22 +261,40 @@ test.describe("Mobile-First PWA Enhancements", () => {
         .first();
       if (await fabBtn.isVisible()) {
         await fabBtn.click();
-        vibrations = await page.evaluate(() => window.__vibrations || []);
-        expect(vibrations.length).toBeGreaterThanOrEqual(3);
+        await expect(
+          page.getByRole("dialog", { name: "Add Transaction" }),
+        ).toBeVisible();
+        await expect
+          .poll(() => page.evaluate(() => (window.__vibrations || []).length), {
+            timeout: 5000,
+          })
+          .toBeGreaterThanOrEqual(3);
 
         // Close drawer to tidy up
-        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Close drawer" }).click();
+        await expect(
+          page.getByRole("dialog", { name: "Add Transaction" }),
+        ).not.toBeVisible();
       }
 
       // Toggling drawers (More menu bottom button) should trigger vibration
       const moreBtn = page.locator("[data-testid='bottom-nav-more']").first();
       if (await moreBtn.isVisible()) {
         await moreBtn.click();
-        vibrations = await page.evaluate(() => window.__vibrations || []);
-        expect(vibrations.length).toBeGreaterThanOrEqual(4);
+        await expect(
+          page.getByRole("dialog", { name: "More Features" }),
+        ).toBeVisible();
+        await expect
+          .poll(() => page.evaluate(() => (window.__vibrations || []).length), {
+            timeout: 5000,
+          })
+          .toBeGreaterThanOrEqual(4);
 
         // Close drawer to tidy up
-        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Close drawer" }).click();
+        await expect(
+          page.getByRole("dialog", { name: "More Features" }),
+        ).not.toBeVisible();
       }
 
       // 4. Invoking the PWA install prompt should trigger vibration
@@ -257,6 +332,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
 
       await page.goto("/transactions");
       await page.waitForTimeout(1500);
+      await waitForTransactionDefaults(page);
 
       // Verify forms, toggling, swiping doesn't throw exceptions
       let errorOccurred = false;
@@ -267,8 +343,6 @@ test.describe("Mobile-First PWA Enhancements", () => {
       // Try interactions
       await page.getByLabel("Amount").fill("777");
       await page.getByLabel("Merchant").fill(`Haptic-Silent-Merchant-${uid}`);
-      await page.locator("#account_id").selectOption(accountName);
-      await page.locator("#category_id").selectOption(categoryName);
       await page
         .getByRole("button", { name: "Save transaction" })
         .click()

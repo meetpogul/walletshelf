@@ -13,6 +13,10 @@ type ProjectDetailPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export function generateStaticParams() {
+  return [{ id: "placeholder" }];
+}
+
 export default async function ProjectDetailPage({
   params,
 }: ProjectDetailPageProps) {

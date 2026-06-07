@@ -2,19 +2,18 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
+import { calculateLoanEmi } from "@/features/loans/domain/amortization";
 import {
-  INTEREST_TYPES,
-  INTEREST_TYPE_LABELS,
-  LOAN_TYPES,
-  LOAN_TYPE_LABELS,
+  LOAN_KINDS,
+  LOAN_KIND_LABELS,
 } from "@/features/loans/domain/constants";
 import {
   loanFormSchema,
@@ -24,8 +23,11 @@ import {
   createLoanAction,
   updateLoanAction,
 } from "@/features/loans/server/actions";
-import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { todayInputValue } from "@/features/transactions/domain/format";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
+import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { cn } from "@/lib/utils";
+import { LoanAdvancedOptions } from "./loan-advanced-options";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Loan } from "@/features/loans/domain/types";
@@ -49,35 +51,98 @@ export function LoanForm({
   state,
   submitFormData,
 }: LoanFormProps) {
+  const [advancedOpen, setAdvancedOpen] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.sessionStorage.getItem("finance-loan-advanced") === "open";
+  });
+  const today = todayInputValue();
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
+    setValue,
   } = useForm<LoanFormValues>({
     resolver: zodResolver(loanFormSchema, undefined, { raw: true }),
     defaultValues: {
-      account_id: loan?.account_id ?? "",
+      account_id:
+        loan?.account_id ??
+        accounts.find((account) => account.is_default)?.id ??
+        accounts[0]?.id ??
+        "",
       emi_amount: loan ? String(loan.emi_amount) : "",
       emi_day: loan ? String(loan.emi_day) : "1",
       emi_reminder_days: loan ? String(loan.emi_reminder_days) : "2",
-      end_date: loan?.end_date ?? "",
+      end_date: loan?.end_date ?? today,
+      informal_mode: loan?.informal_mode ?? "",
       interest_rate: loan ? String(loan.interest_rate) : "",
       interest_type: loan?.interest_type ?? "reducing",
       is_active: loan?.is_active ?? true,
+      ledger_action: loan?.ledger_action ?? "manual_approval",
       lender_name: loan?.lender_name ?? "",
+      loan_kind: loan?.loan_kind ?? "bank",
       loan_type: loan?.loan_type ?? "personal",
       low_balance_threshold: loan?.low_balance_threshold
         ? String(loan.low_balance_threshold)
         : "",
       name: loan?.name ?? "",
-      next_emi_date: loan?.next_emi_date ?? "",
+      next_emi_date: loan?.next_emi_date ?? today,
       notes: loan?.notes ?? "",
       outstanding_amount: loan ? String(loan.outstanding_amount) : "",
+      penalty_amount: loan?.penalty_amount ? String(loan.penalty_amount) : "",
+      penalty_type: loan?.penalty_type ?? "flat_fee",
       principal_amount: loan ? String(loan.principal_amount) : "",
-      start_date: loan?.start_date ?? "",
+      start_date: loan?.start_date ?? today,
       tenure_months: loan ? String(loan.tenure_months) : "",
     },
   });
+  const loanKind = useWatch({ control, name: "loan_kind" });
+  const informalMode = useWatch({ control, name: "informal_mode" });
+  const principal = useWatch({ control, name: "principal_amount" });
+  const interestRate = useWatch({ control, name: "interest_rate" });
+  const tenure = useWatch({ control, name: "tenure_months" });
+  const interestType = useWatch({ control, name: "interest_type" });
+  const nextEmiDate = useWatch({ control, name: "next_emi_date" });
+  const startDate = useWatch({ control, name: "start_date" });
+
+  useEffect(() => {
+    const rate =
+      loanKind === "informal" && informalMode === "no_interest"
+        ? 0
+        : parseAmount(interestRate);
+    const emi = calculateLoanEmi({
+      annualRate: rate,
+      interestType: interestType as "reducing" | "flat",
+      principal: parseAmount(principal),
+      tenureMonths: Math.trunc(parseAmount(tenure)),
+    });
+
+    if (emi !== null) {
+      setValue("emi_amount", String(emi), { shouldValidate: true });
+    }
+
+    if (loanKind === "informal" && informalMode === "no_interest") {
+      setValue("interest_rate", "0", { shouldValidate: true });
+    }
+  }, [
+    informalMode,
+    interestRate,
+    interestType,
+    loanKind,
+    principal,
+    setValue,
+    tenure,
+  ]);
+
+  useEffect(() => {
+    const day = Number(nextEmiDate?.slice(8, 10) || "1");
+    setValue("emi_day", String(day));
+
+    const months = Math.trunc(parseAmount(tenure));
+    if (startDate && months > 0) {
+      setValue("end_date", addMonthsClamped(startDate, months));
+    }
+  }, [nextEmiDate, setValue, startDate, tenure]);
 
   return (
     <form
@@ -86,45 +151,38 @@ export function LoanForm({
       ref={formRef}
     >
       {loan ? <input name="id" type="hidden" value={loan.id} /> : null}
+      <input type="hidden" {...register("emi_day")} />
+      <input type="hidden" {...register("end_date")} />
       <FormField
         error={errors.name?.message ?? state.fieldErrors?.name}
         htmlFor="loan_name"
-        label="Name"
+        label="Loan name"
       >
         <Input id="loan_name" placeholder="Home loan" {...register("name")} />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          error={errors.loan_type?.message ?? state.fieldErrors?.loan_type}
-          htmlFor="loan_type"
-          label="Type"
-        >
-          <Select id="loan_type" {...register("loan_type")}>
-            {LOAN_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {LOAN_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-        <FormField htmlFor="account_id" label="EMI account">
-          <Select id="account_id" {...register("account_id")}>
-            <option value="">No linked account</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </Select>
-        </FormField>
+      <input type="hidden" {...register("loan_kind")} />
+      <div className="bg-muted grid grid-cols-2 rounded-lg border p-1">
+        {LOAN_KINDS.map((kind) => (
+          <button
+            className={cn(
+              "h-9 rounded-md text-sm font-medium transition-colors",
+              loanKind === kind
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            key={kind}
+            onClick={() =>
+              setValue("loan_kind", kind, {
+                shouldDirty: true,
+                shouldValidate: true,
+              })
+            }
+            type="button"
+          >
+            {LOAN_KIND_LABELS[kind]}
+          </button>
+        ))}
       </div>
-      <FormField htmlFor="lender_name" label="Lender">
-        <Input
-          id="lender_name"
-          placeholder="Bank or person"
-          {...register("lender_name")}
-        />
-      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           error={
@@ -132,35 +190,36 @@ export function LoanForm({
             state.fieldErrors?.principal_amount
           }
           htmlFor="principal_amount"
-          label="Principal"
+          label="Principal (INR)"
         >
           <Input
             id="principal_amount"
             inputMode="decimal"
+            placeholder="5,00,000"
             {...register("principal_amount")}
           />
         </FormField>
-        <FormField
-          error={
-            errors.outstanding_amount?.message ??
-            state.fieldErrors?.outstanding_amount
-          }
-          htmlFor="outstanding_amount"
-          label="Outstanding"
-        >
-          <Input
-            id="outstanding_amount"
-            inputMode="decimal"
-            placeholder="Defaults to principal"
-            {...register("outstanding_amount")}
-          />
-        </FormField>
+        {loanKind === "informal" && informalMode === "no_interest" ? null : (
+          <FormField
+            error={
+              errors.interest_rate?.message ?? state.fieldErrors?.interest_rate
+            }
+            htmlFor="interest_rate"
+            label="Interest % p.a."
+          >
+            <Input
+              id="interest_rate"
+              inputMode="decimal"
+              {...register("interest_rate")}
+            />
+          </FormField>
+        )}
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           error={errors.emi_amount?.message ?? state.fieldErrors?.emi_amount}
           htmlFor="emi_amount"
-          label="EMI"
+          label="EMI (INR)"
         >
           <Input
             id="emi_amount"
@@ -173,7 +232,7 @@ export function LoanForm({
             errors.tenure_months?.message ?? state.fieldErrors?.tenure_months
           }
           htmlFor="tenure_months"
-          label="Tenure months"
+          label="Tenure (months)"
         >
           <Input
             id="tenure_months"
@@ -182,59 +241,24 @@ export function LoanForm({
           />
         </FormField>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          error={
-            errors.interest_rate?.message ?? state.fieldErrors?.interest_rate
-          }
-          htmlFor="interest_rate"
-          label="Interest %"
-        >
-          <Input
-            id="interest_rate"
-            inputMode="decimal"
-            {...register("interest_rate")}
-          />
-        </FormField>
-        <FormField
-          error={
-            errors.interest_type?.message ?? state.fieldErrors?.interest_type
-          }
-          htmlFor="interest_type"
-          label="Interest type"
-        >
-          <Select id="interest_type" {...register("interest_type")}>
-            {INTEREST_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {INTEREST_TYPE_LABELS[type]}
-              </option>
-            ))}
-          </Select>
-        </FormField>
-      </div>
+      <p className="text-muted-foreground -mt-2 text-xs">
+        EMI is calculated from principal, rate, tenure, and interest method. You
+        can override it.
+      </p>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           error={errors.start_date?.message ?? state.fieldErrors?.start_date}
           htmlFor="loan_start_date"
-          label="Start"
+          label="Start date"
         >
           <Input id="loan_start_date" type="date" {...register("start_date")} />
         </FormField>
-        <FormField
-          error={errors.end_date?.message ?? state.fieldErrors?.end_date}
-          htmlFor="loan_end_date"
-          label="End"
-        >
-          <Input id="loan_end_date" type="date" {...register("end_date")} />
-        </FormField>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           error={
             errors.next_emi_date?.message ?? state.fieldErrors?.next_emi_date
           }
           htmlFor="next_emi_date"
-          label="Next EMI"
+          label="First EMI due"
         >
           <Input
             id="next_emi_date"
@@ -242,52 +266,43 @@ export function LoanForm({
             {...register("next_emi_date")}
           />
         </FormField>
-        <FormField
-          error={errors.emi_day?.message ?? state.fieldErrors?.emi_day}
-          htmlFor="emi_day"
-          label="EMI day"
-        >
-          <Input id="emi_day" inputMode="numeric" {...register("emi_day")} />
-        </FormField>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
-          error={
-            errors.emi_reminder_days?.message ??
-            state.fieldErrors?.emi_reminder_days
-          }
-          htmlFor="emi_reminder_days"
-          label="Reminder days"
+          error={errors.account_id?.message ?? state.fieldErrors?.account_id}
+          htmlFor="account_id"
+          label="Payment account"
         >
-          <Input
-            id="emi_reminder_days"
-            inputMode="numeric"
-            {...register("emi_reminder_days")}
-          />
+          <Select id="account_id" {...register("account_id")}>
+            <option value="">Choose account</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))}
+          </Select>
         </FormField>
-        <FormField
-          error={
-            errors.low_balance_threshold?.message ??
-            state.fieldErrors?.low_balance_threshold
-          }
-          htmlFor="low_balance_threshold"
-          label="Low balance alert"
-        >
-          <Input
-            id="low_balance_threshold"
-            inputMode="decimal"
-            placeholder="Optional"
-            {...register("low_balance_threshold")}
-          />
+        <FormField htmlFor="loan_ledger_action" label="When EMI is due">
+          <Select id="loan_ledger_action" {...register("ledger_action")}>
+            <option value="manual_approval">Ask before posting</option>
+            <option value="auto_post">Post automatically</option>
+          </Select>
         </FormField>
       </div>
-      <FormField htmlFor="loan_notes" label="Notes">
-        <Textarea
-          id="loan_notes"
-          placeholder="Optional"
-          {...register("notes")}
-        />
-      </FormField>
+      <LoanAdvancedOptions
+        errors={errors}
+        loanKind={loanKind}
+        onOpenChange={(open) => {
+          setAdvancedOpen(open);
+          window.sessionStorage.setItem(
+            "finance-loan-advanced",
+            open ? "open" : "closed",
+          );
+        }}
+        open={advancedOpen}
+        register={register}
+        state={state}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input
           className="border-input size-4 rounded"
@@ -297,7 +312,10 @@ export function LoanForm({
         Active
       </label>
       <ActionStatus state={state} />
-      <Button className="h-11 w-full" disabled={isPending}>
+      <Button
+        className="h-11 w-full"
+        disabled={isPending || accounts.length === 0}
+      >
         <CheckIcon data-icon="inline-start" />
         {isPending ? "Saving..." : loan ? "Update loan" : "Save loan"}
       </Button>
@@ -317,11 +335,21 @@ export function LoanFormContainer({
     action,
     {
       actionName: loan ? "updateLoanAction" : "createLoanAction",
-      invalidateKeys: [["loans"], ["insights"]],
+      invalidateKeys: [
+        ["loans"],
+        ["schedules"],
+        ["scheduled-events"],
+        ["insights"],
+      ],
       store: "loans",
     },
   );
-  useActionInvalidation(state, [["loans"], ["insights"]]);
+  useActionInvalidation(state, [
+    ["loans"],
+    ["schedules"],
+    ["scheduled-events"],
+    ["insights"],
+  ]);
 
   return (
     <LoanForm
@@ -333,4 +361,21 @@ export function LoanFormContainer({
       submitFormData={submitFormData}
     />
   );
+}
+
+function parseAmount(value: unknown) {
+  const parsed = Number(String(value ?? "").replace(/,/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function addMonthsClamped(dateKey: string, months: number) {
+  const date = new Date(`${dateKey}T00:00:00.000Z`);
+  const originalDay = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() + months);
+  const lastDay = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  date.setUTCDate(Math.min(originalDay, lastDay));
+  return date.toISOString().slice(0, 10);
 }

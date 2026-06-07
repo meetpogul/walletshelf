@@ -25,7 +25,10 @@ const SYNC_TARGETS = [
   { apiPath: "/api/loans/raw", store: "loan_rows" },
   { apiPath: "/api/debts", store: "debts" },
   { apiPath: "/api/subscriptions", store: "subscriptions" },
-  { apiPath: "/api/recurring", store: "recurring_rules" },
+  { apiPath: "/api/schedules", store: "recurring_rules" },
+  { apiPath: "/api/scheduler", store: "scheduled_events" },
+  { apiPath: "/api/notifications", store: "notifications" },
+  { apiPath: "/api/device-tokens", store: "device_tokens" },
   { apiPath: "/api/insights/settings", store: "notification_settings" },
   { apiPath: "/api/profiles", store: "profiles" },
 ] as const satisfies ReadonlyArray<{ apiPath: string; store: StoreName }>;

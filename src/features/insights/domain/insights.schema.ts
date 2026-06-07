@@ -2,7 +2,10 @@ import { z } from "zod";
 
 import { NOTIFICATION_THRESHOLD_LIMITS } from "./constants";
 
-const checkedBoolean = z.preprocess((value) => value === "on" || value === true, z.boolean());
+const checkedBoolean = z.preprocess(
+  (value) => value === "on" || value === true,
+  z.boolean(),
+);
 
 const thresholdNumber = (key: keyof typeof NOTIFICATION_THRESHOLD_LIMITS) => {
   const limits = NOTIFICATION_THRESHOLD_LIMITS[key];

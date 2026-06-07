@@ -8,14 +8,23 @@ test.describe("Offline", () => {
     expect(text).toContain("You are offline");
   });
 
-  test("service worker serves cached page when offline", async ({ page }) => {
+  test("private app navigation falls back safely when offline", async ({
+    page,
+  }) => {
     await page.goto("/");
-    await page.waitForTimeout(2000);
+    await expect(page.locator("nav").first()).toBeVisible();
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
 
     await page.context().setOffline(true);
 
     await page.goto("/", { timeout: 30_000 });
-    await expect(page.locator("nav")).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page.getByRole("heading", { name: "You are offline." }),
+    ).toBeVisible({
+      timeout: 10_000,
+    });
 
     await page.context().setOffline(false);
   });

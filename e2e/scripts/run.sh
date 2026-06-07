@@ -4,12 +4,12 @@ set -euo pipefail
 # Run Playwright E2E tests for a specific module or all modules.
 #
 # Usage:
-#   ./run.sh accounts              # accounts module, 4 workers
+#   ./run.sh accounts              # accounts module, 1 worker
 #   ./run.sh transactions --workers 2
 #   ./run.sh all --headed
 #   ./run.sh planning              # goals + wishlist + projects
-#   ./run.sh advanced-finance      # loans + debts + subscriptions
-#   ./run.sh finance               # accounts + categories + transactions + budgets + recurring + dashboard
+#   ./run.sh advanced-finance      # loans + debts + subscriptions + schedules
+#   ./run.sh finance               # accounts + categories + transactions + budgets + schedules + dashboard
 #   ./run.sh sw                    # offline SW tests (separate config)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,7 +17,7 @@ CONFIG_FILE="$SCRIPT_DIR/../playwright.config.ts"
 SW_CONFIG="$SCRIPT_DIR/../playwright.sw.config.ts"
 
 MODULE="${1:-all}"
-WORKERS="${PW_WORKERS:-4}"
+WORKERS="${PW_WORKERS:-1}"
 HEADED=""
 
 shift || true
@@ -45,7 +45,7 @@ PROJECT_MAP["accounts"]="accounts"
 PROJECT_MAP["categories"]="categories"
 PROJECT_MAP["transactions"]="transactions"
 PROJECT_MAP["budgets"]="budgets"
-PROJECT_MAP["recurring"]="recurring"
+PROJECT_MAP["scheduler"]="scheduler"
 PROJECT_MAP["dashboard"]="dashboard"
 PROJECT_MAP["goals"]="goals"
 PROJECT_MAP["loans"]="loans"
@@ -59,8 +59,8 @@ PROJECT_MAP["pwa"]="pwa"
 PROJECT_MAP["cross-feature"]="cross-feature"
 PROJECT_MAP["mobile"]="mobile"
 PROJECT_MAP["planning"]="goals wishlist projects"
-PROJECT_MAP["advanced-finance"]="loans debts subscriptions"
-PROJECT_MAP["finance"]="accounts categories transactions budgets recurring dashboard"
+PROJECT_MAP["advanced-finance"]="loans debts subscriptions scheduler"
+PROJECT_MAP["finance"]="accounts categories transactions budgets scheduler dashboard"
 
 PROJECTS="${PROJECT_MAP[$MODULE]:-}"
 if [ -z "$PROJECTS" ] && [ "$MODULE" != "all" ]; then

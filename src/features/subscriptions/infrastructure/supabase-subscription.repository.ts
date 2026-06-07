@@ -1,5 +1,3 @@
-import { subscriptionFromRow } from "./subscription-row.mapper";
-
 import type { createClient } from "@/platform/supabase/server";
 import type { SubscriptionInput } from "../domain/subscription.schema";
 import type { SubscriptionRepository } from "../application/ports";
@@ -41,36 +39,20 @@ export class SupabaseSubscriptionRepository implements SubscriptionRepository {
     }
   }
 
-  async delete(subscriptionId: string) {
-    const { error } = await this.supabase
-      .from("subscriptions")
-      .delete()
-      .eq("id", subscriptionId);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async get(subscriptionId: string) {
-    const { data, error } = await this.supabase
-      .from("subscriptions")
-      .select("*")
-      .eq("id", subscriptionId)
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return subscriptionFromRow(data);
-  }
-
-  async setNextRenewal(subscriptionId: string, nextRenewalDate: string) {
-    const { error } = await this.supabase
-      .from("subscriptions")
-      .update({ next_renewal_date: nextRenewalDate })
-      .eq("id", subscriptionId);
+  async cancel(input: {
+    accountId: string | null;
+    adjustmentAmount: number | null;
+    adjustmentType: "none" | "refund" | "fee";
+    note: string | null;
+    subscriptionId: string;
+  }) {
+    const { error } = await this.supabase.rpc("cancel_subscription", {
+      p_account_id: input.accountId,
+      p_adjustment_amount: input.adjustmentAmount,
+      p_adjustment_type: input.adjustmentType,
+      p_note: input.note,
+      p_subscription_id: input.subscriptionId,
+    });
 
     if (error) {
       throw new Error(error.message);
@@ -78,18 +60,27 @@ export class SupabaseSubscriptionRepository implements SubscriptionRepository {
   }
 }
 
-function rowFromSubscriptionInput(input: SubscriptionInput & { userId?: string }) {
+function rowFromSubscriptionInput(
+  input: SubscriptionInput & { userId?: string },
+) {
   return {
     account_id: input.accountId,
     amount: input.amount,
+    auto_debit: input.autoDebit,
     billing_cycle: input.billingCycle,
     category_id: input.categoryId,
+    custom_interval_days: input.customIntervalDays,
+    foreign_amount: input.foreignAmount,
+    foreign_currency: input.foreignCurrency,
     is_active: input.isActive,
+    ledger_action: input.ledgerAction,
     last_used_date: input.lastUsedDate,
     name: input.name,
     next_renewal_date: input.nextRenewalDate,
     notes: input.notes,
     reminder_days: input.reminderDays,
+    status: input.isActive ? "active" : "paused",
+    trial_end_date: input.trialEndDate,
     url: input.url,
     ...(input.userId ? { user_id: input.userId } : {}),
   };

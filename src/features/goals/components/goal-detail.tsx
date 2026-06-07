@@ -4,7 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { GOAL_STATUS_LABELS } from "@/features/goals/domain/constants";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 import type { GoalDetail as GoalDetailType } from "@/features/goals/domain/types";
 
@@ -19,11 +22,15 @@ export function GoalDetail({ goal }: GoalDetailProps) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-normal">{goal.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-normal">
+                {goal.name}
+              </h1>
               <Badge>{GOAL_STATUS_LABELS[goal.progress.status]}</Badge>
             </div>
             <p className="text-muted-foreground mt-1 text-sm">
-              {goal.deadline ? `Target by ${formatDate(goal.deadline)}` : "No deadline"}
+              {goal.deadline
+                ? `Target by ${formatDate(goal.deadline)}`
+                : "No deadline"}
             </p>
           </div>
           <Button asChild size="sm" variant="outline">
@@ -32,7 +39,10 @@ export function GoalDetail({ goal }: GoalDetailProps) {
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <Metric label="Saved" value={formatCurrency(goal.current_amount)} />
-          <Metric label="Remaining" value={formatCurrency(goal.progress.remaining)} />
+          <Metric
+            label="Remaining"
+            value={formatCurrency(goal.progress.remaining)}
+          />
           <Metric label="Target" value={formatCurrency(goal.target_amount)} />
         </div>
         <div className="bg-muted mt-5 h-3 overflow-hidden rounded-full">
@@ -62,7 +72,9 @@ export function GoalDetail({ goal }: GoalDetailProps) {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
-                      {transaction.merchant_name || transaction.note || "Goal contribution"}
+                      {transaction.merchant_name ||
+                        transaction.note ||
+                        "Goal contribution"}
                     </p>
                     <p className="text-muted-foreground truncate text-xs">
                       {formatDate(transaction.date)}

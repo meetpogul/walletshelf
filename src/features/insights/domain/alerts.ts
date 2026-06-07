@@ -6,7 +6,10 @@ import type {
 import type { BudgetWithUsage } from "@/features/budgets/domain/types";
 import type { Debt } from "@/features/debts/domain/types";
 import type { Goal } from "@/features/goals/domain/types";
-import type { LoanAnalytics, LoanProgress } from "@/features/loans/domain/types";
+import type {
+  LoanAnalytics,
+  LoanProgress,
+} from "@/features/loans/domain/types";
 import type { RecurringRule } from "@/features/recurring/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 
@@ -41,7 +44,9 @@ export function generateAlerts(input: AlertInput): GeneratedAlert[] {
     ...generateLowBalanceAlerts(input.loans ?? [], settings),
     ...generateSavingsMilestoneAlerts(input.goals ?? [], settings),
     ...generateLoanMilestoneAlerts(input.loans ?? [], settings),
-  ].sort((left, right) => severityRank(right.severity) - severityRank(left.severity));
+  ].sort(
+    (left, right) => severityRank(right.severity) - severityRank(left.severity),
+  );
 }
 
 function generateBudgetAlerts(
@@ -74,12 +79,17 @@ function generateLargeTransactionAlerts(
   transactions: Transaction[],
   settings: NotificationSettings,
 ) {
-  if (!settings.large_transaction_alert || settings.large_transaction_amount === null) {
+  if (
+    !settings.large_transaction_alert ||
+    settings.large_transaction_amount === null
+  ) {
     return [];
   }
 
   return transactions
-    .filter((transaction) => transaction.amount >= settings.large_transaction_amount!)
+    .filter(
+      (transaction) => transaction.amount >= settings.large_transaction_amount!,
+    )
     .slice(0, 5)
     .map<GeneratedAlert>((transaction) => ({
       description: `${transaction.merchant_name ?? transaction.note ?? "Transaction"} is above your large transaction threshold.`,
@@ -176,9 +186,7 @@ function generateDebtAlerts(
   return debts
     .filter(
       (debt) =>
-        !debt.is_settled &&
-        debt.due_date !== null &&
-        debt.due_date <= maxKey,
+        !debt.is_settled && debt.due_date !== null && debt.due_date <= maxKey,
     )
     .slice(0, 5)
     .map<GeneratedAlert>((debt) => ({
@@ -244,7 +252,10 @@ function generateLoanMilestoneAlerts(
   }
 
   return loans
-    .filter((loan) => !loan.is_active || (loan.progress?.percent ?? loan.percent_paid) >= 90)
+    .filter(
+      (loan) =>
+        !loan.is_active || (loan.progress?.percent ?? loan.percent_paid) >= 90,
+    )
     .slice(0, 5)
     .map<GeneratedAlert>((loan) => ({
       description: !loan.is_active

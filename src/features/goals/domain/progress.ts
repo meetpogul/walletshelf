@@ -18,7 +18,9 @@ export function calculateGoalProgress(
   goal: Pick<Goal, "current_amount" | "target_amount" | "is_achieved">,
 ): GoalProgress {
   const percent =
-    goal.target_amount > 0 ? (goal.current_amount / goal.target_amount) * 100 : 0;
+    goal.target_amount > 0
+      ? (goal.current_amount / goal.target_amount) * 100
+      : 0;
 
   return {
     percent,

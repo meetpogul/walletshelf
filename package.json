@@ -22,7 +22,11 @@
     "test:e2e:sw": "powershell -NoProfile -File e2e/scripts/run.ps1 -module sw",
     "test:e2e:ui": "playwright test --config=e2e/playwright.config.ts --ui",
     "test:e2e:report": "playwright show-report playwright-report",
-    "prepare": "husky"
+    "prepare": "husky",
+    "cap:build": "node scripts/prepare-capacitor.cjs && pnpm exec cap sync android",
+    "cap:android:build": "pnpm cap:build && cd android && gradlew.bat assembleDebug",
+    "cap:android": "pnpm exec cap open android",
+    "cap:ios": "pnpm exec cap open ios"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
@@ -34,12 +38,14 @@
     ]
   },
   "dependencies": {
+    "@capacitor/android": "^8.4.0",
     "@capacitor/app": "^8.1.0",
     "@capacitor/cli": "^8.4.0",
     "@capacitor/core": "^8.4.0",
     "@capacitor/haptics": "^8.0.2",
     "@capacitor/keyboard": "^8.0.3",
     "@capacitor/network": "^8.0.1",
+    "@capacitor/push-notifications": "^8.1.1",
     "@capacitor/splash-screen": "^8.0.1",
     "@capacitor/status-bar": "^8.0.2",
     "@hookform/resolvers": "^5.2.2",
@@ -49,6 +55,7 @@
     "@tanstack/react-query": "^5.100.14",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "firebase": "^12.14.0",
     "idb": "^8.0.3",
     "lucide-react": "^1.14.0",
     "next": "16.2.7",
@@ -69,6 +76,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
     "@vitest/coverage-v8": "^4.1.5",
+    "cross-env": "^10.1.0",
     "eslint": "^9.39.4",
     "eslint-config-next": "16.2.4",
     "eslint-config-prettier": "^10.1.8",

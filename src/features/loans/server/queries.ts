@@ -6,6 +6,7 @@ import {
   loanAnalyticsFromRow,
   loanFromRow,
   loanPaymentFromRow,
+  loanRateHistoryFromRow,
 } from "../infrastructure/loan-row.mapper";
 import { calculateLoanProgress } from "../domain/progress";
 
@@ -64,12 +65,32 @@ export async function getLoanById(
 
   const loan = loanAnalyticsFromRow(data);
   const payments = await getLoanPayments(supabase, loan.id);
+  const rateHistory = await getLoanRateHistory(supabase, loan.id);
 
   return {
     ...loan,
     payments,
     progress: calculateLoanProgress(loan),
+    rate_history: rateHistory,
   };
+}
+
+export async function getLoanRateHistory(
+  supabase: SupabaseClient,
+  loanId: string,
+) {
+  const { data, error } = await supabase
+    .from("loan_rate_history")
+    .select("*")
+    .eq("loan_id", loanId)
+    .order("changed_at", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data ?? []).map(loanRateHistoryFromRow);
 }
 
 export async function getLoanPayments(

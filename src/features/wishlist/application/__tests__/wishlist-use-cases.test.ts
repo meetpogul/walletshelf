@@ -27,7 +27,9 @@ class InMemoryWishlistRepository implements WishlistRepository {
     itemId: string,
     state: { isPurchased: boolean; purchasedAt: string | null },
   ) {
-    this.calls.push(`purchased:${itemId}:${state.isPurchased}:${state.purchasedAt}`);
+    this.calls.push(
+      `purchased:${itemId}:${state.isPurchased}:${state.purchasedAt}`,
+    );
   }
 }
 

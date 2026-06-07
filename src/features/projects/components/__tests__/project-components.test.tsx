@@ -6,7 +6,10 @@ import {
   resetActionState,
 } from "@/test/mock-use-action-state";
 
-import type { ProjectDetail as ProjectDetailType, ProjectWithSummary } from "../../domain/types";
+import type {
+  ProjectDetail as ProjectDetailType,
+  ProjectWithSummary,
+} from "../../domain/types";
 
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -146,7 +149,10 @@ describe("project components", () => {
 
     const { rerender } = render(<ProjectDetail project={detail} />);
     expect(screen.getByText("Transaction")).toBeVisible();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
+    expect(screen.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "75",
+    );
 
     rerender(
       <ProjectDetail
@@ -193,7 +199,9 @@ describe("project components", () => {
     unmount();
 
     const editForm = render(<ProjectFormContainer project={project} />);
-    expect(screen.getByRole("button", { name: /update project/i })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: /update project/i }),
+    ).toBeEnabled();
     editForm.unmount();
 
     resetActionState({

@@ -13,6 +13,10 @@ type LoanPaymentPageProps = {
   params: Promise<{ id: string }>;
 };
 
+export function generateStaticParams() {
+  return [{ id: "placeholder" }];
+}
+
 export default async function LoanPaymentPage({
   params,
 }: LoanPaymentPageProps) {

@@ -29,7 +29,8 @@ export function calculateProjectSpendSummary(
     spent,
     remaining: project.budget === null ? null : project.budget - spent,
     percentUsed,
-    displayPercent: percentUsed === null ? null : clampProjectProgress(percentUsed),
+    displayPercent:
+      percentUsed === null ? null : clampProjectProgress(percentUsed),
     status: project.is_active ? "active" : "archived",
   };
 }

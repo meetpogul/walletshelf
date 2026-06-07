@@ -11,6 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import {
+  CardListSkeleton,
+  ChartSkeleton,
+} from "@/components/ui/section-skeleton";
 import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { SummaryCard } from "@/features/dashboard/components/summary-card";
 import { SpendingAnalyticsCard } from "@/features/dashboard/components/spending-chart";
@@ -32,7 +36,9 @@ export function DashboardView() {
   const transactionRows = transactions.data ?? [];
   const recentTransactions = transactionRows.slice(0, 6);
 
-  if (isLoading && accountRows.length === 0 && transactionRows.length === 0) {
+  const isInitialLoad =
+    isLoading && accountRows.length === 0 && transactionRows.length === 0;
+  if (isInitialLoad) {
     return <PageSkeleton variant="dashboard" />;
   }
 
@@ -60,11 +66,28 @@ export function DashboardView() {
           <p className="text-muted-foreground px-1 text-xs font-semibold uppercase tracking-wider">
             Your Accounts
           </p>
-          <div className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3">
-            {accountRows.length > 0 ? (
+          <div
+            className="scrollbar-none -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3"
+            data-testid="mobile-accounts-carousel"
+          >
+            {accounts.isLoading && accountRows.length === 0 ? (
+              Array.from({ length: 3 }).map((_, i) => (
+                <div
+                  className="bg-card flex h-[90px] w-[170px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-4 shadow-sm"
+                  key={i}
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <div className="h-2 w-10 animate-pulse rounded bg-muted"></div>
+                    <div className="h-4 w-20 animate-pulse rounded bg-muted"></div>
+                  </div>
+                  <div className="mt-2 h-4 w-14 animate-pulse rounded bg-muted"></div>
+                </div>
+              ))
+            ) : accountRows.length > 0 ? (
               accountRows.map((account) => (
                 <div
                   className="bg-card flex w-[170px] shrink-0 snap-center flex-col justify-between rounded-2xl border p-4 shadow-sm"
+                  data-testid="mobile-account-card"
                   key={account.id}
                 >
                   <div>
@@ -113,7 +136,11 @@ export function DashboardView() {
           />
         </div>
 
-        <SpendingAnalyticsCard transactions={transactionRows} />
+        {transactions.isLoading && transactionRows.length === 0 ? (
+          <ChartSkeleton />
+        ) : (
+          <SpendingAnalyticsCard transactions={transactionRows} />
+        )}
 
         <Card className="rounded-2xl shadow-sm shadow-black/5">
           <CardHeader className="flex flex-row items-center justify-between gap-4 pb-2">
@@ -125,7 +152,11 @@ export function DashboardView() {
             </Button>
           </CardHeader>
           <CardContent>
-            <TransactionList compact transactions={recentTransactions} />
+            {transactions.isLoading && transactionRows.length === 0 ? (
+              <CardListSkeleton count={3} />
+            ) : (
+              <TransactionList compact transactions={recentTransactions} />
+            )}
           </CardContent>
         </Card>
       </section>
@@ -162,7 +193,9 @@ export function DashboardView() {
             <CardTitle className="text-base font-bold">Accounts</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            {accountRows.length > 0 ? (
+            {accounts.isLoading && accountRows.length === 0 ? (
+              <CardListSkeleton count={4} />
+            ) : accountRows.length > 0 ? (
               accountRows.slice(0, 4).map((account) => (
                 <div
                   className="flex items-center justify-between gap-3 rounded-xl border px-3 py-3"

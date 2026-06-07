@@ -24,7 +24,6 @@ class InMemoryTransactionRepository implements TransactionUnitOfWork {
 
   async getAccountBalance(accountId: AccountId) {
     const balance = this.accounts.get(accountId.value);
-
     if (!balance) {
       throw new Error(`Missing account ${accountId.value}`);
     }
@@ -41,7 +40,7 @@ class InMemoryTransactionRepository implements TransactionUnitOfWork {
   }
 
   async insertTransaction(transaction: NewTransaction) {
-    const id = `transaction-${this.transactions.size + 1}`;
+    const id = transaction.id ?? `transaction-${this.transactions.size + 1}`;
     this.transactions.set(id, { id, ...transaction, deleted_at: null });
 
     return { id };
@@ -49,7 +48,6 @@ class InMemoryTransactionRepository implements TransactionUnitOfWork {
 
   async getTransaction(transactionId: string) {
     const transaction = this.transactions.get(transactionId);
-
     if (!transaction) {
       throw new Error(`Missing transaction ${transactionId}`);
     }
@@ -128,6 +126,19 @@ describe("transaction use cases", () => {
 
     expect(result.id).toBe("transaction-1");
     expect(repository.accounts.get("cash")?.amount).toBe(4500);
+  });
+
+  it("preserves a client-generated id for offline mutation chains", async () => {
+    const result = await new CreateTransactionUseCase(repository).execute(
+      expenseInput,
+      "user-1",
+      "2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b",
+    );
+
+    expect(result.id).toBe("2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b");
+    expect(
+      repository.transactions.has("2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b"),
+    ).toBe(true);
   });
 
   it("soft-deletes a created transaction if balance update fails", async () => {
@@ -330,12 +341,10 @@ describe("transaction use cases", () => {
   });
 
   it("correctly recalculates delta for income-to-expense type switch on same account", async () => {
-    // Create income: bank +10000 = 20000
     await new CreateTransactionUseCase(repository).execute(
       incomeInput,
       "user-1",
     );
-
     // Update income→expense: reversal(-10000) + expense(-5000) = -15000 net delta
     await new UpdateTransactionUseCase(repository).execute("transaction-1", {
       ...incomeInput,
@@ -344,19 +353,14 @@ describe("transaction use cases", () => {
       categoryId: "food",
     });
 
-    // bank was 20000, net delta = +10000(reversal of income) -5000(new expense) ... wait
-    // Actually: reversal of income = -10000, new expense = -5000, net = -15000 from 20000 = 5000
     expect(repository.accounts.get("bank")?.amount).toBe(5000);
   });
 
   it("cross-account update: applies reversal to old and effect to new account", async () => {
-    // Create expense on cash: 5000 - 500 = 4500
     await new CreateTransactionUseCase(repository).execute(
       expenseInput,
       "user-1",
     );
-
-    // Move to bank as income: cash gets +500 (reversal), bank gets +1200 (income)
     await new UpdateTransactionUseCase(repository).execute("transaction-1", {
       ...expenseInput,
       accountId: "bank",

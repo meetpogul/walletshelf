@@ -191,3 +191,8 @@ nextjs-portal {
     transition: none;
   }
 }
+
+/* ── Keyboard-aware adjustments ───────────────────────────── */
+body.keyboard-open .bottom-nav {
+  display: none !important;
+}

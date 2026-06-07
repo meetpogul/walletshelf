@@ -2,14 +2,14 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Account } from "@/features/accounts/domain/types";
-import type { Category } from "@/features/categories/domain/types";
-import type { RecurringRule } from "../../domain/types";
-
 import {
   actionStateMock,
   resetActionState,
 } from "@/test/mock-use-action-state";
+
+import type { Account } from "@/features/accounts/domain/types";
+import type { Category } from "@/features/categories/domain/types";
+import type { RecurringRule } from "../../domain/types";
 
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -26,110 +26,133 @@ vi.mock("react", async (importOriginal) => {
 
 import { RecurringRuleFormContainer } from "../recurring-rule-form";
 import { RecurringRuleList } from "../recurring-rule-list";
+import { ScheduleAdvancedOptions } from "../schedule-advanced-options";
 
 const accounts: Account[] = [
   {
-    id: "bank",
-    user_id: "user-1",
-    name: "Bank",
-    type: "bank",
     balance: 10000,
     color: null,
-    icon: null,
-    is_default: true,
-    is_active: true,
     created_at: "2026-05-01T00:00:00.000Z",
-    updated_at: "2026-05-01T00:00:00.000Z",
     deleted_at: null,
+    icon: null,
+    id: "bank",
+    is_active: true,
+    is_default: true,
+    name: "Bank",
+    type: "bank",
+    updated_at: "2026-05-01T00:00:00.000Z",
+    user_id: "user-1",
   },
 ];
 
 const categories: Category[] = [
   {
-    id: "rent",
-    user_id: null,
-    name: "Housing & Rent",
-    icon: "HR",
     color: null,
-    type: "expense",
-    is_default: true,
     created_at: "2026-05-01T00:00:00.000Z",
     deleted_at: null,
+    icon: "HR",
+    id: "rent",
+    is_default: true,
+    name: "Housing & Rent",
+    type: "expense",
+    user_id: null,
+  },
+  {
+    color: null,
+    created_at: "2026-05-01T00:00:00.000Z",
+    deleted_at: null,
+    icon: null,
+    id: "salary",
+    is_default: true,
+    name: "Salary",
+    type: "income",
+    user_id: null,
   },
 ];
 
 const rule: RecurringRule = {
-  id: "rule-rent",
-  user_id: "user-1",
   account_id: "bank",
-  category_id: "rent",
-  type: "expense",
-  amount: 25000,
-  note: "Rent",
-  frequency: "monthly",
-  start_date: "2026-05-01",
-  end_date: null,
-  next_due_date: "2026-06-01",
-  is_active: true,
-  created_at: "2026-05-01T00:00:00.000Z",
-  updated_at: "2026-05-01T00:00:00.000Z",
   accounts: { id: "bank", name: "Bank", type: "bank" },
+  amount: 25000,
+  amount_type: "fixed",
   categories: {
+    color: null,
+    icon: "HR",
     id: "rent",
     name: "Housing & Rent",
-    icon: "HR",
-    color: null,
     type: "expense",
   },
+  category_id: "rent",
+  created_at: "2026-05-01T00:00:00.000Z",
+  custom_interval_days: null,
+  end_date: null,
+  frequency: "monthly",
+  id: "rule-rent",
+  is_active: true,
+  ledger_action: "manual_approval",
+  name: "Rent",
+  next_due_date: "2026-06-01",
+  note: "Rent",
+  notification_message: null,
+  schedule_kind: "standard",
+  start_date: "2026-05-01",
+  type: "expense",
+  updated_at: "2026-05-01T00:00:00.000Z",
+  user_id: "user-1",
 };
 
-describe("recurring components", () => {
+describe("finance schedule components", () => {
   beforeEach(() => {
     resetActionState();
+    window.sessionStorage.clear();
   });
 
-  it("renders an empty recurring list state", { timeout: 15000 }, () => {
+  it("renders the empty schedule state", () => {
     render(<RecurringRuleList rules={[]} />);
-
-    expect(screen.getByText("No recurring rules yet")).toBeVisible();
+    expect(screen.getByText("No schedules yet")).toBeVisible();
   });
 
-  it("renders frequency, next date, and active controls", () => {
-    render(<RecurringRuleList rules={[rule]} todayKey="2026-05-18" />);
+  it("renders due schedule details and only edit/pause controls", () => {
+    render(<RecurringRuleList rules={[rule]} todayKey="2026-06-01" />);
 
     expect(screen.getByText("Rent")).toBeVisible();
     expect(screen.getByText("Monthly")).toBeVisible();
-    expect(screen.getByText("Active")).toBeVisible();
-    expect(screen.getByText(/Next/)).toBeVisible();
-    expect(screen.getByLabelText("Edit recurring rule")).toBeVisible();
-    expect(screen.getByLabelText("Pause recurring rule")).toBeVisible();
-    expect(
-      screen.queryByLabelText("Run due recurring rule"),
-    ).not.toBeInTheDocument();
-  });
-
-  it("shows run due only for active due rules", () => {
-    render(<RecurringRuleList rules={[rule]} todayKey="2026-06-01" />);
-
     expect(screen.getByText("Due")).toBeVisible();
-    expect(screen.getByLabelText("Run due recurring rule")).toBeVisible();
+    expect(screen.getByLabelText("Edit schedule")).toBeVisible();
+    expect(screen.getByLabelText("Pause schedule")).toBeVisible();
+    expect(screen.queryByLabelText(/run due/i)).not.toBeInTheDocument();
   });
 
-  it("does not show run due for inactive rules", () => {
+  it("renders paused, reminder, fallback, and income schedule states", () => {
     render(
       <RecurringRuleList
-        rules={[{ ...rule, is_active: false }]}
-        todayKey="2026-06-01"
+        rules={[
+          { ...rule, id: "paused", is_active: false },
+          {
+            ...rule,
+            account_id: null,
+            accounts: null,
+            amount: null,
+            category_id: null,
+            categories: null,
+            id: "reminder",
+            name: undefined,
+            note: null,
+            schedule_kind: "notification_only",
+          },
+          { ...rule, id: "income", type: "income" },
+        ]}
       />,
     );
 
     expect(screen.getByText("Paused")).toBeVisible();
-    expect(
-      screen.queryByLabelText("Run due recurring rule"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText("Reminder")).toBeVisible();
+    expect(screen.getByText("Scheduled item")).toBeVisible();
+    expect(screen.getByText("No ledger account")).toBeVisible();
+    expect(screen.getByText("+₹25,000")).toBeVisible();
   });
 
-  it("renders create defaults", () => {
+  it("renders money schedule defaults", () => {
     render(
       <RecurringRuleFormContainer
         accounts={accounts}
@@ -137,21 +160,20 @@ describe("recurring components", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Amount")).toHaveValue("");
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(screen.getByLabelText("Amount (INR)")).toHaveValue("");
     expect(screen.getByLabelText("Account")).toHaveValue("bank");
-    expect(screen.getByLabelText("Category")).toHaveValue("rent");
-    expect(
-      screen.getByRole("button", { name: /save recurring/i }),
-    ).toBeEnabled();
+    expect(screen.getByLabelText("Category")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Save schedule" })).toBeEnabled();
   });
 
-  it("renders edit values and validation state", () => {
+  it("renders edit values and pending validation state", () => {
     resetActionState({
-      ok: false,
-      message: "Check the highlighted fields.",
       fieldErrors: {
         next_due_date: "Next date must be on or after the start date.",
       },
+      message: "Check the highlighted fields.",
+      ok: false,
     });
     actionStateMock.pending = true;
 
@@ -163,113 +185,75 @@ describe("recurring components", () => {
       />,
     );
 
-    expect(screen.getByLabelText("Amount")).toHaveValue("25000");
-    expect(screen.getByLabelText("Frequency")).toHaveValue("monthly");
-    expect(screen.getByText("Check the highlighted fields.")).toBeVisible();
+    expect(screen.getByLabelText("Name")).toHaveValue("Rent");
+    expect(screen.getByLabelText("Amount (INR)")).toHaveValue("25000");
     expect(
       screen.getByText("Next date must be on or after the start date."),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
-  });
-  it("renders rule with null note and categories fallback", () => {
-    const fallbackRule: RecurringRule = {
-      ...rule,
-      note: null,
-      categories: null,
-    };
-    render(<RecurringRuleList rules={[fallbackRule]} todayKey="2026-05-18" />);
-    expect(screen.getByText("Recurring item")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
   });
 
-  it("renders rule with null account fallback", () => {
-    const noAccountRule: RecurringRule = {
-      ...rule,
-      accounts: null,
-    };
-    render(<RecurringRuleList rules={[noAccountRule]} todayKey="2026-05-18" />);
-    expect(screen.getByText(/Account/)).toBeVisible();
-  });
-
-  it("renders income-type rule with plus sign", () => {
-    const incomeRule: RecurringRule = {
-      ...rule,
-      type: "income",
-    };
-    render(<RecurringRuleList rules={[incomeRule]} todayKey="2026-05-18" />);
-    expect(screen.getByText(/\+₹25,000/)).toBeVisible();
-  });
-
-  it("displays execution success message", () => {
-    resetActionState({
-      ok: true,
-      message: "Successfully ran recurring rule.",
-    });
-    // For this, we just test if the form can show a success message from action state
-    // Actually, rule list has no action state. This would be on the rule list if it had a form state?
-    // Wait, let's just render the form with a success state to hit the status message display.
+  it("switches transaction type and filters categories", async () => {
+    const user = userEvent.setup();
     render(
       <RecurringRuleFormContainer
         accounts={accounts}
         categories={categories}
       />,
     );
-    expect(screen.getByText("Successfully ran recurring rule.")).toBeVisible();
-  });
 
-  it("renders edit form button text when not pending", () => {
-    render(
-      <RecurringRuleFormContainer
-        accounts={accounts}
-        categories={categories}
-        rule={rule}
-      />,
-    );
+    await user.selectOptions(screen.getByLabelText("Category"), "rent");
+    await user.click(screen.getByRole("button", { name: /income/i }));
+
+    expect(screen.getByLabelText("Category")).toHaveValue("");
+    expect(screen.getByRole("option", { name: "Salary" })).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /update recurring/i }),
-    ).toBeEnabled();
+      screen.queryByRole("option", { name: "Housing & Rent" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("renders with no accounts and no categories (fallbacks)", () => {
+  it("supports reminder-only schedules without ledger fields", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecurringRuleFormContainer accounts={[]} categories={categories} />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Reminder only" }));
+
+    expect(screen.getByLabelText("Notification message")).toBeVisible();
+    expect(screen.queryByLabelText("Account")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Amount (INR)")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Save schedule" })).toBeEnabled();
+  });
+
+  it("supports variable and custom schedules", async () => {
+    const user = userEvent.setup();
+    render(
+      <RecurringRuleFormContainer
+        accounts={accounts}
+        categories={categories}
+      />,
+    );
+
+    await user.selectOptions(screen.getByLabelText("Amount"), "variable");
+    expect(screen.queryByLabelText("Amount (INR)")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("option", { name: "Post automatically" }),
+    ).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText("Frequency"), "custom");
+    expect(screen.getByLabelText("Repeat every (days)")).toBeVisible();
+  });
+
+  it("disables money schedules when no account exists", () => {
     render(<RecurringRuleFormContainer accounts={[]} categories={[]} />);
-    expect(screen.getByLabelText("Account")).toBeEmptyDOMElement();
-    expect(screen.getByLabelText("Category")).toBeEmptyDOMElement();
+    expect(screen.getByLabelText("Account")).toHaveValue("");
     expect(
-      screen.getByRole("button", { name: /save recurring/i }),
+      screen.getByRole("button", { name: "Save schedule" }),
     ).toBeDisabled();
   });
 
-  it("renders category option without icon", () => {
-    const noIconCategories = [{ ...categories[0]!, icon: null }];
-    render(
-      <RecurringRuleFormContainer
-        accounts={accounts}
-        categories={noIconCategories}
-      />,
-    );
-    expect(
-      screen.getByRole("option", { name: "Housing & Rent" }),
-    ).toBeVisible(); // no icon space
-  });
-
-  it("resets category when changing type and no visible categories exist", async () => {
-    const user = userEvent.setup();
-    // Start with a category that is ONLY expense
-    const onlyExpenseCategories = [
-      { ...categories[0]!, type: "expense" as const },
-    ];
-    render(
-      <RecurringRuleFormContainer
-        accounts={accounts}
-        categories={onlyExpenseCategories}
-      />,
-    );
-
-    await user.click(screen.getByRole("button", { name: "Income" }));
-    // In income mode, it should render the "No category" option
-    expect(screen.getByRole("option", { name: "No category" })).toBeVisible();
-  });
-
-  it("resets category on type switch to income if selected category is hidden", async () => {
+  it("submits form data when save button is clicked", async () => {
     const user = userEvent.setup();
     render(
       <RecurringRuleFormContainer
@@ -278,67 +262,58 @@ describe("recurring components", () => {
       />,
     );
 
-    // Select the first category (expense)
-    expect(screen.getByLabelText("Category")).toHaveValue("rent");
+    await user.type(screen.getByLabelText("Name"), "Test schedule");
+    await user.type(screen.getByLabelText("Amount (INR)"), "500");
+    await user.click(screen.getByRole("button", { name: "Save schedule" }));
 
-    // Switch to income
-    await user.click(screen.getByRole("button", { name: "Income" }));
-
-    // Since "rent" is an expense category, it should be hidden and the value should reset to ""
-    expect(screen.getByLabelText("Category")).toHaveValue("");
+    expect(actionStateMock.formAction).toHaveBeenCalled();
   });
 
-  it("resets category on type switch to expense if selected category is hidden", async () => {
-    const user = userEvent.setup();
-    const incomeCategories = [
-      ...categories,
-      {
-        id: "salary",
-        user_id: null,
-        name: "Salary",
-        icon: "SA",
-        color: null,
-        type: "income" as const,
-        is_default: true,
-        created_at: "2026-05-01T00:00:00.000Z",
-        deleted_at: null,
-      },
-    ];
-    // Start with income rule
-    const incomeRule: RecurringRule = {
-      ...rule,
-      type: "income",
-      category_id: "salary",
-    };
+  it("renders ScheduleAdvancedOptions standalone with categories", () => {
+    const register = vi.fn();
+    render(
+      <ScheduleAdvancedOptions
+        categories={categories}
+        errors={{}}
+        onOpenChange={vi.fn()}
+        open={false}
+        register={
+          register as unknown as Parameters<
+            typeof ScheduleAdvancedOptions
+          >[0]["register"]
+        }
+        standard={true}
+        state={{ fieldErrors: {}, message: "", ok: true }}
+      />,
+    );
+    expect(screen.getByText("Advanced options")).toBeVisible();
+  });
+
+  it("renders ScheduleAdvancedOptions with categories through form", () => {
     render(
       <RecurringRuleFormContainer
         accounts={accounts}
-        categories={incomeCategories}
-        rule={incomeRule}
+        categories={categories}
       />,
     );
-
-    expect(screen.getByLabelText("Category")).toHaveValue("salary");
-
-    // Switch to expense
-    await user.click(screen.getByRole("button", { name: "Expense" }));
-
-    // It should reset to the first visible expense category (rent)
-    expect(screen.getByLabelText("Category")).toHaveValue("rent");
+    expect(screen.getByText("Advanced options")).toBeVisible();
   });
 
-  it("shows amount field error", () => {
+  it("shows server action status and field errors", () => {
     resetActionState({
-      ok: false,
-      message: "Check fields",
       fieldErrors: { amount: "Amount must be positive." },
+      message: "Check fields",
+      ok: false,
     });
+
     render(
       <RecurringRuleFormContainer
         accounts={accounts}
         categories={categories}
       />,
     );
+
+    expect(screen.getByText("Check fields")).toBeVisible();
     expect(screen.getByText("Amount must be positive.")).toBeVisible();
   });
 });

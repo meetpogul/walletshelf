@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { PlayCircleIcon, PencilIcon, PauseCircleIcon } from "lucide-react";
+import { BellIcon, PencilIcon, PauseCircleIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,10 +9,7 @@ import { Empty } from "@/components/ui/empty";
 import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { RECURRING_FREQUENCY_LABELS } from "@/features/recurring/domain/constants";
 import { isRecurringRuleDue } from "@/features/recurring/domain/schedule";
-import {
-  deactivateRecurringRuleAction,
-  executeRecurringRuleAction,
-} from "@/features/recurring/server/actions";
+import { deactivateRecurringRuleAction } from "@/features/recurring/server/actions";
 import {
   formatCurrency,
   formatDate,
@@ -29,7 +28,7 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
     return (
       <Empty
         description="Add rent, salary, subscriptions, or any repeating item."
-        title="No recurring rules yet"
+        title="No schedules yet"
       />
     );
   }
@@ -51,8 +50,14 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-semibold">
-                    {rule.note || rule.categories?.name || "Recurring item"}
+                    {rule.name || rule.note || "Scheduled item"}
                   </h2>
+                  {rule.schedule_kind === "notification_only" ? (
+                    <Badge>
+                      <BellIcon className="mr-1 size-3" />
+                      Reminder
+                    </Badge>
+                  ) : null}
                   <Badge
                     className={
                       rule.is_active
@@ -70,48 +75,26 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                   ) : null}
                 </div>
                 <p className="text-muted-foreground mt-1 truncate text-xs">
-                  {rule.accounts?.name ?? "Account"}
+                  {rule.accounts?.name ?? "No ledger account"}
                   {rule.categories?.name ? ` - ${rule.categories.name}` : ""}
                 </p>
               </div>
               <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <div className="text-right">
                   <p className="text-sm font-semibold tabular-nums">
-                    {rule.type === "income" ? "+" : "-"}
-                    {formatCurrency(rule.amount)}
+                    {rule.amount
+                      ? `${rule.type === "income" ? "+" : "-"}${formatCurrency(rule.amount)}`
+                      : "Variable"}
                   </p>
                   <p className="text-muted-foreground text-xs">
                     Next {formatDate(rule.next_due_date)}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  {isDue ? (
-                    <OfflineActionForm
-                      action={executeRecurringRuleAction}
-                      actionName="executeRecurringRuleAction"
-                      invalidateKeys={[
-                        ["accounts"],
-                        ["insights"],
-                        ["recurring"],
-                        ["transactions"],
-                      ]}
-                      store="recurring_rules"
-                    >
-                      <input name="id" type="hidden" value={rule.id} />
-                      <Button
-                        aria-label="Run due recurring rule"
-                        size="icon"
-                        type="submit"
-                        variant="ghost"
-                      >
-                        <PlayCircleIcon />
-                      </Button>
-                    </OfflineActionForm>
-                  ) : null}
                   <Button asChild size="icon" variant="ghost">
                     <Link
-                      aria-label="Edit recurring rule"
-                      href={`/recurring?edit=${rule.id}`}
+                      aria-label="Edit schedule"
+                      href={`/advanced-finance?section=schedules&schedule=${rule.id}`}
                     >
                       <PencilIcon />
                     </Link>
@@ -120,12 +103,12 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                     <OfflineActionForm
                       action={deactivateRecurringRuleAction}
                       actionName="deactivateRecurringRuleAction"
-                      invalidateKeys={[["recurring"], ["insights"]]}
+                      invalidateKeys={[["schedules"], ["insights"]]}
                       store="recurring_rules"
                     >
                       <input name="id" type="hidden" value={rule.id} />
                       <Button
-                        aria-label="Pause recurring rule"
+                        aria-label="Pause schedule"
                         size="icon"
                         type="submit"
                         variant="ghost"

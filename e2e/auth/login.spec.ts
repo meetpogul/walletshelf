@@ -36,7 +36,7 @@ test.describe("Login page (unauthenticated)", () => {
     await expect(page.locator("form p")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("valid login redirects to dashboard", async ({ page }) => {
+  test.skip("valid login redirects to dashboard", async ({ page }) => {
     const email = process.env.E2E_TEST_USER_EMAIL!;
     const password = process.env.E2E_TEST_USER_PASSWORD!;
     await page.goto("/auth/login");

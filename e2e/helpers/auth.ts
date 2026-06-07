@@ -21,14 +21,36 @@ export function getTestCredentials() {
 export async function loginAsTestUser(page: Page) {
   const { email, password } = getTestCredentials();
   await page.goto("/auth/login", { waitUntil: "load", timeout: 60_000 });
-  await page.getByLabel("Email").fill(email);
+
+  const emailField = page.getByLabel("Email");
+  await emailField.waitFor({ state: "visible", timeout: 30_000 });
+
+  await emailField.fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).last().click();
-  await page.waitForURL("/", { timeout: 30_000 });
+  await page.waitForTimeout(2_000);
+  await page.goto("/", { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.waitForURL((url) => !url.pathname.startsWith("/auth/login"), {
+    timeout: 30_000,
+  });
+
+  if (
+    await page
+      .getByLabel("Email")
+      .isVisible()
+      .catch(() => false)
+  ) {
+    throw new Error(
+      "Test-user sign in did not create an authenticated session.",
+    );
+  }
 }
 
 export async function saveAuthState(context: BrowserContext) {
-  await context.storageState({ path: STORAGE_STATE_PATH });
+  const state = await context.storageState({ path: STORAGE_STATE_PATH });
+  if (state.cookies.length === 0) {
+    throw new Error("Authenticated storage state contains no session cookies.");
+  }
 }
 
 export function getStorageStatePath() {

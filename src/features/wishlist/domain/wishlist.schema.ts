@@ -21,7 +21,8 @@ export const optionalTextFromForm = z.preprocess((value) => {
 }, z.string().nullable());
 
 export const optionalDateFromForm = optionalTextFromForm.refine(
-  (value) => value === null || !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
+  (value) =>
+    value === null || !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
   "Choose a valid date.",
 );
 

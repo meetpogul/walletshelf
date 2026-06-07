@@ -5,21 +5,17 @@ and pragmatic feature/domain architecture.
 
 ## Stack
 
-- Next.js 16 with App Router
-- TypeScript
-- pnpm
-- PWA manifest and service worker
-- Typed PWA install, service worker, and notification helpers
-- Tailwind CSS v4 and shadcn/ui source components
-- White-label theme tokens via CSS variables
-- IndexedDB abstraction with `idb`
-- Zustand global state
-- Supabase auth and data access helpers
-- Zod and React Hook Form for validated forms
-- ESLint and Prettier
-- Husky and lint-staged
-- Vitest and Testing Library
-- Absolute imports with `@/*`
+- **Framework**: Next.js 16 with App Router
+- **Language**: TypeScript
+- **Package Manager**: pnpm
+- **Native Wrapper**: Capacitor (Android/iOS integration)
+- **PWA Capabilities**: Service worker, offline manifest, and custom notification handlers
+- **Styling**: Tailwind CSS v4 and shadcn/ui source components
+- **Global State**: Zustand
+- **Database**: Offline-first IndexedDB (`idb`) & Supabase backend auth/data synchronization
+- **Forms**: React Hook Form with Zod validation
+- **Testing**: Vitest, React Testing Library, and Playwright (E2E)
+- **Code Quality**: ESLint, Prettier, Husky, and lint-staged
 
 ## Folder Structure
 
@@ -91,12 +87,38 @@ and pragmatic feature/domain architecture.
 
 ## Getting Started
 
+### 1. Prerequisites
+
+- **Node.js**: Verify version in `.nvmrc`.
+- **pnpm**: Ensure `pnpm` is installed globally (`npm i -g pnpm`).
+
+### 2. Environment Setup
+
+Copy the example environment file to `.env.local` and configure your credentials:
+
+```bash
+cp .env.example .env.local
+```
+
+### 3. Git Safeguards (Do Not Commit)
+
+To keep credentials and logs secure, the following files are excluded from Git via `.gitignore`:
+
+- **Local Env Files**: `.env.local`, `.env` (contains API keys/secrets)
+- **Service Account Keys**: Firebase service account JSON files (`*-firebase-adminsdk-*.json`)
+- **App Credentials**: Native config files (`google-services.json`, `GoogleService-Info.plist`, or `firebase.js`)
+- **Logs & Temp Scripts**: Dev log files (`*.log`) and scratch testing files (e.g., `test-insert.ts`)
+
+Always verify your `git status` before committing to avoid pushing credentials.
+
+### 4. Running the Development Server
+
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000` to preview.
 
 ## Production PWA Check
 
@@ -118,16 +140,24 @@ Use `src/lib/pwa` for install prompt and service worker utilities. Use
 notification display. Notification permission is never requested automatically;
 call `requestNotificationPermission()` only from a user action such as a button.
 
-## Scripts
+## Common Commands
 
-```bash
-pnpm lint
-pnpm format
-pnpm format:check
-pnpm test
-pnpm test:run
-pnpm build
-```
+- **Development**: `pnpm dev` - Start Next.js dev server.
+- **Production Build**: `pnpm build` - Compile production bundle.
+- **Start Production**: `pnpm start` - Run the production-built application.
+- **Testing**:
+  - `pnpm test` - Run unit tests (interactive watch mode).
+  - `pnpm test:run` - Run unit/integration tests once.
+  - `pnpm test:e2e` - Run Playwright end-to-end tests.
+  - `pnpm test:e2e:ui` - Open Playwright interactive E2E UI.
+- **Code Quality**:
+  - `pnpm lint` - Run ESLint checks.
+  - `pnpm typecheck` - Run TypeScript compiler checks.
+  - `pnpm format` - Auto-format the codebase with Prettier.
+  - `pnpm check` - Sequentially run linting, type-checking, and tests.
+- **Mobile Wrappers**:
+  - `pnpm cap:build` - Sync the web build files to Capacitor native wrappers.
+  - `pnpm cap:android` - Open the project in Android Studio.
 
 ## UI System
 

@@ -1,0 +1,4 @@
+project_id = "expense-manager"
+
+[functions.process-finance-schedules]
+verify_jwt = false

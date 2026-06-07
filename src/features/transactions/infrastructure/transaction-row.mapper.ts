@@ -42,13 +42,39 @@ export function rowFromTransactionChanges(changes: TransactionChanges) {
     ...("savings_goal_id" in changes
       ? { savings_goal_id: changes.savings_goal_id ?? null }
       : {}),
-    ...("project_id" in changes ? { project_id: changes.project_id ?? null } : {}),
+    ...("project_id" in changes
+      ? { project_id: changes.project_id ?? null }
+      : {}),
+    ...("scheduled_event_id" in changes
+      ? { scheduled_event_id: changes.scheduled_event_id ?? null }
+      : {}),
+    ...("loan_id" in changes ? { loan_id: changes.loan_id ?? null } : {}),
+    ...("debt_id" in changes ? { debt_id: changes.debt_id ?? null } : {}),
+    ...("debt_event_id" in changes
+      ? { debt_event_id: changes.debt_event_id ?? null }
+      : {}),
+    ...("subscription_id" in changes
+      ? { subscription_id: changes.subscription_id ?? null }
+      : {}),
+    ...("foreign_amount" in changes
+      ? { foreign_amount: changes.foreign_amount ?? null }
+      : {}),
+    ...("foreign_currency" in changes
+      ? { foreign_currency: changes.foreign_currency ?? null }
+      : {}),
+    ...("exchange_rate" in changes
+      ? { exchange_rate: changes.exchange_rate ?? null }
+      : {}),
+    ...("rate_source" in changes
+      ? { rate_source: changes.rate_source ?? null }
+      : {}),
   };
 }
 
 export function rowFromNewTransaction(transaction: NewTransaction) {
   return {
     ...rowFromTransactionChanges(transaction),
+    ...(transaction.id ? { id: transaction.id } : {}),
     user_id: transaction.user_id,
   };
 }

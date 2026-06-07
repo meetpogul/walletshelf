@@ -1,11 +1,5 @@
-import { getRecurringRules } from "@/features/recurring/server/queries";
-import { supabaseJson } from "@/lib/api/json";
-import { filterRowsSince, getSinceParam } from "@/lib/api/sync";
+import { NextResponse } from "next/server";
 
 export function GET(request: Request) {
-  const since = getSinceParam(request);
-
-  return supabaseJson(async (supabase) =>
-    filterRowsSince(await getRecurringRules(supabase), since),
-  );
+  return NextResponse.redirect(new URL("/api/schedules", request.url), 308);
 }

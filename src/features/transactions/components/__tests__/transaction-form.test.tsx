@@ -352,4 +352,18 @@ describe("TransactionFormContainer", () => {
     );
     expect(screen.getByLabelText("Category")).toHaveValue("category-salary");
   });
+
+  it("keeps the offline queued status visible for a pending edit", () => {
+    render(
+      <TransactionFormContainer
+        accounts={accountsFixture}
+        categories={categoriesFixture}
+        transaction={{ ...transactionsFixture[0]!, syncPending: true }}
+      />,
+    );
+
+    expect(
+      screen.getByText("Saved offline. It will sync when you're back online."),
+    ).toBeVisible();
+  });
 });

@@ -4,6 +4,7 @@ import { useContext, useState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { QueryClientContext } from "@tanstack/react-query";
 
+import { errorHaptic, successHaptic } from "@/lib/native/haptics";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 
 type OfflineActionFormProps = {
@@ -11,6 +12,7 @@ type OfflineActionFormProps = {
   actionName: string;
   children: ReactNode;
   className?: string;
+  confirmMessage?: string | ((formData: FormData) => string);
   invalidateKeys: string[][];
   store: string;
 };
@@ -20,29 +22,54 @@ export function OfflineActionForm({
   actionName,
   children,
   className,
+  confirmMessage,
   invalidateKeys,
   store,
 }: OfflineActionFormProps) {
   const queryClient = useContext(QueryClientContext);
   const [queued, setQueued] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
     // Guard against double-clicks
     if (submitting) {
-      event.preventDefault();
       return;
     }
+
+    if (confirmMessage) {
+      const message =
+        typeof confirmMessage === "function"
+          ? confirmMessage(new FormData(event.currentTarget))
+          : confirmMessage;
+      if (!window.confirm(message)) {
+        return;
+      }
+    }
+
     setSubmitting(true);
+    setErrorMessage("");
 
     if (typeof navigator === "undefined" || navigator.onLine !== false) {
-      // Let the native form action run — submitting state blocks re-entry.
-      // Reset after a delay to handle any errors that don't navigate away.
-      setTimeout(() => setSubmitting(false), 3000);
+      try {
+        const formData = new FormData(event.currentTarget);
+        await action(formData);
+        await successHaptic();
+      } catch (err) {
+        console.error("Action execution failed:", err);
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "The action could not be completed.",
+        );
+        await errorHaptic();
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
-
-    event.preventDefault();
 
     await enqueueMutation({
       action: actionName,
@@ -56,15 +83,21 @@ export function OfflineActionForm({
       queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
     }
     setQueued(true);
+    await successHaptic();
     setSubmitting(false);
   }
 
   return (
-    <form action={action} className={className} onSubmit={handleSubmit}>
+    <form className={className} onSubmit={handleSubmit}>
       <OfflineFormContent submitting={submitting}>
         {children}
       </OfflineFormContent>
       {queued ? <span className="sr-only">Queued offline</span> : null}
+      {errorMessage ? (
+        <span className="text-destructive mt-2 block text-xs" role="alert">
+          {errorMessage}
+        </span>
+      ) : null}
     </form>
   );
 }

@@ -21,18 +21,23 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidatePlanningDetailPaths: vi.fn(),
 }));
 
-const { mockCreate, mockDelete, mockGetTransaction, mockUpdate } = vi.hoisted(() => ({
-  mockCreate: vi.fn(),
-  mockDelete: vi.fn(),
-  mockGetTransaction: vi.fn(),
-  mockUpdate: vi.fn(),
-}));
+const { mockCreate, mockDelete, mockGetTransaction, mockUpdate } = vi.hoisted(
+  () => ({
+    mockCreate: vi.fn(),
+    mockDelete: vi.fn(),
+    mockGetTransaction: vi.fn(),
+    mockUpdate: vi.fn(),
+  }),
+);
 
-vi.mock("@/features/transactions/infrastructure/supabase-transaction.repository", () => ({
-  SupabaseTransactionRepository: class {
-    getTransaction = mockGetTransaction;
-  },
-}));
+vi.mock(
+  "@/features/transactions/infrastructure/supabase-transaction.repository",
+  () => ({
+    SupabaseTransactionRepository: class {
+      getTransaction = mockGetTransaction;
+    },
+  }),
+);
 
 vi.mock(
   "@/features/transactions/application/use-cases/create-transaction.use-case",
@@ -115,6 +120,39 @@ describe("transactions server actions", () => {
       expect(mockCreate).toHaveBeenCalled();
     });
 
+    it("passes a valid offline client id to the create use case", async () => {
+      mockCreate.mockResolvedValueOnce({
+        id: "2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b",
+      });
+      const result = await createTransactionAction(
+        initialState,
+        form({
+          ...validFields,
+          client_id: "2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b",
+        }),
+      );
+
+      expect(result.ok).toBe(true);
+      expect(mockCreate).toHaveBeenCalledWith(
+        expect.any(Object),
+        "user-1",
+        "2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b",
+      );
+    });
+
+    it("rejects an invalid offline client id", async () => {
+      const result = await createTransactionAction(
+        initialState,
+        form({ ...validFields, client_id: "not-a-uuid" }),
+      );
+
+      expect(result).toEqual({
+        ok: false,
+        message: "Invalid offline transaction identifier.",
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
     it("catches database error and returns error message", async () => {
       mockCreate.mockRejectedValueOnce(new Error("DB Error"));
       const result = await createTransactionAction(
@@ -156,9 +194,8 @@ describe("transactions server actions", () => {
       expect(result.ok).toBe(true);
       expect(result.message).toBe("Transaction updated.");
       expect(mockUpdate).toHaveBeenCalled();
-      const { revalidatePlanningDetailPaths } = await import(
-        "@/shared/application/revalidation"
-      );
+      const { revalidatePlanningDetailPaths } =
+        await import("@/shared/application/revalidation");
       expect(revalidatePlanningDetailPaths).toHaveBeenCalledWith({
         goalIds: ["goal-1", null],
         projectIds: ["project-1", null],
@@ -193,9 +230,8 @@ describe("transactions server actions", () => {
       mockDelete.mockResolvedValueOnce(undefined);
       await deleteTransactionAction(form({ id: "tx-1" }));
       expect(mockDelete).toHaveBeenCalledWith("tx-1", expect.any(String));
-      const { revalidatePlanningDetailPaths } = await import(
-        "@/shared/application/revalidation"
-      );
+      const { revalidatePlanningDetailPaths } =
+        await import("@/shared/application/revalidation");
       expect(revalidatePlanningDetailPaths).toHaveBeenCalledWith({
         goalIds: ["goal-1"],
         projectIds: ["project-1"],

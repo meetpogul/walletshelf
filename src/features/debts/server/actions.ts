@@ -6,10 +6,10 @@ import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
 import { CreateDebtUseCase } from "../application/use-cases/create-debt.use-case";
 import { DeleteDebtUseCase } from "../application/use-cases/delete-debt.use-case";
-import { SetDebtSettledUseCase } from "../application/use-cases/set-debt-settled.use-case";
+import { RecordDebtEventUseCase } from "../application/use-cases/record-debt-event.use-case";
 import { UpdateDebtUseCase } from "../application/use-cases/update-debt.use-case";
 import { SupabaseDebtRepository } from "../infrastructure/supabase-debt.repository";
-import { validateDebtForm } from "../domain/validation";
+import { validateDebtEventForm, validateDebtForm } from "../domain/validation";
 
 import type { ActionState } from "@/lib/actions/state";
 
@@ -33,7 +33,9 @@ export async function createDebtAction(
 
     return actionSuccess("Debt saved.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 
@@ -62,27 +64,38 @@ export async function updateDebtAction(
 
     return actionSuccess("Debt updated.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not update.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not update.",
+    );
   }
 }
 
-export async function setDebtSettledAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-  const isSettled = String(formData.get("isSettled") ?? "") === "true";
+export async function recordDebtEventAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = validateDebtEventForm(formData);
 
-  if (!id) {
-    return;
+  if (!parsed.ok) {
+    return parsed.state;
   }
 
-  const { supabase } = await getSupabaseAndUser();
-  await new SetDebtSettledUseCase(new SupabaseDebtRepository(supabase)).execute(
-    id,
-    isSettled,
-  );
-  revalidateFinancePaths();
+  try {
+    const { supabase } = await getSupabaseAndUser();
+    await new RecordDebtEventUseCase(
+      new SupabaseDebtRepository(supabase),
+    ).execute(parsed.data);
+    revalidateFinancePaths();
+
+    return actionSuccess("Debt event recorded.");
+  } catch (error) {
+    return actionError(
+      error instanceof Error ? error.message : "Could not record event.",
+    );
+  }
 }
 
-export async function deleteDebtAction(formData: FormData) {
+export async function archiveDebtAction(formData: FormData) {
   const id = String(formData.get("id") ?? "");
 
   if (!id) {

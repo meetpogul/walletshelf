@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArchiveIcon,
@@ -116,6 +118,11 @@ export function LoanList({ loans }: LoanListProps) {
                 <OfflineActionForm
                   action={setLoanActiveAction}
                   actionName="setLoanActiveAction"
+                  confirmMessage={
+                    loan.is_active
+                      ? `Archive ${loan.name}? Payment history will be preserved and future schedule generation will pause.`
+                      : undefined
+                  }
                   invalidateKeys={[["loans"], ["insights"]]}
                   store="loans"
                 >

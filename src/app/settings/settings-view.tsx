@@ -12,7 +12,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { PushNotificationControl } from "@/components/ui/push-notification-control";
 import { signOutAction } from "@/features/auth/server/actions";
+import { DeviceManagement } from "@/features/scheduler/components/device-management";
 import { fetchJson } from "@/lib/query/use-indexed-query";
 
 type AuthUser = {
@@ -53,6 +55,9 @@ export function SettingsView() {
             </div>
           </div>
           <Separator />
+          <PushNotificationControl />
+          <DeviceManagement />
+          <Separator />
           <Button asChild className="justify-start" variant="ghost">
             <Link href="/accounts">
               <WalletCardsIcon data-icon="inline-start" />
@@ -65,7 +70,12 @@ export function SettingsView() {
               Categories
             </Link>
           </Button>
-          <form action={signOutAction}>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await signOutAction();
+            }}
+          >
             <Button
               className="w-full justify-start"
               type="submit"

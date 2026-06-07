@@ -23,7 +23,6 @@ test.describe("Mobile More Drawer", () => {
       "Planning",
       "Finance",
       "Insights",
-      "Recurring",
       "Settings",
     ];
     for (const link of links) {

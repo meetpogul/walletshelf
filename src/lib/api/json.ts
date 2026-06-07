@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { checkRateLimit } from "@/lib/api/rate-limit";
-
-import type { createClient } from "@/platform/supabase/server";
+import { createClient } from "@/platform/supabase/server";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -11,7 +9,19 @@ export async function supabaseJson<TData>(
   load: (supabase: SupabaseClient) => Promise<TData>,
 ) {
   try {
-    const { supabase, userId } = await getSupabaseAndUser();
+    const supabase = await createClient();
+    const { data: authData, error: authError } = await supabase.auth.getUser();
+    const userId = authData.user?.id;
+
+    if (authError || !userId) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        {
+          headers: { "Cache-Control": "no-store", Vary: "Cookie" },
+          status: 401,
+        },
+      );
+    }
 
     // Rate limit check
     const limit = checkRateLimit(userId);
@@ -22,7 +32,9 @@ export async function supabaseJson<TData>(
         {
           status: 429,
           headers: {
+            "Cache-Control": "no-store",
             "Retry-After": String(retryAfter),
+            Vary: "Cookie",
             "X-RateLimit-Remaining": "0",
           },
         },
@@ -33,15 +45,19 @@ export async function supabaseJson<TData>(
 
     return NextResponse.json(data, {
       headers: {
+        "Cache-Control": "no-store",
+        Vary: "Cookie",
         "X-RateLimit-Remaining": String(limit.remaining),
       },
     });
   } catch (error) {
+    console.error("API request failed:", error);
     return NextResponse.json(
+      { error: "The request could not be completed." },
       {
-        error: error instanceof Error ? error.message : "Unauthorized",
+        headers: { "Cache-Control": "no-store", Vary: "Cookie" },
+        status: 500,
       },
-      { status: 401 },
     );
   }
 }

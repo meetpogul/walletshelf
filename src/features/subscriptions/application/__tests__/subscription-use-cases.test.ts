@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { CreateSubscriptionUseCase } from "../use-cases/create-subscription.use-case";
-import { DeleteSubscriptionUseCase } from "../use-cases/delete-subscription.use-case";
-import { RenewSubscriptionUseCase } from "../use-cases/renew-subscription.use-case";
 import { SetSubscriptionActiveUseCase } from "../use-cases/set-subscription-active.use-case";
 import { UpdateSubscriptionUseCase } from "../use-cases/update-subscription.use-case";
 
@@ -11,7 +9,6 @@ import type { Subscription } from "../../domain/types";
 import type { SubscriptionRepository } from "../ports";
 
 class InMemorySubscriptionRepository implements SubscriptionRepository {
-  deletedIds: string[] = [];
   subscriptions = new Map<string, Subscription>();
 
   async create(input: SubscriptionInput & { userId: string }) {
@@ -23,30 +20,21 @@ class InMemorySubscriptionRepository implements SubscriptionRepository {
   }
 
   async setActive(subscriptionId: string, isActive: boolean) {
+    const subscription = this.subscriptions.get(subscriptionId);
+    if (!subscription) throw new Error("Missing subscription");
     this.subscriptions.set(subscriptionId, {
-      ...(await this.get(subscriptionId)),
+      ...subscription,
       is_active: isActive,
     });
   }
 
-  async delete(subscriptionId: string) {
-    this.deletedIds.push(subscriptionId);
-  }
-
-  async get(subscriptionId: string) {
-    const subscription = this.subscriptions.get(subscriptionId);
-
-    if (!subscription) {
-      throw new Error(`Missing subscription ${subscriptionId}`);
-    }
-
-    return subscription;
-  }
-
-  async setNextRenewal(subscriptionId: string, nextRenewalDate: string) {
-    this.subscriptions.set(subscriptionId, {
-      ...(await this.get(subscriptionId)),
-      next_renewal_date: nextRenewalDate,
+  async cancel(input: { subscriptionId: string }) {
+    const subscription = this.subscriptions.get(input.subscriptionId);
+    if (!subscription) throw new Error("Missing subscription");
+    this.subscriptions.set(input.subscriptionId, {
+      ...subscription,
+      is_active: false,
+      status: "cancelled",
     });
   }
 }
@@ -54,19 +42,25 @@ class InMemorySubscriptionRepository implements SubscriptionRepository {
 const subscriptionInput: SubscriptionInput = {
   accountId: null,
   amount: 799,
+  autoDebit: false,
   billingCycle: "monthly",
   categoryId: null,
+  customIntervalDays: null,
+  foreignAmount: null,
+  foreignCurrency: null,
   isActive: true,
+  ledgerAction: "manual_approval",
   lastUsedDate: null,
   name: "Streaming",
   nextRenewalDate: "2026-05-01",
   notes: null,
   reminderDays: 3,
+  trialEndDate: null,
   url: null,
 };
 
 describe("subscription use cases", () => {
-  it("creates, updates, pauses, resumes, renews, and deletes subscriptions", async () => {
+  it("creates, updates, pauses, and resumes subscriptions", async () => {
     const repository = new InMemorySubscriptionRepository();
 
     await new CreateSubscriptionUseCase(repository).execute(
@@ -85,15 +79,11 @@ describe("subscription use cases", () => {
       "subscription-1",
       true,
     );
-    await new RenewSubscriptionUseCase(repository).execute("subscription-1");
-    await new DeleteSubscriptionUseCase(repository).execute("subscription-1");
-
     expect(repository.subscriptions.get("subscription-1")).toMatchObject({
       amount: 899,
       is_active: true,
-      next_renewal_date: "2026-06-01",
+      next_renewal_date: "2026-05-01",
     });
-    expect(repository.deletedIds).toEqual(["subscription-1"]);
   });
 });
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { CheckIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import {
   LOAN_PAYMENT_TYPES,
   LOAN_PAYMENT_TYPE_LABELS,
 } from "@/features/loans/domain/constants";
+import { calculateLoanPaymentSplit } from "@/features/loans/domain/amortization";
 import {
   loanPaymentFormSchema,
   type LoanPaymentFormValues,
@@ -46,26 +48,93 @@ export function LoanPaymentForm({
   state,
   submitFormData,
 }: LoanPaymentFormProps) {
+  const [charges, setCharges] = useState<
+    Array<{ amount: string; id: number; label: string }>
+  >([]);
+  const [nextChargeId, setNextChargeId] = useState(1);
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
+    setValue,
   } = useForm<LoanPaymentFormValues>({
     resolver: zodResolver(loanPaymentFormSchema, undefined, { raw: true }),
     defaultValues: {
       account_id: loan.account_id ?? accounts[0]?.id ?? "",
       category_id: "",
+      charges_json: "[]",
       extra_amount: "0",
       interest_amount: "0",
       note: "",
       payment_date: loan.next_emi_date,
       payment_type: "emi",
+      prepayment_mode: "",
       principal_amount: String(
         Math.min(loan.emi_amount, loan.outstanding_amount),
       ),
       total_amount: String(loan.emi_amount),
     },
   });
+  const paymentType = useWatch({ control, name: "payment_type" });
+  const totalAmount = useWatch({ control, name: "total_amount" });
+  const chargeTotal = charges.reduce((total, charge) => {
+    const amount = Number(charge.amount.replace(/,/g, ""));
+    return total + (Number.isFinite(amount) ? amount : 0);
+  }, 0);
+
+  useEffect(() => {
+    setValue(
+      "charges_json",
+      JSON.stringify(
+        charges
+          .map((charge) => ({
+            amount: Number(charge.amount.replace(/,/g, "")),
+            label: charge.label.trim(),
+          }))
+          .filter(
+            (charge) =>
+              charge.label &&
+              Number.isFinite(charge.amount) &&
+              charge.amount > 0,
+          ),
+      ),
+    );
+
+    if (paymentType === "foreclosure") {
+      setValue(
+        "total_amount",
+        String(Math.round((loan.outstanding_amount + chargeTotal) * 100) / 100),
+      );
+    }
+  }, [chargeTotal, charges, loan.outstanding_amount, paymentType, setValue]);
+
+  useEffect(() => {
+    const total = Number(String(totalAmount ?? "").replace(/,/g, ""));
+    if (!Number.isFinite(total) || total <= 0) return;
+
+    if (paymentType === "foreclosure") {
+      setValue("interest_amount", "0");
+      setValue("principal_amount", String(loan.outstanding_amount));
+      setValue("extra_amount", "0");
+      return;
+    }
+
+    const split = calculateLoanPaymentSplit({
+      annualRate: loan.interest_rate,
+      interestType: loan.interest_type,
+      outstanding: loan.outstanding_amount,
+      paymentAmount: total,
+      principal: loan.principal_amount,
+      tenureMonths: loan.tenure_months,
+    });
+    setValue("interest_amount", String(split.interestAmount));
+    setValue("principal_amount", String(split.principalAmount));
+    setValue(
+      "extra_amount",
+      String(Math.max(0, total - split.interestAmount - split.principalAmount)),
+    );
+  }, [loan, paymentType, setValue, totalAmount]);
 
   return (
     <form
@@ -74,6 +143,7 @@ export function LoanPaymentForm({
       ref={formRef}
     >
       <input name="loanId" type="hidden" value={loan.id} />
+      <input type="hidden" {...register("charges_json")} />
       <FormField
         error={errors.payment_type?.message ?? state.fieldErrors?.payment_type}
         htmlFor="payment_type"
@@ -87,6 +157,100 @@ export function LoanPaymentForm({
           ))}
         </Select>
       </FormField>
+      {paymentType === "extra" || paymentType === "foreclosure" ? (
+        <FormField
+          error={
+            errors.prepayment_mode?.message ??
+            state.fieldErrors?.prepayment_mode
+          }
+          htmlFor="prepayment_mode"
+          label="Prepayment effect"
+        >
+          <Select id="prepayment_mode" {...register("prepayment_mode")}>
+            <option value="">Choose mode</option>
+            <option value="reduce_tenure">Reduce tenure</option>
+            <option value="reduce_emi">Reduce EMI</option>
+          </Select>
+        </FormField>
+      ) : (
+        <input name="prepayment_mode" type="hidden" value="" />
+      )}
+      {paymentType === "foreclosure" ? (
+        <div className="border-border flex flex-col gap-3 rounded-lg border p-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-medium">Closure charges</p>
+              <p className="text-muted-foreground text-xs">
+                Add foreclosure or lender fees as separate ledger splits.
+              </p>
+            </div>
+            <Button
+              aria-label="Add closure charge"
+              onClick={() => {
+                setCharges((current) => [
+                  ...current,
+                  { amount: "", id: nextChargeId, label: "" },
+                ]);
+                setNextChargeId((current) => current + 1);
+              }}
+              size="icon"
+              type="button"
+              variant="outline"
+            >
+              <PlusIcon />
+            </Button>
+          </div>
+          {charges.map((charge) => (
+            <div
+              className="grid grid-cols-[minmax(0,1fr)_7rem_2.75rem] gap-2"
+              key={charge.id}
+            >
+              <Input
+                aria-label="Charge label"
+                onChange={(event) =>
+                  setCharges((current) =>
+                    current.map((item) =>
+                      item.id === charge.id
+                        ? { ...item, label: event.target.value }
+                        : item,
+                    ),
+                  )
+                }
+                placeholder="Foreclosure charge"
+                value={charge.label}
+              />
+              <Input
+                aria-label="Charge amount"
+                inputMode="decimal"
+                onChange={(event) =>
+                  setCharges((current) =>
+                    current.map((item) =>
+                      item.id === charge.id
+                        ? { ...item, amount: event.target.value }
+                        : item,
+                    ),
+                  )
+                }
+                placeholder="0"
+                value={charge.amount}
+              />
+              <Button
+                aria-label="Remove closure charge"
+                onClick={() =>
+                  setCharges((current) =>
+                    current.filter((item) => item.id !== charge.id),
+                  )
+                }
+                size="icon"
+                type="button"
+                variant="ghost"
+              >
+                <Trash2Icon />
+              </Button>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField
           error={errors.account_id?.message ?? state.fieldErrors?.account_id}

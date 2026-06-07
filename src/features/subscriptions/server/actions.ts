@@ -5,8 +5,6 @@ import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
 import { CreateSubscriptionUseCase } from "../application/use-cases/create-subscription.use-case";
-import { DeleteSubscriptionUseCase } from "../application/use-cases/delete-subscription.use-case";
-import { RenewSubscriptionUseCase } from "../application/use-cases/renew-subscription.use-case";
 import { SetSubscriptionActiveUseCase } from "../application/use-cases/set-subscription-active.use-case";
 import { UpdateSubscriptionUseCase } from "../application/use-cases/update-subscription.use-case";
 import { SupabaseSubscriptionRepository } from "../infrastructure/supabase-subscription.repository";
@@ -33,7 +31,9 @@ export async function createSubscriptionAction(
 
     return actionSuccess("Subscription saved.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not save.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not save.",
+    );
   }
 }
 
@@ -61,7 +61,9 @@ export async function updateSubscriptionAction(
 
     return actionSuccess("Subscription updated.");
   } catch (error) {
-    return actionError(error instanceof Error ? error.message : "Could not update.");
+    return actionError(
+      error instanceof Error ? error.message : "Could not update.",
+    );
   }
 }
 
@@ -80,30 +82,45 @@ export async function setSubscriptionActiveAction(formData: FormData) {
   revalidateFinancePaths();
 }
 
-export async function renewSubscriptionAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
+export async function cancelSubscriptionAction(formData: FormData) {
+  const subscriptionId = String(formData.get("id") ?? "");
+  const adjustmentType = String(formData.get("adjustmentType") ?? "none");
+  const rawAmount = String(formData.get("adjustmentAmount") ?? "")
+    .replace(/,/g, "")
+    .trim();
+  const adjustmentAmount = rawAmount ? Number(rawAmount) : null;
+  const accountId = String(formData.get("accountId") ?? "").trim() || null;
+  const note = String(formData.get("note") ?? "").trim() || null;
 
-  if (!id) {
+  if (!subscriptionId) {
     return;
+  }
+  if (
+    adjustmentType !== "none" &&
+    adjustmentType !== "refund" &&
+    adjustmentType !== "fee"
+  ) {
+    throw new Error("Choose a valid cancellation adjustment.");
+  }
+  if (
+    adjustmentType !== "none" &&
+    (!accountId ||
+      adjustmentAmount === null ||
+      !Number.isFinite(adjustmentAmount) ||
+      adjustmentAmount <= 0)
+  ) {
+    throw new Error(
+      "Cancellation refunds and fees need an account and amount.",
+    );
   }
 
   const { supabase } = await getSupabaseAndUser();
-  await new RenewSubscriptionUseCase(
-    new SupabaseSubscriptionRepository(supabase),
-  ).execute(id);
-  revalidateFinancePaths();
-}
-
-export async function deleteSubscriptionAction(formData: FormData) {
-  const id = String(formData.get("id") ?? "");
-
-  if (!id) {
-    return;
-  }
-
-  const { supabase } = await getSupabaseAndUser();
-  await new DeleteSubscriptionUseCase(
-    new SupabaseSubscriptionRepository(supabase),
-  ).execute(id);
+  await new SupabaseSubscriptionRepository(supabase).cancel({
+    accountId,
+    adjustmentAmount,
+    adjustmentType,
+    note,
+    subscriptionId,
+  });
   revalidateFinancePaths();
 }

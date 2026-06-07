@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,13 @@ import {
   actionStateMock,
   resetActionState,
 } from "@/test/mock-use-action-state";
+
+const signInWithGoogleMock = vi.fn();
+
+vi.mock("@/features/auth/server/actions", () => ({
+  signInOrSignUpAction: vi.fn(),
+  signInWithGoogleAction: () => signInWithGoogleMock(),
+}));
 
 vi.mock("react", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react")>();
@@ -44,10 +51,10 @@ describe("AuthFormContainer", () => {
     expect(signInTab).toHaveAttribute("aria-pressed", "true");
     expect(createAccountTab).toHaveAttribute("aria-pressed", "false");
 
-    const formElement = container.querySelector("form");
+    const formElement = container.querySelector("form.flex-col");
     expect(formElement).toHaveFormValues({ intent: "signin" });
     expect(
-      container.querySelector('button:not([type="button"])'),
+      formElement?.querySelector('button:not([type="button"])'),
     ).toHaveTextContent("Sign in");
   });
 
@@ -70,10 +77,10 @@ describe("AuthFormContainer", () => {
     expect(createAccountTab).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByLabelText("Name")).toBeVisible();
 
-    const formElement = container.querySelector("form");
+    const formElement = container.querySelector("form.flex-col");
     expect(formElement).toHaveFormValues({ intent: "signup" });
     expect(
-      container.querySelector('button:not([type="button"])'),
+      formElement?.querySelector('button:not([type="button"])'),
     ).toHaveTextContent("Create account");
     expect(actionStateMock.formAction).not.toHaveBeenCalled();
 
@@ -84,7 +91,7 @@ describe("AuthFormContainer", () => {
     expect(screen.queryByLabelText("Name")).not.toBeInTheDocument();
     expect(formElement).toHaveFormValues({ intent: "signin" });
     expect(
-      container.querySelector('button:not([type="button"])'),
+      formElement?.querySelector('button:not([type="button"])'),
     ).toHaveTextContent("Sign in");
   });
 
@@ -114,5 +121,27 @@ describe("AuthFormContainer", () => {
         "Account created. Check your email to confirm your sign in.",
       ),
     ).toBeVisible();
+  });
+
+  it("submits the sign-in form and calls the server action", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<AuthFormContainer />);
+
+    await user.type(screen.getByLabelText("Email"), "test@example.com");
+    await user.type(screen.getByLabelText("Password"), "password123");
+
+    const form = container.querySelector("form.flex-col")!;
+    fireEvent.submit(form);
+
+    expect(actionStateMock.formAction).toHaveBeenCalled();
+  });
+
+  it("submits the Google sign-in form", async () => {
+    const user = userEvent.setup();
+    render(<AuthFormContainer />);
+
+    await user.click(screen.getByRole("button", { name: /google/i }));
+
+    expect(signInWithGoogleMock).toHaveBeenCalled();
   });
 });

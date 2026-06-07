@@ -7,7 +7,10 @@ import {
   LOAN_PAYMENT_TYPE_LABELS,
   LOAN_STATUS_LABELS,
 } from "@/features/loans/domain/constants";
-import { formatCurrency, formatDate } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 import type { LoanDetail as LoanDetailType } from "@/features/loans/domain/types";
 
@@ -18,7 +21,9 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-normal">{loan.name}</h1>
+              <h1 className="text-2xl font-semibold tracking-normal">
+                {loan.name}
+              </h1>
               <Badge>{LOAN_STATUS_LABELS[loan.progress.status]}</Badge>
             </div>
             <p className="text-muted-foreground mt-1 text-sm">
@@ -33,10 +38,19 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
           </Button>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-4">
-          <Metric label="Outstanding" value={formatCurrency(loan.outstanding_amount)} />
+          <Metric
+            label="Outstanding"
+            value={formatCurrency(loan.outstanding_amount)}
+          />
           <Metric label="EMI" value={formatCurrency(loan.emi_amount)} />
-          <Metric label="Paid" value={formatCurrency(loan.progress.paidAmount)} />
-          <Metric label="Remaining months" value={String(loan.months_remaining)} />
+          <Metric
+            label="Paid"
+            value={formatCurrency(loan.progress.paidAmount)}
+          />
+          <Metric
+            label="Remaining months"
+            value={String(loan.months_remaining)}
+          />
         </div>
         <div className="bg-muted mt-5 h-3 overflow-hidden rounded-full">
           <div
@@ -89,6 +103,38 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
           />
         )}
       </section>
+      {(loan.rate_history?.length ?? 0) > 0 ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-base font-semibold">Rate changes</h2>
+          <div className="border-border/80 bg-card overflow-hidden rounded-lg border">
+            {loan.rate_history?.map((entry) => (
+              <div
+                className="border-border/70 flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0"
+                key={entry.id}
+              >
+                <div>
+                  <p className="text-sm font-medium">
+                    {entry.old_rate}% to {entry.new_rate}%
+                  </p>
+                  <p className="text-muted-foreground text-xs">
+                    {formatDate(entry.changed_at)}
+                    {entry.notes ? ` - ${entry.notes}` : ""}
+                  </p>
+                </div>
+                {entry.old_emi !== null && entry.new_emi !== null ? (
+                  <p className="text-right text-xs tabular-nums">
+                    {formatCurrency(entry.old_emi)}
+                    <br />
+                    <span className="text-muted-foreground">
+                      to {formatCurrency(entry.new_emi)}
+                    </span>
+                  </p>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

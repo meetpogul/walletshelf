@@ -1,7 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import {
-  CalendarClockIcon,
   FolderIcon,
   GoalIcon,
   HomeIcon,
@@ -30,7 +29,6 @@ const topNavItems = [
   { label: "Planning", icon: GoalIcon },
   { label: "Finance", icon: LandmarkIcon },
   { label: "Insights", icon: LightbulbIcon },
-  { label: "Recurring", icon: CalendarClockIcon },
   { label: "Categories", icon: FolderIcon },
   { label: "Settings", icon: SettingsIcon },
 ];

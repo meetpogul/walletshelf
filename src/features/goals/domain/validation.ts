@@ -27,7 +27,9 @@ function resultFromSchema<T>(
   };
 }
 
-export function validateGoalForm(formData: FormData): ValidationResult<GoalInput> {
+export function validateGoalForm(
+  formData: FormData,
+): ValidationResult<GoalInput> {
   return resultFromSchema(
     goalFormSchema.safeParse({
       color: stringFromFormData(formData, "color"),

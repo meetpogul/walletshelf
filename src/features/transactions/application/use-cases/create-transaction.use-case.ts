@@ -7,8 +7,12 @@ import type { Money } from "@/shared/domain/value-objects";
 export class CreateTransactionUseCase {
   constructor(private readonly repository: TransactionUnitOfWork) {}
 
-  async execute(input: TransactionInput, userId: string) {
-    const transaction = transactionFromInput(input, userId);
+  async execute(
+    input: TransactionInput,
+    userId: string,
+    transactionId?: string,
+  ) {
+    const transaction = transactionFromInput(input, userId, transactionId);
     const inserted = await this.repository.insertTransaction(
       newTransactionFromDomain(transaction),
     );
