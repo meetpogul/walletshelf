@@ -146,14 +146,14 @@ function StaticBottomItem({
     <div
       className={cn(
         "text-muted-foreground flex min-h-12 w-full flex-col items-center justify-center rounded-lg px-1",
-        tone === "active" && "font-bold text-teal-600",
+        tone === "active" && "font-bold text-teal-700",
       )}
     >
       <div
         className={cn(
           "flex items-center justify-center rounded-full px-4 py-1",
           tone === "active"
-            ? "bg-teal-50 text-teal-600 dark:bg-teal-950/40"
+            ? "bg-teal-50 text-teal-700 dark:bg-teal-950/40"
             : "text-muted-foreground",
         )}
       >

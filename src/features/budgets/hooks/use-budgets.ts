@@ -15,8 +15,13 @@ export function useBudgets() {
   });
 }
 
+function fromListRow(row: BudgetDetail): BudgetDetail {
+  return row.transactions ? row : { ...row, partial: true, transactions: [] };
+}
+
 export function useBudget(id: string) {
   return useIndexedDetailQuery<BudgetDetail, "budgets">({
+    fromCache: fromListRow,
     id,
     queryKey: ["budgets", id],
     store: "budgets",

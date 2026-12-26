@@ -5,6 +5,7 @@ export type TransactionRecord = {
   account_id: string;
   category_id: string | null;
   type: TransactionType;
+  to_account_id?: string | null;
   amount: number;
   date: string;
   note: string | null;
@@ -18,6 +19,7 @@ export type TransactionRecord = {
 
 export type TransactionChanges = {
   account_id: string;
+  to_account_id?: string | null;
   category_id: string | null;
   type: TransactionType;
   amount: number;

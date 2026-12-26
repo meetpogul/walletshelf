@@ -19,6 +19,7 @@ const expenseInput: TransactionInput = {
   note: "Lunch",
   projectId: "project-1",
   savingsGoalId: null,
+  toAccountId: null,
   type: "expense",
 };
 
@@ -108,4 +109,39 @@ describe("transaction use cases", () => {
 
     expect(store.deleteTransaction).toHaveBeenCalledWith("tx-1");
   });
+
+  it("sends both accounts of a transfer and no category", async () => {
+    await new CreateTransactionUseCase(store).execute(
+      {
+        ...expenseInput,
+        categoryId: null,
+        projectId: null,
+        toAccountId: "wallet",
+        type: "transfer",
+      },
+      "user-1",
+    );
+
+    expect(store.createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: "cash",
+        to_account_id: "wallet",
+        category_id: null,
+        type: "transfer",
+      }),
+    );
+  });
+
+  it.each([null, "cash"])(
+    "refuses a transfer to %o before writing",
+    async (toAccountId) => {
+      await expect(
+        new CreateTransactionUseCase(store).execute(
+          { ...expenseInput, toAccountId, type: "transfer" },
+          "user-1",
+        ),
+      ).rejects.toThrow("A transfer needs two different accounts.");
+      expect(store.createTransaction).not.toHaveBeenCalled();
+    },
+  );
 });

@@ -1,6 +1,5 @@
 import { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import { transactionEffect } from "@/features/transactions/domain/balance";
-import { Money } from "@/shared/domain/value-objects";
 
 import { resolveScheduledEventAmount } from "../../domain/schedule";
 
@@ -71,10 +70,7 @@ export class ConfirmScheduledEventUseCase {
     }
 
     const accountId = AccountId.from(rule.account_id);
-    const previousBalance = await this.repository.getAccountBalance(accountId);
-    const nextBalance = previousBalance.add(
-      Money.from(transactionEffect(rule.transaction_type, amount)),
-    );
+    const effect = transactionEffect(rule.transaction_type, amount);
     const inserted = await this.repository.insertTransaction({
       account_id: rule.account_id,
       amount,
@@ -99,7 +95,7 @@ export class ConfirmScheduledEventUseCase {
     let balanceWasUpdated = false;
 
     try {
-      await this.repository.setAccountBalance(accountId, nextBalance);
+      await this.repository.shiftAccountBalance(accountId, effect);
       balanceWasUpdated = true;
       await this.repository.updateScheduledEvent(event.id, {
         actualAmount: amount,
@@ -115,7 +111,7 @@ export class ConfirmScheduledEventUseCase {
       );
     } catch (error) {
       if (balanceWasUpdated) {
-        await this.repository.setAccountBalance(accountId, previousBalance);
+        await this.repository.shiftAccountBalance(accountId, -effect);
       }
       await this.repository.softDeleteTransaction(
         inserted.id,

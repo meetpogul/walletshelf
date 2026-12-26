@@ -7,6 +7,7 @@ export type AppUiState = {
   activeModal: string | null;
   isMoreDrawerOpen: boolean;
   isTransactionDrawerOpen: boolean;
+  transactionDrawerType: "expense" | "income" | "transfer";
 };
 
 const APP_UI_QUERY_KEY = ["ui"] as const;
@@ -15,6 +16,7 @@ const initialAppUiState: AppUiState = {
   activeModal: null,
   isMoreDrawerOpen: false,
   isTransactionDrawerOpen: false,
+  transactionDrawerType: "expense",
 };
 
 export function useAppUiState() {
@@ -48,8 +50,10 @@ export function useAppUiState() {
   );
 
   const setTransactionDrawerOpen = useCallback(
-    (isTransactionDrawerOpen: boolean) =>
-      updateState({ isTransactionDrawerOpen }),
+    (
+      isTransactionDrawerOpen: boolean,
+      transactionDrawerType: AppUiState["transactionDrawerType"] = "expense",
+    ) => updateState({ isTransactionDrawerOpen, transactionDrawerType }),
     [updateState],
   );
 

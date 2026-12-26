@@ -1,9 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { CircleIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
 import { ActionStatus } from "@/components/ui/action-status";
-import { SummaryCard } from "@/features/dashboard/components/summary-card";
 import { TransactionFilters } from "../transaction-filters";
 import { categoriesFixture } from "./fixtures";
 
@@ -28,25 +26,6 @@ describe("ActionStatus", () => {
     );
 
     expect(screen.getByText("Could not save.")).toBeVisible();
-  });
-});
-
-describe("SummaryCard", () => {
-  it("renders summary values, detail, and icons", () => {
-    render(
-      <SummaryCard
-        detail="Current month"
-        icon={<CircleIcon aria-label="summary icon" />}
-        label="Income"
-        tone="income"
-        value="60000"
-      />,
-    );
-
-    expect(screen.getByText("Income")).toBeVisible();
-    expect(screen.getByText("60000")).toBeVisible();
-    expect(screen.getByText("Current month")).toBeVisible();
-    expect(screen.getByLabelText("summary icon")).toBeVisible();
   });
 });
 

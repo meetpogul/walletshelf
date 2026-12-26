@@ -47,8 +47,10 @@ test.describe("Transactions - Edit", () => {
       await page.getByRole("button", { name: /save|update/i }).click();
     }
 
-    await expect(page.getByText("Transaction updated.")).toBeVisible({
-      timeout: 10_000,
-    });
+    await expect(page.getByText("Saved.", { exact: true }).first()).toBeVisible(
+      {
+        timeout: 10_000,
+      },
+    );
   });
 });

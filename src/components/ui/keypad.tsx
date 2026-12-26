@@ -71,6 +71,7 @@ export function Keypad({ value, onChange, onDone, className }: KeypadProps) {
     {
       label: "←",
       value: "backspace",
+      name: "Delete last digit",
       isAction: true,
       icon: <DeleteIcon className="size-4" />,
     },
@@ -91,6 +92,7 @@ export function Keypad({ value, onChange, onDone, className }: KeypadProps) {
     {
       label: "Done",
       value: "done",
+      name: "Done",
       isDone: true,
       icon: <CheckIcon className="size-4" />,
     },
@@ -99,7 +101,7 @@ export function Keypad({ value, onChange, onDone, className }: KeypadProps) {
   return (
     <div
       className={cn(
-        "grid grid-cols-4 gap-1.5 bg-muted/30 p-2 rounded-xl border",
+        "grid grid-cols-4 gap-1.5 bg-muted/30 p-1.5 rounded-xl border",
         className,
       )}
       data-testid="math-keypad"
@@ -108,9 +110,10 @@ export function Keypad({ value, onChange, onDone, className }: KeypadProps) {
         <button
           key={index}
           type="button"
+          aria-label={key.name}
           onClick={() => handleKeyPress(key.value)}
           className={cn(
-            "active:scale-95 flex h-10 items-center justify-center rounded-lg text-sm font-semibold transition-all duration-75 outline-none focus-visible:ring-2 focus-visible:ring-ring border border-transparent shadow-sm cursor-pointer",
+            "active:scale-95 flex h-10 items-center justify-center rounded-lg sm:h-11 text-sm font-semibold transition-all duration-75 outline-none focus-visible:ring-2 focus-visible:ring-ring border border-transparent shadow-sm cursor-pointer",
             key.isDone
               ? "bg-primary text-primary-foreground hover:bg-primary/95 col-span-1 shadow-primary/20"
               : key.isOperator

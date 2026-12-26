@@ -30,6 +30,7 @@ export function AppDrawers() {
   const {
     isTransactionDrawerOpen,
     isMoreDrawerOpen,
+    transactionDrawerType,
     setActiveModal,
     setTransactionDrawerOpen,
     setMoreDrawerOpen,
@@ -64,15 +65,21 @@ export function AppDrawers() {
         onClose={() => setTransactionDrawerOpen(false)}
         title="Add Transaction"
       >
-        <div className="pt-2">
+        <div>
           {(accounts.data?.length ?? 0) > 0 ? (
             <TransactionFormContainer
+              initialType={transactionDrawerType}
+              key={transactionDrawerType}
               accounts={accounts.data ?? []}
               categories={categories.data ?? []}
               onSaved={() => setTransactionDrawerOpen(false)}
               goals={goals.data ?? []}
               projects={projects.data ?? []}
             />
+          ) : accounts.isLoading ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">
+              Loading your accounts…
+            </p>
           ) : (
             <div className="text-center py-6">
               <p className="text-muted-foreground text-sm mb-4">
@@ -108,7 +115,7 @@ export function AppDrawers() {
                       : "bg-background text-muted-foreground hover:text-foreground border-border",
                   )}
                 >
-                  <Icon className="size-5 text-teal-600" />
+                  <Icon className="size-5 text-teal-700" />
                   <span className="text-[0.72rem] font-semibold leading-tight">
                     {item.label}
                   </span>

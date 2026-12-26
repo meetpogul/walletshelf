@@ -15,8 +15,13 @@ export function useProjects() {
   });
 }
 
+function fromListRow(row: ProjectDetail): ProjectDetail {
+  return row.transactions ? row : { ...row, partial: true, transactions: [] };
+}
+
 export function useProject(id: string) {
   return useIndexedDetailQuery<ProjectDetail, "projects">({
+    fromCache: fromListRow,
     id,
     queryKey: ["projects", id],
     store: "projects",

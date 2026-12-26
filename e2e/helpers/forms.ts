@@ -69,19 +69,6 @@ export async function mobileCreateCategory(
   });
 }
 
-export async function selectFirstMobileComboboxOption(
-  page: Page,
-  trigger: Locator,
-  dialogName: string,
-) {
-  await trigger.click();
-  const drawer = page.getByRole("dialog", { name: dialogName });
-  const option = drawer.locator('[data-testid^="combobox-option-"]').first();
-  await expect(option).toBeVisible({ timeout: 10_000 });
-  await option.click();
-  await expect(drawer).toBeHidden({ timeout: 10_000 });
-}
-
 export async function createCategory(
   page: Page,
   name: string,
@@ -103,6 +90,60 @@ export async function createCategory(
   );
 }
 
+type Entry = {
+  type?: "expense" | "income";
+  amount: string;
+  account?: string;
+  category?: string;
+  merchant?: string;
+  note?: string;
+  date?: string;
+};
+
+// Picks a chip by name, opening the rest of the list when it is not in view.
+async function choose(group: Locator, name: string) {
+  const choice = group.getByText(name, { exact: true });
+  if (!(await choice.isVisible())) {
+    await group.getByRole("button", { name: "More" }).click();
+  }
+  await choice.click();
+}
+
+// Adds an entry from the home screen's quick actions, at any screen size.
+export async function addTransaction(page: Page, entry: Entry) {
+  const type = entry.type ?? "expense";
+  await page.goto("/");
+  await page.getByRole("button", { name: `Add ${type}`, exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Add Transaction" });
+
+  await drawer.getByLabel("Amount").fill(entry.amount);
+  if (entry.account) {
+    const legend = type === "income" ? "Received in" : "Paid from";
+    const group = drawer.getByRole("group", { name: legend });
+    await group.getByText(entry.account, { exact: true }).click();
+  }
+  if (entry.category) {
+    await choose(
+      drawer.getByRole("group", { name: "Category" }),
+      entry.category,
+    );
+  }
+  if (entry.date) {
+    await drawer.getByLabel("Date", { exact: true }).fill(entry.date);
+  }
+  if (entry.merchant) {
+    await drawer.getByLabel("Merchant").fill(entry.merchant);
+  }
+  if (entry.note) {
+    await drawer.getByText("More options").click();
+    await drawer.getByLabel("Note").fill(entry.note);
+  }
+  await drawer.getByRole("button", { name: /^Save/ }).click();
+  await expect(page.getByText("Saved.", { exact: true }).first()).toBeVisible({
+    timeout: 10_000,
+  });
+}
+
 export async function createTransaction(
   page: Page,
   amount: string,
@@ -111,22 +152,13 @@ export async function createTransaction(
   categoryName: string,
   merchant?: string,
 ) {
-  await retryFill(
-    page,
-    async () => {
-      await page
-        .getByLabel("Amount")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Amount").fill(amount);
-      await page.getByLabel("Account").selectOption(accountName);
-      await page.getByLabel("Category").selectOption(categoryName);
-      if (merchant) {
-        await page.getByLabel("Merchant").fill(merchant);
-      }
-    },
-    "Transaction saved.",
-    "/transactions",
-  );
+  await addTransaction(page, {
+    type: transactionType === "income" ? "income" : "expense",
+    amount,
+    account: accountName,
+    category: categoryName,
+    merchant,
+  });
 }
 
 export async function createBudget(

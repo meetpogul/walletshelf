@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT, TEST_EXPENSE } from "../helpers/constants";
-import { mobileCreateAccount } from "../helpers/forms";
+import { addTransaction, mobileCreateAccount } from "../helpers/forms";
 
 test.describe("Mobile Swipeable Actions", () => {
   test.beforeEach(async ({ page }) => {
@@ -14,29 +14,10 @@ test.describe("Mobile Swipeable Actions", () => {
     await mobileCreateAccount(page, accountName);
 
     // Create transaction via FAB drawer on mobile
-    await page.goto("/");
-    await page.waitForTimeout(2000);
-    await page.getByTestId("fab-add-transaction").click();
-    await page.waitForTimeout(1000);
-    const drawer = page.getByRole("dialog", { name: "Add Transaction" });
-
-    await drawer.locator("#amount").fill(TEST_EXPENSE.amount);
-    await drawer.locator("#merchant_name").fill(merchant);
-
-    await drawer.getByRole("button", { name: /save|record/i }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByTestId("fab-add-transaction").click();
-      await page.waitForTimeout(1000);
-      const retryDrawer = page.getByRole("dialog", { name: "Add Transaction" });
-      await retryDrawer.locator("#amount").fill(TEST_EXPENSE.amount);
-      await retryDrawer.locator("#merchant_name").fill(merchant);
-      await retryDrawer.getByRole("button", { name: /save|record/i }).click();
-    }
-    await expect(page.getByText("Transaction saved.")).toBeVisible({
-      timeout: 10_000,
+    await addTransaction(page, {
+      amount: TEST_EXPENSE.amount,
+      merchant,
+      account: accountName,
     });
 
     // Navigate to transactions page to find swipeable element

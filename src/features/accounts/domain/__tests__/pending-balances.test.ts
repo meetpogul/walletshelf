@@ -85,4 +85,22 @@ describe("withPendingBalances", () => {
       ),
     ).toBe(accounts);
   });
+
+  it("takes a waiting transfer from one account and adds it to the other", () => {
+    const move = {
+      account_id: "bank",
+      to_account_id: "cash",
+      type: "transfer",
+      amount: "50",
+    };
+
+    expect(balances([change("createTransactionAction", move)])).toEqual([
+      150.1, 450,
+    ]);
+    expect(
+      balances([
+        change("deleteTransactionAction", {}, { rollbackData: move as never }),
+      ]),
+    ).toEqual([50.1, 550]);
+  });
 });

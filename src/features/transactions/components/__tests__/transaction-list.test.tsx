@@ -28,21 +28,47 @@ describe("TransactionList", () => {
     expect(screen.getByText("Fri, 8 May")).toBeVisible();
     expect(screen.getByText("Thu, 7 May")).toBeVisible();
     expect(screen.getByText("Swiggy")).toBeVisible();
-    expect(screen.getAllByText("May salary")[0]).toBeVisible();
-    expect(screen.getAllByText("Food & Dining")[0]).toBeVisible();
     expect(screen.getByText("Salary")).toBeVisible();
+    expect(screen.getByText(/May salary/)).toBeVisible();
+    expect(screen.getByText(/Food & Dining/)).toBeVisible();
     expect(screen.getAllByLabelText("Edit transaction")).toHaveLength(4);
     expect(screen.getAllByLabelText("Delete transaction")).toHaveLength(4);
     expect(
-      screen.getByText(
+      screen.getAllByText(
         (content) => content.startsWith("-") && content.includes("450"),
-      ),
+      )[0],
     ).toBeVisible();
     expect(
-      screen.getByText(
+      screen.getAllByText(
         (content) => content.startsWith("+") && content.includes("60,000"),
-      ),
+      )[0],
     ).toBeVisible();
+  });
+
+  it("shows where a transfer went and leaves it out of the day total", () => {
+    render(
+      <TransactionList
+        transactions={[
+          { ...transactionsFixture[0]!, date: "2026-05-08" },
+          {
+            ...transactionsFixture[0]!,
+            id: "move",
+            type: "transfer",
+            amount: 700,
+            date: "2026-05-08",
+            merchant_name: null,
+            categories: null,
+            to_account_id: "account-cash",
+            to_accounts: { name: "Cash Wallet" },
+            syncPending: true,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("SBI Savings → Cash Wallet")).toBeVisible();
+    expect(screen.getByTestId("sync-pending-badge")).toBeVisible();
+    expect(screen.getByRole("heading").nextSibling).toHaveTextContent("-₹450");
   });
 
   it("hides date groups and row actions in compact mode", () => {

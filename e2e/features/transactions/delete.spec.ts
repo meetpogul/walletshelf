@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT } from "../../helpers/constants";
+import { addTransaction } from "../../helpers/forms";
 
 test.describe("Transactions - Delete", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -30,21 +31,8 @@ test.describe("Transactions - Delete", () => {
   });
 
   test("deletes a transaction from the list", async ({ page }) => {
+    await addTransaction(page, { amount: "1500", merchant });
     await page.goto("/transactions");
-    await page.waitForTimeout(1500);
-    await page.getByLabel("Amount").fill("1500");
-    await page.getByLabel("Merchant").fill(merchant);
-    await page.getByRole("button", { name: "Save transaction" }).click();
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Amount").fill("1500");
-      await page.getByLabel("Merchant").fill(merchant);
-      await page.getByRole("button", { name: "Save transaction" }).click();
-    }
-    await expect(page.getByText("Transaction saved.")).toBeVisible({
-      timeout: 10_000,
-    });
 
     await page
       .getByLabel("Delete transaction")

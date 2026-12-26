@@ -5,6 +5,7 @@ import {
   TEST_BUDGET,
   TEST_EXPENSE,
 } from "../../helpers/constants";
+import { addTransaction } from "../../helpers/forms";
 
 test.describe("Budget Detail", () => {
   test.setTimeout(120_000);
@@ -71,25 +72,11 @@ test.describe("Budget Detail", () => {
     });
 
     // 4. Create transaction
-    await page.goto("/transactions");
-    await page.waitForTimeout(1500);
-    await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
-    await page.getByLabel("Merchant").fill(merchant);
-    await page.getByLabel("Account").selectOption(accountName);
-    await page.getByLabel("Category").first().selectOption(categoryName);
-    await page.getByRole("button", { name: "Save transaction" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
-      await page.getByLabel("Merchant").fill(merchant);
-      await page.getByLabel("Account").selectOption(accountName);
-      await page.getByLabel("Category").first().selectOption(categoryName);
-      await page.getByRole("button", { name: "Save transaction" }).click();
-    }
-    await expect(page.getByText("Transaction saved.")).toBeVisible({
-      timeout: 10_000,
+    await addTransaction(page, {
+      amount: TEST_EXPENSE.amount,
+      merchant,
+      account: accountName,
+      category: categoryName,
     });
   });
 

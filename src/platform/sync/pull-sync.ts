@@ -37,6 +37,11 @@ const SYNC_TARGETS = [
   { apiPath: "/api/profiles", store: "profiles" },
 ] as const satisfies ReadonlyArray<{ apiPath: string; store: StoreName }>;
 
+// How many downloads run at once after the first.
+const PARALLEL = 6;
+
+type Target = (typeof SYNC_TARGETS)[number];
+
 export async function pullSync(): Promise<PullSyncResult> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return { status: "offline" };
@@ -44,9 +49,10 @@ export async function pullSync(): Promise<PullSyncResult> {
 
   let synced = 0;
   let errors = 0;
+  let signedOut = false;
   const stores: StoreName[] = [];
 
-  for (const target of SYNC_TARGETS) {
+  async function pull(target: Target) {
     try {
       await setSyncMeta(target.store, { error: null, status: "syncing" });
 
@@ -58,7 +64,8 @@ export async function pullSync(): Promise<PullSyncResult> {
       const response = await fetch(url);
 
       if (response.status === 401) {
-        return { status: "signed-out" };
+        signedOut = true;
+        return;
       }
 
       if (!response.ok) {
@@ -96,7 +103,18 @@ export async function pullSync(): Promise<PullSyncResult> {
     }
   }
 
-  return { errors, status: "done", stores, synced };
+  // The first request goes alone: it renews the session when needed and finds
+  // out about a sign-out before the others start.
+  const [first, ...rest] = SYNC_TARGETS;
+  await pull(first);
+
+  for (let i = 0; i < rest.length && !signedOut; i += PARALLEL) {
+    await Promise.all(rest.slice(i, i + PARALLEL).map(pull));
+  }
+
+  return signedOut
+    ? { status: "signed-out" }
+    : { errors, status: "done", stores, synced };
 }
 
 // The server's clock decides, so a wrong device clock cannot skip changes.

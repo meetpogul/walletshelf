@@ -1,5 +1,4 @@
 import type { AccountId } from "@/features/accounts/domain/value-objects/account-id";
-import type { Money } from "@/shared/domain/value-objects";
 import type { NewTransaction } from "@/shared/application/records";
 import type {
   DeviceToken,
@@ -86,8 +85,7 @@ export type SchedulerRepository = {
     transactionId: string,
     deletedAt: string,
   ): Promise<void>;
-  getAccountBalance(accountId: AccountId): Promise<Money>;
-  setAccountBalance(accountId: AccountId, balance: Money): Promise<void>;
+  shiftAccountBalance(accountId: AccountId, delta: number): Promise<void>;
   registerDeviceToken(input: RegisterDeviceTokenRecord): Promise<void>;
   markEventNotificationsRead(eventId: string, readAt: string): Promise<void>;
 };

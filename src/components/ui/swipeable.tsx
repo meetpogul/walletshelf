@@ -71,7 +71,8 @@ export function Swipeable({
       {/* Background Actions Layer */}
       <div
         className="absolute inset-0 flex items-center justify-between pointer-events-auto"
-        aria-hidden="true"
+        // Out of reach of keyboard and screen readers until swiped into view.
+        inert={offsetX === 0}
       >
         {/* Left Action (Edit) */}
         {leftAction && (

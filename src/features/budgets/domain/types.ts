@@ -37,5 +37,7 @@ export type BudgetWithUsage = Budget & {
 };
 
 export type BudgetDetail = BudgetWithUsage & {
+  // Only the saved summary so far; the history is still on the server.
+  partial?: boolean;
   transactions: Transaction[];
 };

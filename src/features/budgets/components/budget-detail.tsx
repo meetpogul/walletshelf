@@ -154,8 +154,12 @@ export function BudgetDetail({ budget }: BudgetDetailProps) {
           </div>
         ) : (
           <Empty
-            description="Matching expenses for this budget period will appear here."
-            title="No related spending"
+            description={
+              budget.partial
+                ? "This shows once you're online."
+                : "Matching expenses for this budget period will appear here."
+            }
+            title={budget.partial ? "Not loaded yet" : "No related spending"}
           />
         )}
       </section>

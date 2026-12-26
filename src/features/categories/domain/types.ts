@@ -1,6 +1,6 @@
-import type { TransactionType } from "@/features/transactions/domain/types";
+import type { EntryType } from "@/features/transactions/domain/types";
 
-export type CategoryType = TransactionType | "both";
+export type CategoryType = EntryType | "both";
 
 export type Category = {
   id: string;

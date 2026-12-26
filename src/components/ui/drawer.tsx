@@ -22,6 +22,17 @@ export function Drawer({
 }: DrawerProps) {
   const [mounted, setMounted] = React.useState(false);
 
+  React.useEffect(() => {
+    if (!open) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [onClose, open]);
+
   // Lock scroll when open
   React.useEffect(() => {
     if (open) {
@@ -50,7 +61,7 @@ export function Drawer({
   return (
     <div
       className={cn(
-        "fixed inset-0 z-[80] flex items-end justify-center",
+        "fixed inset-0 z-[80] flex items-end justify-center sm:items-center sm:p-4",
         !open && "pointer-events-none",
       )}
     >
@@ -68,8 +79,10 @@ export function Drawer({
       {/* Drawer content */}
       <div
         className={cn(
-          "bg-background border-border shadow-2xl relative z-10 flex w-full max-w-lg flex-col rounded-t-[24px] border-t px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] pt-4 transition-transform duration-300 ease-out max-h-[92vh]",
-          open ? "translate-y-0" : "translate-y-full",
+          "bg-background border-border shadow-2xl relative z-10 flex w-full max-w-lg flex-col rounded-t-[24px] border-t px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 transition-all duration-300 ease-out max-h-[94dvh] sm:max-h-[90dvh] sm:rounded-2xl sm:border sm:pb-4",
+          open
+            ? "translate-y-0"
+            : "translate-y-full sm:translate-y-4 sm:opacity-0",
           className,
         )}
         role="dialog"
@@ -78,13 +91,13 @@ export function Drawer({
       >
         {/* Handle bar */}
         <div
-          className="bg-muted-foreground/20 mx-auto mb-4 h-1.5 w-12 shrink-0 rounded-full cursor-pointer hover:bg-muted-foreground/30"
+          className="bg-muted-foreground/20 mx-auto mb-1 h-1.5 w-12 shrink-0 rounded-full cursor-pointer hover:bg-muted-foreground/30 sm:hidden"
           onClick={onClose}
           data-testid="drawer-handle"
         />
 
         {/* Header */}
-        <div className="mb-4 flex items-center justify-between gap-4">
+        <div className="mb-1 flex items-center justify-between gap-4">
           {title ? (
             <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
           ) : (
@@ -92,7 +105,7 @@ export function Drawer({
           )}
           <button
             onClick={onClose}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="text-muted-foreground hover:text-foreground hover:bg-muted flex size-11 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Close drawer"
             data-testid="drawer-close"
           >

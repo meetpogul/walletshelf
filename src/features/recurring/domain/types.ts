@@ -1,6 +1,6 @@
 import type { Account } from "@/features/accounts/domain/types";
 import type { Category } from "@/features/categories/domain/types";
-import type { TransactionType } from "@/features/transactions/domain/types";
+import type { EntryType } from "@/features/transactions/domain/types";
 
 export type RecurringFrequency =
   | "daily"
@@ -16,7 +16,7 @@ export type RecurringRule = {
   user_id: string;
   account_id: string | null;
   category_id: string | null;
-  type: TransactionType;
+  type: EntryType;
   amount: number | null;
   amount_type?: "fixed" | "variable";
   ledger_action?: "auto_post" | "manual_approval" | "none";

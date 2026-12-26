@@ -3,7 +3,8 @@
  * Import from here instead of redeclaring inline strings.
  */
 
-export const TRANSACTION_TYPES = ["expense", "income"] as const;
+export const ENTRY_TYPES = ["expense", "income"] as const;
+export const TRANSACTION_TYPES = [...ENTRY_TYPES, "transfer"] as const;
 
 export const TRANSACTION_TYPE_LABELS: Record<
   (typeof TRANSACTION_TYPES)[number],
@@ -11,6 +12,7 @@ export const TRANSACTION_TYPE_LABELS: Record<
 > = {
   expense: "Expense",
   income: "Income",
+  transfer: "Transfer",
 };
 
 /** Default number of transactions fetched for list views. */

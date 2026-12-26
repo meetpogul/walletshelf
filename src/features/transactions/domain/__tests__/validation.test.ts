@@ -41,7 +41,7 @@ describe("transaction validation", () => {
   it("rejects invalid transaction type and invalid dates", () => {
     const result = validateTransactionForm(
       form({
-        type: "transfer",
+        type: "refund",
         amount: "100",
         account_id: "account-1",
         category_id: "category-1",
@@ -56,6 +56,42 @@ describe("transaction validation", () => {
         date: expect.any(String),
       });
     }
+  });
+
+  it("accepts a transfer between two accounts and drops the category", () => {
+    const result = validateTransactionForm(
+      form({
+        type: "transfer",
+        amount: "100",
+        account_id: "account-1",
+        to_account_id: "account-2",
+        category_id: "category-1",
+        date: "2026-05-18",
+      }),
+    );
+
+    expect(result.ok && result.data).toMatchObject({
+      type: "transfer",
+      toAccountId: "account-2",
+      categoryId: null,
+    });
+  });
+
+  it.each([
+    ["", "Choose where the money goes."],
+    ["account-1", "Choose two different accounts."],
+  ])("rejects a transfer to %o", (to, message) => {
+    const result = validateTransactionForm(
+      form({
+        type: "transfer",
+        amount: "100",
+        account_id: "account-1",
+        to_account_id: to,
+        date: "2026-05-18",
+      }),
+    );
+
+    expect(!result.ok && result.state.fieldErrors?.to_account_id).toBe(message);
   });
 
   it("allows income without a category", () => {

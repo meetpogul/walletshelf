@@ -91,5 +91,9 @@ function formColumns(changes: TransactionChanges) {
     p_project_id: changes.project_id ?? null,
     p_savings_goal_id: changes.savings_goal_id ?? null,
     p_type: changes.type,
+    // Sent only for transfers, so other saves also work before that migration.
+    ...(changes.to_account_id
+      ? { p_to_account_id: changes.to_account_id }
+      : {}),
   };
 }

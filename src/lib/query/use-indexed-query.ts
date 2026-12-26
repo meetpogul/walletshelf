@@ -28,8 +28,14 @@ type IndexedOneQueryOptions<TStore extends StoreName> =
     id: string;
   };
 
-type IndexedDetailQueryOptions<TStore extends StoreName> =
-  IndexedOneQueryOptions<TStore>;
+type IndexedDetailQueryOptions<
+  TData,
+  TStore extends StoreName,
+> = IndexedOneQueryOptions<TStore> & {
+  // The device copy is often the shorter list row. This fills in what a detail
+  // page reads, so opening it before the server answers does not crash.
+  fromCache?: (row: TData) => TData;
+};
 
 // The device copy is shown at once but counts as old, so the server is asked
 // again: another device may have added entries since it was stored.
@@ -82,7 +88,7 @@ export function useIndexedListQuery<TStore extends StoreName>({
     };
   }, [queryClient, queryKeyHash, stableQueryKey, store]);
 
-  return useQuery({
+  const result = useQuery({
     enabled: hydrated,
     initialData: cachedData,
     initialDataUpdatedAt: 0,
@@ -94,6 +100,9 @@ export function useIndexedListQuery<TStore extends StoreName>({
       return rows;
     },
   });
+
+  // Until the device copy has been read it is too early to call anything empty.
+  return !hydrated && !result.data ? { ...result, isLoading: true } : result;
 }
 
 export function useIndexedOneQuery<TStore extends StoreName>({
@@ -153,7 +162,13 @@ export function useIndexedOneQuery<TStore extends StoreName>({
 export function useIndexedDetailQuery<
   TData extends { id: string },
   TStore extends StoreName,
->({ id, queryKey, store, url }: IndexedDetailQueryOptions<TStore>) {
+>({
+  fromCache,
+  id,
+  queryKey,
+  store,
+  url,
+}: IndexedDetailQueryOptions<TData, TStore>) {
   const queryClient = useQueryClient();
   const [cachedData, setCachedData] = useState<TData>();
   const [hydrated, setHydrated] = useState(false);
@@ -170,7 +185,8 @@ export function useIndexedDetailQuery<
           return;
         }
 
-        const row = cached as TData | undefined;
+        const data = cached as unknown as TData | undefined;
+        const row = data && fromCache ? fromCache(data) : data;
         setCachedData(row);
 
         if (row) {
@@ -187,7 +203,7 @@ export function useIndexedDetailQuery<
     return () => {
       active = false;
     };
-  }, [id, queryClient, queryKeyHash, stableQueryKey, store]);
+  }, [fromCache, id, queryClient, queryKeyHash, stableQueryKey, store]);
 
   return useQuery({
     enabled: hydrated && Boolean(id),

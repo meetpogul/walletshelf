@@ -9,12 +9,18 @@ declare global {
 }
 
 async function waitForTransactionDefaults(page: Page) {
-  await expect(page.locator("#account_id")).not.toHaveValue("", {
-    timeout: 15_000,
-  });
-  await expect(page.locator("#category_id")).not.toHaveValue("", {
-    timeout: 15_000,
-  });
+  await expect(page.locator('input[name="account_id"]:checked')).toHaveCount(
+    1,
+    {
+      timeout: 15_000,
+    },
+  );
+  await expect(page.locator('input[name="category_id"]:checked')).toHaveCount(
+    1,
+    {
+      timeout: 15_000,
+    },
+  );
 }
 
 async function setOffline(page: Page, offline: boolean) {
@@ -79,8 +85,8 @@ test.describe("Mobile-First PWA Enhancements", () => {
       test.setTimeout(120_000);
 
       // 1. Navigate to Transactions
-      await page.goto("/transactions");
-      await page.waitForTimeout(1500);
+      await page.goto("/");
+      await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
       // 2. Go Offline
@@ -89,7 +95,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       // 3. Create Transaction Offline
       await page.getByLabel("Amount").fill("1500");
       await page.getByLabel("Merchant").fill(merchant);
-      await page.getByRole("button", { name: "Save transaction" }).click();
+      await page.getByRole("button", { name: /^Save expense/ }).click();
 
       // 4. Verify transaction immediately appears in the list with a "Sync Pending" badge or dashed border
       const transactionRow = page
@@ -216,17 +222,19 @@ test.describe("Mobile-First PWA Enhancements", () => {
     test("vibrates on successful transaction submission, swipe, toggles, and install prompt", async ({
       page,
     }) => {
-      await page.goto("/transactions");
-      await page.waitForTimeout(1500);
+      await page.goto("/");
+      await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
       // 1. Transaction creation (saving) should trigger vibration
       await page.getByLabel("Amount").fill("888");
       await page.getByLabel("Merchant").fill(`Haptic-Merchant-${uid}`);
-      await page.getByRole("button", { name: "Save transaction" }).click();
+      await page.getByRole("button", { name: /^Save expense/ }).click();
 
       // Wait for success toast / save message
-      await expect(page.getByText("Transaction saved.")).toBeVisible({
+      await expect(
+        page.getByText("Saved.", { exact: true }).first(),
+      ).toBeVisible({
         timeout: 10_000,
       });
 
@@ -330,8 +338,8 @@ test.describe("Mobile-First PWA Enhancements", () => {
         delete nav.vibrate;
       });
 
-      await page.goto("/transactions");
-      await page.waitForTimeout(1500);
+      await page.goto("/");
+      await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
       // Verify forms, toggling, swiping doesn't throw exceptions
@@ -344,7 +352,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       await page.getByLabel("Amount").fill("777");
       await page.getByLabel("Merchant").fill(`Haptic-Silent-Merchant-${uid}`);
       await page
-        .getByRole("button", { name: "Save transaction" })
+        .getByRole("button", { name: /^Save expense/ })
         .click()
         .catch(() => {});
 

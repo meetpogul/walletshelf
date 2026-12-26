@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Money } from "@/shared/domain/value-objects";
-
 import {
   createLoanAction,
   recordLoanPaymentAction,
@@ -25,13 +23,12 @@ vi.mock("@/shared/application/revalidation", () => ({
 
 const {
   mockCreate,
-  mockGetAccountBalance,
   mockGetPaymentLoan,
   mockInsertPayment,
   mockInsertTransactionSplits,
   mockInsertTransaction,
   mockCloseLoan,
-  mockSetAccountBalance,
+  mockShiftAccountBalance,
   mockSetActive,
   mockSoftDeleteTransaction,
   mockSoftDeletePaymentByTransaction,
@@ -41,12 +38,11 @@ const {
 } = vi.hoisted(() => ({
   mockCloseLoan: vi.fn(),
   mockCreate: vi.fn(),
-  mockGetAccountBalance: vi.fn(),
   mockGetPaymentLoan: vi.fn(),
   mockInsertPayment: vi.fn(),
   mockInsertTransactionSplits: vi.fn(),
   mockInsertTransaction: vi.fn(),
-  mockSetAccountBalance: vi.fn(),
+  mockShiftAccountBalance: vi.fn(),
   mockSetActive: vi.fn(),
   mockSoftDeleteTransaction: vi.fn(),
   mockSoftDeletePaymentByTransaction: vi.fn(),
@@ -59,12 +55,11 @@ vi.mock("@/features/loans/infrastructure/supabase-loan.repository", () => ({
   SupabaseLoanRepository: class {
     closeLoan = mockCloseLoan;
     create = mockCreate;
-    getAccountBalance = mockGetAccountBalance;
     getPaymentLoan = mockGetPaymentLoan;
     insertPayment = mockInsertPayment;
     insertTransactionSplits = mockInsertTransactionSplits;
     insertTransaction = mockInsertTransaction;
-    setAccountBalance = mockSetAccountBalance;
+    shiftAccountBalance = mockShiftAccountBalance;
     setActive = mockSetActive;
     softDeleteTransaction = mockSoftDeleteTransaction;
     softDeletePaymentByTransaction = mockSoftDeletePaymentByTransaction;
@@ -176,9 +171,8 @@ describe("loan server actions", () => {
       tenure_months: 12,
       user_id: "user-1",
     });
-    mockGetAccountBalance.mockResolvedValueOnce(Money.from(5000));
     mockInsertTransaction.mockResolvedValueOnce({ id: "transaction-1" });
-    mockSetAccountBalance.mockResolvedValueOnce(undefined);
+    mockShiftAccountBalance.mockResolvedValueOnce(undefined);
     mockInsertPayment.mockResolvedValueOnce(undefined);
     mockInsertTransactionSplits.mockResolvedValueOnce(undefined);
     mockUpdateLoanPaymentState.mockResolvedValueOnce(undefined);

@@ -31,6 +31,15 @@ const navItems = [
   { href: "/categories", label: "Categories", icon: FolderIcon },
 ];
 
+// What the round button adds on each page.
+const ADD_LABELS: Record<string, string> = {
+  "/accounts": "Add account",
+  "/advanced-finance": "Add finance item",
+  "/budgets": "Add budget",
+  "/categories": "Add category",
+  "/planning": "Add plan",
+};
+
 export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
   const pathname = usePathname();
   const { setActiveModal, setMoreDrawerOpen, setTransactionDrawerOpen } =
@@ -96,7 +105,7 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
             setTransactionDrawerOpen(true);
           }
         }}
-        aria-label="Add Transaction"
+        aria-label={ADD_LABELS[pathname] ?? "Add Transaction"}
         className="active:scale-95 hover:scale-105 bg-gradient-to-tr from-teal-600 to-emerald-500 text-white rounded-full flex size-14 items-center justify-center -translate-y-5 shadow-[0_8px_20px_rgba(13,148,136,0.35)] transition-all duration-200 border-4 border-background mx-auto outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer touch-manipulation relative z-[100]"
         data-testid="fab-add-transaction"
       >
@@ -184,7 +193,7 @@ function NavLink({
           ? "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-all duration-100 active:scale-98"
           : "text-muted-foreground hover:text-foreground active:scale-95 flex min-h-12 flex-col items-center justify-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer touch-manipulation relative z-[100]",
         active && variant === "top" && "bg-secondary text-foreground",
-        active && variant === "bottom" && "text-teal-600 font-bold",
+        active && variant === "bottom" && "text-teal-700 font-bold",
       )}
       href={item.href}
     >
@@ -193,7 +202,7 @@ function NavLink({
           className={cn(
             "flex items-center justify-center rounded-full px-4 py-1 transition-all duration-200",
             active
-              ? "bg-teal-50 dark:bg-teal-950/40 text-teal-600 scale-105"
+              ? "bg-teal-50 dark:bg-teal-950/40 text-teal-700 scale-105"
               : "text-muted-foreground",
           )}
         >

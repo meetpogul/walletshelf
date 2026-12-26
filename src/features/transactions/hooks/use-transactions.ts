@@ -11,26 +11,16 @@ import {
 } from "@/lib/query/use-indexed-query";
 
 import type { TransactionFilters } from "./use-transaction-filters";
+import { matchesFilters } from "../domain/filter";
 import type { Transaction } from "../domain/types";
 
 export function useTransactions(filters: TransactionFilters = {}) {
-  const query = useMemo(() => {
-    const params = new URLSearchParams();
-
-    if (filters.type) params.set("type", filters.type);
-    if (filters.categoryId) params.set("categoryId", filters.categoryId);
-    if (filters.from) params.set("from", filters.from);
-    if (filters.to) params.set("to", filters.to);
-
-    const value = params.toString();
-
-    return value ? `?${value}` : "";
-  }, [filters.categoryId, filters.from, filters.to, filters.type]);
-
+  // Always the whole list, filtered here: filtering then works offline, and a
+  // filtered reply can never replace the full copy kept on the device.
   const baseQuery = useIndexedListQuery({
-    queryKey: ["transactions", filters],
+    queryKey: ["transactions", {}],
     store: "transactions",
-    url: `/api/transactions${query}`,
+    url: "/api/transactions",
   });
 
   const pendingMutations = useOutbox();
@@ -66,7 +56,8 @@ export function useTransactions(filters: TransactionFilters = {}) {
           user_id: "offline-user",
           account_id: payload.account_id,
           category_id: payload.category_id || null,
-          type: payload.type as "expense" | "income",
+          type: payload.type as Transaction["type"],
+          to_account_id: payload.to_account_id || null,
           amount: Number(payload.amount),
           note: payload.note || null,
           merchant_name: payload.merchant_name || null,
@@ -96,16 +87,7 @@ export function useTransactions(filters: TransactionFilters = {}) {
         // The server's copy may already be loaded under the same id.
         list = list.filter((t) => t.id !== newTx.id);
 
-        let matchesFilters = true;
-        if (filters.type && newTx.type !== filters.type) matchesFilters = false;
-        if (filters.categoryId && newTx.category_id !== filters.categoryId)
-          matchesFilters = false;
-        if (filters.from && newTx.date < filters.from) matchesFilters = false;
-        if (filters.to && newTx.date > filters.to) matchesFilters = false;
-
-        if (matchesFilters) {
-          list.push(newTx);
-        }
+        list.push(newTx);
       } else if (action === "updateTransactionAction") {
         const targetId = payload.id;
         const index = list.findIndex((t) => t.id === targetId);
@@ -117,7 +99,8 @@ export function useTransactions(filters: TransactionFilters = {}) {
             ...list[index],
             account_id: payload.account_id,
             category_id: payload.category_id || null,
-            type: payload.type as "expense" | "income",
+            type: payload.type as Transaction["type"],
+            to_account_id: payload.to_account_id || null,
             amount: Number(payload.amount),
             note: payload.note || null,
             merchant_name: payload.merchant_name || null,
@@ -144,6 +127,15 @@ export function useTransactions(filters: TransactionFilters = {}) {
         list = list.filter((t) => t.id !== targetId);
       }
     }
+
+    list = list.filter((t) => matchesFilters(t, filters));
+
+    // Name the destination of a transfer for the list.
+    list = list.map((t) =>
+      t.to_account_id
+        ? { ...t, to_accounts: accountsMap.get(t.to_account_id) ?? null }
+        : t,
+    );
 
     return list.sort((a, b) => {
       const dateCompare = b.date.localeCompare(a.date);
@@ -193,7 +185,8 @@ export function useTransaction(id: string) {
           user_id: "offline-user",
           account_id: payload.account_id,
           category_id: payload.category_id || null,
-          type: payload.type as "expense" | "income",
+          type: payload.type as Transaction["type"],
+          to_account_id: payload.to_account_id || null,
           amount: Number(payload.amount),
           note: payload.note || null,
           merchant_name: payload.merchant_name || null,
@@ -231,7 +224,8 @@ export function useTransaction(id: string) {
           ...currentTx,
           account_id: payload.account_id,
           category_id: payload.category_id || null,
-          type: payload.type as "expense" | "income",
+          type: payload.type as Transaction["type"],
+          to_account_id: payload.to_account_id || null,
           amount: Number(payload.amount),
           note: payload.note || null,
           merchant_name: payload.merchant_name || null,

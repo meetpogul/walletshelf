@@ -33,14 +33,14 @@ export function TransactionFilters({
         <Button
           variant="secondary"
           size="sm"
-          className="rounded-full shrink-0 h-9 px-4 gap-2 bg-secondary text-secondary-foreground shadow-sm"
+          className="rounded-full shrink-0 h-11 px-4 gap-2 bg-secondary text-secondary-foreground shadow-sm"
         >
           <FilterIcon className="size-4" />
           <span className="text-sm font-semibold tracking-tight">Apply</span>
         </Button>
 
         {/* Type Filter Pill */}
-        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-9 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-pointer">
+        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-11 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-pointer">
           <span className="text-muted-foreground text-xs font-semibold">
             Type
           </span>
@@ -53,12 +53,13 @@ export function TransactionFilters({
             <option value="all">All</option>
             <option value="expense">Expense</option>
             <option value="income">Income</option>
+            <option value="transfer">Transfer</option>
           </select>
           <ChevronDownIcon className="absolute right-3 top-1/2 -translate-y-1/2 size-3 text-muted-foreground pointer-events-none" />
         </div>
 
         {/* Category Filter Pill */}
-        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-9 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-pointer">
+        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-11 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-pointer">
           <span className="text-muted-foreground text-xs font-semibold">
             Category
           </span>
@@ -79,7 +80,7 @@ export function TransactionFilters({
         </div>
 
         {/* From Date Pill */}
-        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-9 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-text">
+        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-11 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-text">
           <CalendarIcon className="size-3.5 text-muted-foreground" />
           <input
             aria-label="From date"
@@ -91,7 +92,7 @@ export function TransactionFilters({
         </div>
 
         {/* To Date Pill */}
-        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-9 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-text">
+        <div className="relative flex shrink-0 items-center gap-1.5 rounded-full border border-border/80 bg-card px-3.5 h-11 text-sm font-medium shadow-sm focus-within:ring-2 focus-within:ring-ring transition-colors hover:bg-muted/50 cursor-text">
           <CalendarIcon className="size-3.5 text-muted-foreground" />
           <input
             aria-label="To date"
@@ -104,7 +105,7 @@ export function TransactionFilters({
       </form>
 
       {/* Edge gradient to indicate scrollability */}
-      <div className="absolute top-0 right-0 h-9 w-6 bg-gradient-to-l from-background to-transparent pointer-events-none sm:hidden" />
+      <div className="absolute top-0 right-0 h-11 w-6 bg-gradient-to-l from-background to-transparent pointer-events-none sm:hidden" />
     </div>
   );
 }

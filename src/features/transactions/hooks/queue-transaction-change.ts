@@ -1,6 +1,9 @@
 "use client";
 
-import { validateTransactionForm } from "@/features/transactions/domain/validation";
+import {
+  validateTransactionForm,
+  type TransactionInput,
+} from "@/features/transactions/domain/validation";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 import { announce } from "@/platform/sync/sync-state";
 
@@ -50,9 +53,26 @@ export async function queueTransactionSave(
       ? "Changes saved."
       : "Saved."
     : "Saved on this device. It will sync when you're back online.";
-  announce(message);
+  // A new entry can be taken back straight from the confirmation.
+  announce(
+    message,
+    previous
+      ? undefined
+      : () => void queueTransactionDelete(savedEntry(id, parsed.data)),
+  );
 
   return { ok: true, fieldErrors: {}, message };
+}
+
+// The part of the new entry that deleting it needs.
+function savedEntry(id: string, input: TransactionInput) {
+  return {
+    id,
+    account_id: input.accountId,
+    to_account_id: input.toAccountId,
+    amount: input.amount,
+    type: input.type,
+  } as Transaction;
 }
 
 export async function queueTransactionDelete(previous: Transaction) {
@@ -83,6 +103,7 @@ function queue(
             account_id: previous.account_id,
             amount: previous.amount,
             type: previous.type,
+            to_account_id: previous.to_account_id ?? null,
           }
         : null,
       store: "transactions",

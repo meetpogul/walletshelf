@@ -57,23 +57,16 @@ class InMemoryRecurringExecutionRepository implements RecurringExecutionReposito
     }
   }
 
-  async getAccountBalance(accountId: AccountId) {
-    const balance = this.accounts.get(accountId.value);
-
-    if (!balance) {
-      throw new Error(`Missing account ${accountId.value}`);
-    }
-
-    return balance;
-  }
-
-  async setAccountBalance(accountId: AccountId, balance: Money) {
+  async shiftAccountBalance(accountId: AccountId, delta: number) {
     if (this.failOnSetAccountBalance) {
       this.failOnSetAccountBalance = false;
       throw new Error("Injected balance failure");
     }
-
-    this.accounts.set(accountId.value, balance);
+    const balance = this.accounts.get(accountId.value);
+    if (!balance) {
+      throw new Error(`Missing account ${accountId.value}`);
+    }
+    this.accounts.set(accountId.value, balance.add(Money.from(delta)));
   }
 
   async updateExecutionState(

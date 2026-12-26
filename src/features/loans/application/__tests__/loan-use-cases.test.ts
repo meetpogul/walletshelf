@@ -43,18 +43,15 @@ class InMemoryLoanRepository implements LoanRepository, LoanPaymentRepository {
     }
     return loan;
   }
-  async getAccountBalance(accountId: AccountId) {
+  async shiftAccountBalance(accountId: AccountId, delta: number) {
+    if (this.failBalance) {
+      throw new Error("Injected balance failure");
+    }
     const balance = this.accounts.get(accountId.value);
     if (!balance) {
       throw new Error(`Missing account ${accountId.value}`);
     }
-    return balance;
-  }
-  async setAccountBalance(accountId: AccountId, balance: Money) {
-    if (this.failBalance) {
-      throw new Error("Injected balance failure");
-    }
-    this.accounts.set(accountId.value, balance);
+    this.accounts.set(accountId.value, balance.add(Money.from(delta)));
   }
   async insertTransaction(transaction: NewTransaction) {
     const id = `transaction-${this.transactions.size + 1}`;

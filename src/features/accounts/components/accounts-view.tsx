@@ -74,7 +74,7 @@ export function AccountsView() {
                   </div>
                   <div className="flex min-w-0 items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
                     <p
-                      className={`text-sm font-semibold tabular-nums ${account.balance < 0 ? "text-rose-600" : "text-teal-600"}`}
+                      className={`text-sm font-semibold tabular-nums ${account.balance < 0 ? "text-rose-600" : "text-teal-700"}`}
                     >
                       {formatCurrency(account.balance)}
                     </p>

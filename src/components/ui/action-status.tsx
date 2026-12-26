@@ -13,6 +13,7 @@ export function ActionStatus({ state }: ActionStatusProps) {
 
   return (
     <p
+      role={state.ok ? "status" : "alert"}
       className={cn(
         "rounded-md border px-3 py-2 text-sm",
         state.ok

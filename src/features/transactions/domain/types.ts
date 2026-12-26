@@ -1,4 +1,6 @@
-export type TransactionType = "expense" | "income";
+// Money coming in or going out; a transfer moves it between your own accounts.
+export type EntryType = "expense" | "income";
+export type TransactionType = EntryType | "transfer";
 
 // DashboardSummary has moved to features/dashboard/domain/types.ts.
 // Re-exported here for backward compatibility.
@@ -10,11 +12,15 @@ export type Transaction = {
   account_id: string;
   category_id: string | null;
   type: TransactionType;
+  // Set only for a transfer: the account the money goes to.
+  to_account_id?: string | null;
   amount: number;
   note: string | null;
   merchant_name: string | null;
   date: string;
   syncPending?: boolean;
+  // The destination of a transfer, filled in on the device for display.
+  to_accounts?: { name: string } | null;
   time: string | null;
   payment_method: string | null;
   is_recurring?: boolean;

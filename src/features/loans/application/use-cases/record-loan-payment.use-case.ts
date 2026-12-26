@@ -1,5 +1,4 @@
 import { AccountId } from "@/features/accounts/domain/value-objects/account-id";
-import { Money } from "@/shared/domain/value-objects";
 
 import { calculateOutstandingAfterPayment } from "../../domain/progress";
 import {
@@ -17,8 +16,6 @@ export class RecordLoanPaymentUseCase {
   async execute(loanId: string, input: LoanPaymentInput) {
     const loan = await this.repository.getPaymentLoan(loanId);
     const accountId = AccountId.from(input.accountId);
-    const previousBalance = await this.repository.getAccountBalance(accountId);
-    const nextBalance = previousBalance.subtract(Money.from(input.totalAmount));
     const inserted = await this.repository.insertTransaction({
       account_id: input.accountId,
       amount: input.totalAmount,
@@ -44,7 +41,7 @@ export class RecordLoanPaymentUseCase {
     let loanWasUpdated = false;
 
     try {
-      await this.repository.setAccountBalance(accountId, nextBalance);
+      await this.repository.shiftAccountBalance(accountId, -input.totalAmount);
       balanceWasUpdated = true;
       await this.repository.insertPayment(loanId, loan.user_id, {
         ...input,
@@ -141,7 +138,7 @@ export class RecordLoanPaymentUseCase {
         );
       }
       if (balanceWasUpdated) {
-        await this.repository.setAccountBalance(accountId, previousBalance);
+        await this.repository.shiftAccountBalance(accountId, input.totalAmount);
       }
       if (paymentWasInserted) {
         await this.repository.softDeletePaymentByTransaction(

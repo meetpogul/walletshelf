@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { enqueueMutation } from "@/platform/sync/queue-manager";
+import { getSyncState } from "@/platform/sync/sync-state";
 
 import {
   queueTransactionDelete,
@@ -91,5 +92,21 @@ describe("queueTransactionChange", () => {
     await expect(queueTransactionSave(form())).resolves.toMatchObject({
       ok: false,
     });
+  });
+
+  it("offers to take back a new entry, but not an edit", async () => {
+    await queueTransactionSave(form());
+    const created = vi.mocked(enqueueMutation).mock.calls[0]![1];
+
+    getSyncState().undo!();
+    await vi.waitFor(() => expect(enqueueMutation).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(enqueueMutation).mock.calls[1]![0]).toMatchObject({
+      action: "deleteTransactionAction",
+      payload: { id: created },
+      rollbackData: { amount: 150, type: "expense" },
+    });
+
+    await queueTransactionSave(form(), previous);
+    expect(getSyncState().undo).toBeNull();
   });
 });

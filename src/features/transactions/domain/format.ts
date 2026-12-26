@@ -36,17 +36,28 @@ export function formatDate(value: string) {
 }
 
 export function formatTransactionGroupDate(value: string) {
-  const today = new Date();
-  const target = new Date(`${value}T00:00:00`);
-  const todayKey = today.toISOString().slice(0, 10);
+  if (value === todayInputValue()) return "Today";
+  if (value === yesterdayInputValue()) return "Yesterday";
 
-  if (value === todayKey) {
-    return "Today";
-  }
+  return weekdayFormatter.format(new Date(`${value}T00:00:00`));
+}
 
-  return weekdayFormatter.format(target);
+// The calendar day where the user is. (toISOString gives the day in UTC, which
+// in India is still "yesterday" until 05:30.)
+export function localDateKey(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 export function todayInputValue() {
-  return new Date().toISOString().slice(0, 10);
+  return localDateKey();
+}
+
+export function yesterdayInputValue() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+
+  return localDateKey(date);
 }

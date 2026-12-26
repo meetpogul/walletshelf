@@ -21,7 +21,7 @@ export function ConnectivityBar() {
     getClientSnapshot,
     getServerSnapshot,
   );
-  const { isOnline, needsSignIn, notice, syncing } = useSync();
+  const { isOnline, needsSignIn, notice, syncing, undo } = useSync();
   const outbox = useOutbox();
   const [showFailed, setShowFailed] = useState(false);
 
@@ -70,6 +70,19 @@ export function ConnectivityBar() {
           <CloudOffIcon className="size-4 shrink-0" />
         )}
         <span role="status">{message}</span>
+        {notice && undo ? (
+          <Button
+            className="ml-auto"
+            onClick={() => {
+              undo();
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Undo
+          </Button>
+        ) : null}
         {needsSignIn && isOnline && !notice ? (
           <Button asChild size="sm" variant="outline">
             <a href="/auth/login">Sign in</a>

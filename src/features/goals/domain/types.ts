@@ -26,6 +26,8 @@ export type GoalProgress = {
 };
 
 export type GoalDetail = Goal & {
+  // Only the saved summary so far; the history is still on the server.
+  partial?: boolean;
   progress: GoalProgress;
   transactions: Transaction[];
   wishlistItems: WishlistItem[];

@@ -6,6 +6,7 @@ import {
   formatDate,
   formatTransactionGroupDate,
   todayInputValue,
+  yesterdayInputValue,
 } from "../format";
 
 describe("transaction formatters", () => {
@@ -20,11 +21,12 @@ describe("transaction formatters", () => {
 
   it("formats dates and transaction groups", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-05-18T08:00:00.000Z"));
+    vi.setSystemTime(new Date(2026, 4, 18, 8));
 
     expect(formatDate("2026-05-01")).toContain("1 May 2026");
     expect(formatTransactionGroupDate("2026-05-18")).toBe("Today");
-    expect(formatTransactionGroupDate("2026-05-17")).toContain("17 May");
+    expect(formatTransactionGroupDate("2026-05-17")).toBe("Yesterday");
+    expect(formatTransactionGroupDate("2026-05-16")).toContain("16 May");
     expect(todayInputValue()).toBe("2026-05-18");
   });
 
@@ -73,9 +75,16 @@ describe("transaction formatters", () => {
 
   it("todayInputValue returns YYYY-MM-DD format", () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-31T23:59:59.000Z"));
+    vi.setSystemTime(new Date(2026, 11, 31, 23, 59));
 
-    expect(todayInputValue()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(todayInputValue()).toBe("2026-12-31");
+  });
+
+  it("gives the local day just after midnight, whatever the time zone", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 30));
+
+    expect(todayInputValue()).toBe("2027-01-01");
+    expect(yesterdayInputValue()).toBe("2026-12-31");
   });
 });

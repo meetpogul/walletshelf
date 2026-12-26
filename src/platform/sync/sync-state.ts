@@ -3,15 +3,19 @@ export type SyncState = {
   syncing: boolean;
   needsSignIn: boolean;
   notice: string | null;
+  // Offered next to the notice while it is shown.
+  undo: (() => void) | null;
 };
 
 const INITIAL_STATE: SyncState = {
   syncing: false,
   needsSignIn: false,
   notice: null,
+  undo: null,
 };
 
 const NOTICE_MS = 3500;
+const UNDO_MS = 6000;
 
 let state = INITIAL_STATE;
 let noticeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -23,10 +27,13 @@ export function setSyncState(changes: Partial<SyncState>) {
 }
 
 // A short confirmation that survives the drawer or page that caused it.
-export function announce(notice: string) {
+export function announce(notice: string, undo?: () => void) {
   clearTimeout(noticeTimer);
-  setSyncState({ notice });
-  noticeTimer = setTimeout(() => setSyncState({ notice: null }), NOTICE_MS);
+  setSyncState({ notice, undo: undo ?? null });
+  noticeTimer = setTimeout(
+    () => setSyncState({ notice: null, undo: null }),
+    undo ? UNDO_MS : NOTICE_MS,
+  );
 }
 
 export function subscribeToSyncState(listener: () => void) {

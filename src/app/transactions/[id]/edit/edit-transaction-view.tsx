@@ -46,9 +46,9 @@ export function EditTransactionView({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-lg flex-col gap-3 [--form-footer-offset:calc(env(safe-area-inset-bottom)+5.5rem)] md:[--form-footer-offset:0px]">
       <BackButton />
-      <Card className="shadow-lg shadow-black/5">
+      <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="text-base">Edit transaction</CardTitle>
         </CardHeader>

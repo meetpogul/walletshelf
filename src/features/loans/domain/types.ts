@@ -120,6 +120,8 @@ export type LoanRateHistory = {
 };
 
 export type LoanDetail = LoanAnalytics & {
+  // Only the saved summary so far; the history is still on the server.
+  partial?: boolean;
   payments: LoanPayment[];
   progress: LoanProgress;
   rate_history?: LoanRateHistory[];

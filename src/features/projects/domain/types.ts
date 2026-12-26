@@ -31,5 +31,7 @@ export type ProjectWithSummary = Project & {
 };
 
 export type ProjectDetail = ProjectWithSummary & {
+  // Only the saved summary so far; the history is still on the server.
+  partial?: boolean;
   transactions: Transaction[];
 };

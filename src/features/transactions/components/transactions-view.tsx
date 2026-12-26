@@ -1,21 +1,17 @@
 "use client";
 
-import Link from "next/link";
+import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { PlusIcon } from "lucide-react";
+import { SearchIcon, SlidersHorizontalIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
-import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { useCategories } from "@/features/categories/hooks/use-categories";
-import { useGoals } from "@/features/goals/hooks/use-goals";
-import { useProjects } from "@/features/projects/hooks/use-projects";
 import { TransactionFilters } from "@/features/transactions/components/transaction-filters";
-import { TransactionFormContainer } from "@/features/transactions/components/transaction-form";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
+
+import type { Transaction } from "@/features/transactions/domain/types";
 
 export function TransactionsView() {
   const searchParams = useSearchParams();
@@ -25,76 +21,76 @@ export function TransactionsView() {
     to: searchParams.get("to") ?? undefined,
     type: searchParams.get("type") ?? undefined,
   };
-  const accounts = useAccounts();
+  const [search, setSearch] = React.useState("");
   const categories = useCategories();
-  const goals = useGoals();
-  const projects = useProjects();
   const transactions = useTransactions(filters);
-  const accountRows = accounts.data ?? [];
-  const categoryRows = categories.data ?? [];
-  const goalRows = goals.data ?? [];
-  const projectRows = projects.data ?? [];
   const transactionRows = transactions.data ?? [];
+  const found = search.trim()
+    ? transactionRows.filter((row) => matches(row, search))
+    : transactionRows;
+  const isFiltered = Object.values(filters).some(
+    (value) => value && value !== "all",
+  );
 
   if (transactions.isLoading && transactionRows.length === 0) {
     return <PageSkeleton variant="list" />;
   }
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal">
-              Transactions
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              Scan, filter, and edit your ledger.
-            </p>
-          </div>
-          <Button asChild className="hidden md:inline-flex">
-            <Link href="#add-transaction">
-              <PlusIcon data-icon="inline-start" />
-              Add
-            </Link>
-          </Button>
-        </div>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <h1 className="text-2xl font-semibold">Transactions</h1>
+
+      <div className="relative">
+        <SearchIcon
+          aria-hidden="true"
+          className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
+        />
+        <Input
+          aria-label="Search transactions"
+          className="h-11 rounded-xl pl-9"
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search name, category, account or amount"
+          type="search"
+          value={search}
+        />
+      </div>
+
+      <details open={isFiltered || undefined}>
+        <summary className="text-primary flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
+          <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
+          Filters{isFiltered ? " (on)" : ""}
+        </summary>
         <TransactionFilters
-          categories={categoryRows}
+          categories={categories.data ?? []}
           categoryId={filters.categoryId}
           from={filters.from}
           to={filters.to}
           type={filters.type}
         />
-        <TransactionList transactions={transactionRows} />
-      </section>
-      <aside id="add-transaction" className="hidden scroll-mt-24 xl:block">
-        <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
-          <CardHeader>
-            <CardTitle className="text-base">Add transaction</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {accountRows.length > 0 ? (
-              <TransactionFormContainer
-                accounts={accountRows}
-                categories={categoryRows}
-                goals={goalRows}
-                projects={projectRows}
-              />
-            ) : (
-              <Empty
-                action={
-                  <Button asChild size="sm">
-                    <Link href="/accounts">Add account</Link>
-                  </Button>
-                }
-                description="Create one account before tracking transactions."
-                title="No account yet"
-              />
-            )}
-          </CardContent>
-        </Card>
-      </aside>
+      </details>
+
+      {search.trim() && found.length === 0 ? (
+        <p className="text-muted-foreground py-8 text-center text-sm">
+          Nothing matches “{search.trim()}”.
+        </p>
+      ) : (
+        <TransactionList transactions={found} />
+      )}
     </div>
   );
+}
+
+function matches(transaction: Transaction, search: string) {
+  const text = [
+    transaction.merchant_name,
+    transaction.note,
+    transaction.categories?.name,
+    transaction.accounts?.name,
+    transaction.to_accounts?.name,
+    String(transaction.amount),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+  return text.includes(search.trim().toLowerCase());
 }

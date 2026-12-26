@@ -1,28 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import * as React from "react";
-import {
-  ArrowDownLeftIcon,
-  ArrowUpRightIcon,
-  PencilIcon,
-  Trash2Icon,
-  CloudIcon,
-} from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
-import { Swipeable } from "@/components/ui/swipeable";
 import {
   formatCurrency,
   formatTransactionGroupDate,
 } from "@/features/transactions/domain/format";
-import { cn } from "@/lib/utils";
 
-import { DeleteTransactionForm } from "./delete-transaction-form";
+import { TransactionRow } from "./transaction-row";
 
 import type { Transaction } from "@/features/transactions/domain/types";
+
+const PAGE_SIZE = 25;
 
 type TransactionListProps = {
   transactions: Transaction[];
@@ -33,11 +24,7 @@ export function TransactionList({
   transactions,
   compact = false,
 }: TransactionListProps) {
-  const [limit, setLimit] = React.useState(25);
-
-  const displayedTransactions = React.useMemo(() => {
-    return transactions.slice(0, limit);
-  }, [transactions, limit]);
+  const [limit, setLimit] = React.useState(PAGE_SIZE);
 
   if (transactions.length === 0) {
     return (
@@ -48,199 +35,60 @@ export function TransactionList({
     );
   }
 
-  const hasMore = transactions.length > limit;
-
-  // Group by date
-  const groups = displayedTransactions.reduce<Record<string, Transaction[]>>(
-    (grouped, transaction) => {
-      grouped[transaction.date] ??= [];
-      grouped[transaction.date].push(transaction);
-      return grouped;
-    },
-    {},
-  );
+  const groups = new Map<string, Transaction[]>();
+  for (const transaction of transactions.slice(0, limit)) {
+    const key = compact ? "recent" : transaction.date;
+    groups.set(key, [...(groups.get(key) ?? []), transaction]);
+  }
 
   return (
     <div
       className="flex flex-col gap-5 select-none"
       data-testid="transaction-list-container"
     >
-      <div className="flex flex-col gap-5">
-        {Object.entries(groups).map(([date, rows]) => (
-          <section className="flex flex-col gap-2" key={date}>
-            {!compact ? (
-              <p className="text-muted-foreground text-xs font-semibold uppercase tracking-normal px-1">
-                {formatTransactionGroupDate(date)}
-              </p>
-            ) : null}
-            <div className="border-border/80 bg-card overflow-hidden rounded-2xl border shadow-sm shadow-black/5 divide-y divide-border/60">
-              {rows.map((transaction) => {
-                const isIncome = transaction.type === "income";
-                const Icon = isIncome ? ArrowDownLeftIcon : ArrowUpRightIcon;
-
-                // Edit action button for swipe reveal (mobile)
-                const leftSwipeAction = (
-                  <Link
-                    href={`/transactions/${transaction.id}/edit`}
-                    className="flex size-full items-center justify-center bg-blue-600 text-white"
-                    aria-label="Edit transaction"
-                    data-testid={`swipe-edit-${transaction.id}`}
-                  >
-                    <PencilIcon className="size-4" />
-                  </Link>
-                );
-
-                // Delete action button for swipe reveal (mobile)
-                const rightSwipeAction = (
-                  <DeleteTransactionForm
-                    className="size-full"
-                    transaction={transaction}
-                  >
-                    <button
-                      type="submit"
-                      className="flex size-full items-center justify-center bg-destructive text-destructive-foreground outline-none"
-                      aria-label="Delete transaction"
-                      data-testid={`swipe-delete-${transaction.id}`}
-                    >
-                      <Trash2Icon className="size-4" />
-                    </button>
-                  </DeleteTransactionForm>
-                );
-
-                return (
-                  <div
-                    key={transaction.id}
-                    className="relative group"
-                    data-testid="transaction-row"
-                  >
-                    <Swipeable
-                      leftAction={!compact ? leftSwipeAction : undefined}
-                      rightAction={!compact ? rightSwipeAction : undefined}
-                      className="md:pointer-events-none"
-                    >
-                      <div
-                        className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-muted/40 transition-colors pointer-events-auto"
-                        data-testid={`transaction-item-${transaction.id}`}
-                      >
-                        <div className="flex items-center gap-3 min-w-0 flex-1">
-                          <div
-                            className={cn(
-                              "bg-secondary text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-xl",
-                              isIncome && "bg-teal-600/10 text-teal-600",
-                            )}
-                          >
-                            <Icon className="size-4" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-foreground">
-                              {transaction.merchant_name ||
-                                transaction.note ||
-                                transaction.categories?.name ||
-                                "Transaction"}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5 min-w-0 text-muted-foreground text-xs leading-none">
-                              <span className="truncate max-w-[100px] sm:max-w-none font-medium">
-                                {transaction.accounts?.name ?? "Account"}
-                              </span>
-                              <span className="text-muted-foreground/30 select-none">
-                                •
-                              </span>
-                              {transaction.categories?.name ? (
-                                <>
-                                  <Badge className="inline-flex text-[9px] px-1.5 py-0 rounded bg-secondary text-secondary-foreground shrink-0 font-medium scale-95 origin-left">
-                                    {transaction.categories.name}
-                                  </Badge>
-                                  <span className="text-muted-foreground/30 select-none">
-                                    •
-                                  </span>
-                                </>
-                              ) : null}
-                              {transaction.syncPending && (
-                                <>
-                                  <Badge
-                                    data-testid="sync-pending-badge"
-                                    className="sync-pending border border-yellow-500/50 text-yellow-600 dark:text-yellow-400 gap-1 bg-yellow-500/5 text-[9px] px-1.5 py-0 rounded shrink-0 font-medium scale-95 origin-left"
-                                    aria-label="Sync Pending"
-                                  >
-                                    <CloudIcon className="size-2.5 animate-pulse" />
-                                    Sync Pending
-                                  </Badge>
-                                  <span className="text-muted-foreground/30 select-none">
-                                    •
-                                  </span>
-                                </>
-                              )}
-                              <span className="truncate max-w-[120px] sm:max-w-none">
-                                {transaction.note ?? transaction.date}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <p
-                            className={cn(
-                              "text-sm font-bold tabular-nums text-right",
-                              isIncome ? "text-teal-600" : "text-foreground",
-                            )}
-                          >
-                            {isIncome ? "+" : "-"}
-                            {formatCurrency(transaction.amount)}
-                          </p>
-
-                          {/* Desktop edit/delete trigger icons on hover */}
-                          {!compact && (
-                            <div className="hidden md:flex items-center gap-1 pl-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                              <Button
-                                asChild
-                                size="icon"
-                                variant="ghost"
-                                className="size-8 rounded-lg"
-                              >
-                                <Link
-                                  aria-label="Edit transaction"
-                                  href={`/transactions/${transaction.id}/edit`}
-                                >
-                                  <PencilIcon className="size-3.5" />
-                                </Link>
-                              </Button>
-                              <DeleteTransactionForm transaction={transaction}>
-                                <Button
-                                  aria-label="Delete transaction"
-                                  size="icon"
-                                  type="submit"
-                                  variant="ghost"
-                                  className="size-8 rounded-lg hover:text-destructive"
-                                >
-                                  <Trash2Icon className="size-3.5" />
-                                </Button>
-                              </DeleteTransactionForm>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </Swipeable>
-                  </div>
-                );
-              })}
+      {[...groups].map(([date, rows]) => (
+        <section className="flex flex-col gap-2" key={date}>
+          {compact ? null : (
+            <div className="text-muted-foreground flex justify-between px-1 text-xs font-semibold">
+              <h2>{formatTransactionGroupDate(date)}</h2>
+              <span className="tabular-nums">
+                {formatDayTotal(transactions, date)}
+              </span>
             </div>
-          </section>
-        ))}
-      </div>
+          )}
+          <ul className="border-border bg-card divide-border divide-y overflow-hidden rounded-2xl border shadow-sm">
+            {rows.map((transaction) => (
+              <TransactionRow
+                compact={compact}
+                key={transaction.id}
+                transaction={transaction}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
 
-      {/* Pagination Load More Button */}
-      {hasMore && (
-        <div className="flex justify-center pt-2">
-          <Button
-            variant="outline"
-            onClick={() => setLimit((prev) => prev + 25)}
-            className="w-full max-w-xs active:scale-95 transition-transform font-semibold text-xs h-10 rounded-xl"
-            data-testid="load-more-btn"
-          >
-            Load More Transactions
-          </Button>
-        </div>
-      )}
+      {transactions.length > limit ? (
+        <Button
+          className="h-11 w-full max-w-xs self-center rounded-xl font-semibold"
+          data-testid="load-more-btn"
+          onClick={() => setLimit((current) => current + PAGE_SIZE)}
+          variant="outline"
+        >
+          Load More Transactions
+        </Button>
+      ) : null}
     </div>
   );
+}
+
+// What the day added up to; money moved between your own accounts is left out.
+function formatDayTotal(transactions: Transaction[], date: string) {
+  const total = transactions.reduce((sum, t) => {
+    if (t.date !== date || t.type === "transfer") return sum;
+
+    return sum + (t.type === "income" ? t.amount : -t.amount);
+  }, 0);
+
+  return `${total > 0 ? "+" : ""}${formatCurrency(total)}`;
 }

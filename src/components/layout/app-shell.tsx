@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
+import { useAppUiState } from "@/lib/ui/use-app-ui-state";
 
 import { AppNav } from "./app-nav";
 import { AppDrawers } from "./app-drawers";
@@ -24,6 +25,8 @@ type AppShellProps = {
 };
 
 export function AppShell({ children }: AppShellProps) {
+  const { setTransactionDrawerOpen } = useAppUiState();
+
   return (
     <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:pb-8 md:pb-0">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
@@ -45,11 +48,14 @@ export function AppShell({ children }: AppShellProps) {
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <Button asChild className="hidden sm:inline-flex" size="sm">
-                <Link href="/transactions">
-                  <PlusIcon data-icon="inline-start" />
-                  Add
-                </Link>
+              <Button
+                className="hidden sm:inline-flex"
+                onClick={() => setTransactionDrawerOpen(true)}
+                size="sm"
+                type="button"
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add
               </Button>
               <Button
                 asChild

@@ -27,6 +27,7 @@ test.describe("Responsive layout", () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/transactions");
     await page.waitForTimeout(2000);
+    await page.getByTestId("fab-add-transaction").click();
     await expect(page.getByLabel("Amount")).toBeVisible({ timeout: 10_000 });
   });
 });

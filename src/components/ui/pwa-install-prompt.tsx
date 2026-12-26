@@ -36,7 +36,7 @@ export function PwaInstallPrompt({
     >
       <div className="flex flex-col gap-5 pt-4 pb-8 px-2 text-center">
         <div className="mx-auto bg-muted p-4 rounded-full mb-2">
-          <DownloadIcon className="size-8 text-teal-600" />
+          <DownloadIcon className="size-8 text-teal-700" />
         </div>
         <h3 className="text-xl font-bold">Install Expense Manager</h3>
         <p className="text-muted-foreground text-sm px-4">
@@ -119,7 +119,7 @@ export function PwaInstallPrompt({
           aria-label="Download App"
           className="active:scale-95 hover:bg-muted flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all duration-100 bg-background text-muted-foreground hover:text-foreground border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <DownloadIcon className="size-5 text-teal-600" />
+          <DownloadIcon className="size-5 text-teal-700" />
           <span className="text-[0.72rem] font-semibold leading-tight">
             Download
           </span>
