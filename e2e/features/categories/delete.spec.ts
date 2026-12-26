@@ -6,6 +6,8 @@ test.describe("Categories - Delete", () => {
   const name = `${TEST_CATEGORY.name}-${uid}`;
 
   test("soft-deletes a user-created category", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/categories");
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Save category" }).click();

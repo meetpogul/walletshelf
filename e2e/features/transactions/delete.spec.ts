@@ -34,12 +34,21 @@ test.describe("Transactions - Delete", () => {
     await addTransaction(page, { amount: "1500", merchant });
     await page.goto("/transactions");
 
-    await page
-      .getByLabel("Delete transaction")
-      .first()
-      .waitFor({ state: "attached", timeout: 10_000 });
-    await page.getByLabel("Delete transaction").first().click();
-    // Note: soft-delete is blocked by Supabase RLS policy on "transactions" table.
-    // The test verifies the delete button exists and can be clicked (UI interaction works).
+    const rows = page
+      .getByTestId("transaction-row")
+      .filter({ hasText: merchant });
+    await expect(rows).toHaveCount(1);
+
+    // With a mouse the buttons appear on the row; swiping is for touch.
+    await rows.hover();
+    await rows
+      .locator('[data-testid^="transaction-item-"]')
+      .getByRole("button", { name: "Delete transaction" })
+      .click();
+
+    await expect(rows).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(rows).toHaveCount(0);
   });
 });

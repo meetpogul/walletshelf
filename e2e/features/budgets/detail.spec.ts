@@ -87,7 +87,12 @@ test.describe("Budget Detail", () => {
     await page.waitForTimeout(1500);
 
     // click aria-label="View budget"
-    await page.getByLabel("View budget").first().click();
+    await page
+      .locator("div.bg-card")
+      .filter({ hasText: categoryName })
+      .getByLabel("View budget")
+      .first()
+      .click();
 
     // URL is /budgets/[id]
     await expect(page).toHaveURL(/\/budgets\/.+/);

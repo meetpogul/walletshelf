@@ -15,6 +15,7 @@ test.describe("Categories - Edit", () => {
 
     await page.getByRole("link", { name: `Edit ${name}` }).click();
     await page.waitForURL(/edit=/);
+    await expect(page.getByLabel("Name")).toHaveValue(name);
 
     await page.getByLabel("Name").fill(`${name}-Updated`);
     await page.getByRole("button", { name: "Update category" }).click();

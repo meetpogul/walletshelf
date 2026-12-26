@@ -109,7 +109,9 @@ test.describe("Transactions - Filters", () => {
     await page.getByRole("button", { name: "Apply" }).click();
 
     // Merchant 1 should be visible, Merchant 2 should NOT
-    await expect(page.getByText(merchant)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(merchant).first()).toBeVisible({
+      timeout: 10_000,
+    });
     await expect(page.getByText(merchant2)).not.toBeVisible();
   });
 

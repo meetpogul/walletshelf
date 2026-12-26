@@ -7,6 +7,8 @@ test.describe("Goals - Delete", () => {
   const goalName = `${TEST_GOAL.name}-${uid}`;
 
   test("deletes a goal", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=goals");
     await page.waitForTimeout(1500);
     await fillGoalForm(page, {

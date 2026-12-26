@@ -39,7 +39,10 @@ export async function createAccount(page: Page, name: string) {
 export async function mobileCreateAccount(page: Page, name: string) {
   await page.goto("/accounts");
   await page.waitForTimeout(2000);
-  await page.getByRole("button", { name: /^add$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^add( \w+)?$/i })
+    .first()
+    .click();
   await page.waitForTimeout(1500);
   const drawer = page.getByRole("dialog", { name: /add account/i });
   await drawer.getByLabel("Name").fill(name);
@@ -56,7 +59,10 @@ export async function mobileCreateCategory(
 ) {
   await page.goto("/categories");
   await page.waitForTimeout(2000);
-  await page.getByRole("button", { name: /^add$/i }).first().click();
+  await page
+    .getByRole("button", { name: /^add( \w+)?$/i })
+    .first()
+    .click();
   await page.waitForTimeout(1500);
   const drawer = page.getByRole("dialog", { name: /add category/i });
   await drawer.getByLabel("Name").fill(name);

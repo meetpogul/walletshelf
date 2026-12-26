@@ -31,6 +31,11 @@ test.describe.serial("Loan lifecycle", () => {
     await financeCard(page, loanName)
       .getByRole("link", { name: "Edit loan" })
       .click();
+    await expect(
+      page.getByRole("button", { name: "Update loan" }),
+    ).toBeVisible();
+    // The form opens filled with the entry being edited.
+    await expect(page.getByLabel("Loan name")).not.toHaveValue("");
     await page.getByLabel("Loan name").fill(updatedName);
     await page.getByRole("button", { name: "Update loan" }).click();
 

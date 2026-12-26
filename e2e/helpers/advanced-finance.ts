@@ -33,7 +33,10 @@ export async function createDebt(
   await page
     .getByLabel("Opening direction")
     .selectOption(input.type ?? "i_owe");
-  await page.getByLabel("Account").selectOption({ label: input.accountName });
+  // Each debt card has its own Account field, so name the new-debt one.
+  await page
+    .locator("#debt_account_id")
+    .selectOption({ label: input.accountName });
   await page.getByRole("button", { name: "Create debt account" }).click();
   await expect(page.getByText("Debt saved.")).toBeVisible();
   await expect(

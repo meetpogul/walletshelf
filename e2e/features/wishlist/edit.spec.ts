@@ -26,6 +26,9 @@ test.describe("Wishlist - Edit", () => {
     });
 
     await page.getByRole("link", { name: /edit/i }).first().click();
+    await expect(
+      page.getByRole("button", { name: "Update item" }),
+    ).toBeVisible();
     const updatedName = `${itemName}-Updated`;
     await page.getByRole("textbox", { name: "Item" }).fill(updatedName);
     await page.getByRole("button", { name: "Update item" }).click();

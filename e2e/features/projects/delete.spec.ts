@@ -6,6 +6,8 @@ test.describe("Projects - Delete", () => {
   const projectName = `${TEST_PROJECT.name}-${uid}`;
 
   test("deletes a project", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=projects");
     await page.waitForTimeout(1500);
     await page.getByLabel("Name").first().fill(projectName);

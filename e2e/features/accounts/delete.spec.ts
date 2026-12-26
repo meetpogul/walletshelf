@@ -6,6 +6,8 @@ test.describe("Accounts - Delete", () => {
   const name = `${TEST_ACCOUNT.name}-${uid}`;
 
   test("soft-deletes account", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/accounts");
     await page.waitForTimeout(1500);
     await page

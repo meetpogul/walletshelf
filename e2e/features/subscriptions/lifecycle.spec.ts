@@ -23,6 +23,11 @@ test.describe.serial("Subscription lifecycle", () => {
     await financeCard(page, name)
       .getByRole("link", { name: "Edit subscription" })
       .click();
+    await expect(
+      page.getByRole("button", { name: "Update subscription" }),
+    ).toBeVisible();
+    // The form opens filled with the entry being edited.
+    await expect(page.getByLabel("Subscription name")).not.toHaveValue("");
     await page.getByLabel("Subscription name").fill(updatedName);
     await page.getByRole("button", { name: "Update subscription" }).click();
 

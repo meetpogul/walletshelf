@@ -19,8 +19,8 @@ test.describe("Mobile Add Buttons", () => {
       await page.goto(route);
       await page.waitForTimeout(2000);
       const addBtn = page
-        .getByRole("link", { name: "Add", exact: true })
-        .or(page.getByRole("button", { name: "Add", exact: true }));
+        .getByRole("link", { name: /^add( \w+)?$/i })
+        .or(page.getByRole("button", { name: /^add( \w+)?$/i }));
       await expect(addBtn.first()).toBeVisible({ timeout: 10_000 });
     });
   }
@@ -29,7 +29,7 @@ test.describe("Mobile Add Buttons", () => {
     await page.goto("/accounts");
     await page.waitForTimeout(2000);
     const addBtn = page
-      .getByRole("button", { name: /^add$/i })
+      .getByRole("button", { name: /^add( \w+)?$/i })
       .or(page.getByRole("link", { name: /add/i }));
     await addBtn.first().click();
     await page.waitForTimeout(500);

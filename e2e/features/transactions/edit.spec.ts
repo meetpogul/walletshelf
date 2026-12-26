@@ -32,7 +32,13 @@ test.describe("Transactions - Edit", () => {
 
     await page.goto("/transactions");
     await page.waitForTimeout(1500);
-    await page.getByRole("link", { name: /edit/i }).first().click();
+    // With a mouse the buttons appear on the row; swiping is for touch.
+    const row = page.getByTestId("transaction-row").first();
+    await row.hover();
+    await row
+      .locator('[data-testid^="transaction-item-"]')
+      .getByRole("link", { name: "Edit transaction" })
+      .click();
     await page.waitForURL(/\/transactions\/.+\/edit/, { timeout: 10_000 });
 
     const newAmount = "999";

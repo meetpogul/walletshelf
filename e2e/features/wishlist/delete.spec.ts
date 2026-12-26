@@ -6,6 +6,8 @@ test.describe("Wishlist - Delete", () => {
   const itemName = `${TEST_WISHLIST.name}-${uid}`;
 
   test("deletes a wishlist item", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=wishlist");
     await page.waitForTimeout(1500);
     await page.getByRole("textbox", { name: "Item" }).fill(itemName);

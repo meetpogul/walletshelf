@@ -20,7 +20,7 @@ test.describe("Responsive layout", () => {
       name: "Main Desktop Navigation",
     });
     await expect(desktopNav).toBeVisible({ timeout: 10_000 });
-    await expect(desktopNav.locator("a")).toHaveCount(10);
+    await expect(desktopNav.locator("a")).toHaveCount(8);
   });
 
   test("create transaction form fits mobile viewport", async ({ page }) => {

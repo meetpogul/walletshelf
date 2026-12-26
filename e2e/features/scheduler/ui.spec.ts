@@ -45,6 +45,8 @@ test.describe.serial("Finance schedules", () => {
   test("creates, edits, and pauses a fixed money schedule", async ({
     page,
   }) => {
+    // Pausing asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     const name = `E2E-TEST-Schedule-${uid}`;
     await createMoneySchedule(page, {
       accountName,
@@ -86,7 +88,9 @@ test.describe.serial("Finance schedules", () => {
     await expect(
       page.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
-    await expect(scheduleCard(page, name).getByText("Reminder")).toBeVisible();
+    await expect(
+      scheduleCard(page, name).getByText("Reminder", { exact: true }),
+    ).toBeVisible();
   });
 
   test("validates a zero fixed amount", async ({ page }) => {

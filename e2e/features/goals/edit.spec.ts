@@ -29,6 +29,9 @@ test.describe("Goals - Edit", () => {
     });
 
     await page.getByRole("link", { name: /edit/i }).first().click();
+    await expect(
+      page.getByRole("button", { name: "Update goal" }),
+    ).toBeVisible();
     const updatedName = `${goalName}-Updated`;
     await page.getByLabel("Name").first().fill(updatedName);
     await page.getByRole("button", { name: "Update goal" }).click();
