@@ -117,6 +117,7 @@ export function ProjectList({ projects }: ProjectListProps) {
                 <OfflineActionForm
                   action={deleteProjectAction}
                   actionName="deleteProjectAction"
+                  confirmMessage={`Delete the project ${project.name}? Its transactions are not deleted.`}
                   invalidateKeys={[["projects"]]}
                   store="projects"
                 >

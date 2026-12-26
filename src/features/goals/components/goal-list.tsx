@@ -124,6 +124,7 @@ export function GoalList({ goals }: GoalListProps) {
                   <OfflineActionForm
                     action={deleteGoalAction}
                     actionName="deleteGoalAction"
+                    confirmMessage={`Delete the goal ${goal.name}? You can't undo this.`}
                     invalidateKeys={[["goals"], ["insights"]]}
                     store="goals"
                   >

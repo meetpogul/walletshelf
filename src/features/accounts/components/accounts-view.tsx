@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
@@ -31,36 +32,28 @@ export function AccountsView() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal">Accounts</h1>
-            <p className="text-muted-foreground text-sm">
-              Keep balances simple and current.
-            </p>
-          </div>
-          <MobileFormDrawer
-            modalId="account"
-            title={editingAccount ? "Edit account" : "Add account"}
-            trigger={
-              <Button asChild className="sm:hidden">
-                <div>
-                  <PlusIcon data-icon="inline-start" />
-                  Add
-                </div>
-              </Button>
-            }
-          >
-            <AccountFormContainer account={editingAccount} />
-          </MobileFormDrawer>
-        </div>
+        <PageHeader
+          action={
+            <MobileFormDrawer
+              closeHref={editingAccount ? "/accounts" : undefined}
+              modalId="account"
+              noun="account"
+              title={editingAccount ? "Edit account" : "Add account"}
+            >
+              <AccountFormContainer account={editingAccount} />
+            </MobileFormDrawer>
+          }
+          description="Keep balances simple and current."
+          title="Accounts"
+        />
         {accounts.length > 0 ? (
           <div className="grid gap-3">
             {accounts.map((account) => (
               <Card
-                className="overflow-hidden shadow-sm shadow-black/5"
+                className="overflow-hidden py-0 shadow-sm shadow-black/5"
                 key={account.id}
               >
-                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                <CardContent className="flex items-center justify-between gap-3 p-3 sm:p-4">
                   <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
                       <p className="truncate text-sm font-medium">
@@ -72,7 +65,7 @@ export function AccountsView() {
                       {account.type.replace("_", " ")}
                     </p>
                   </div>
-                  <div className="flex min-w-0 items-center justify-between gap-2 sm:shrink-0 sm:justify-end sm:gap-3">
+                  <div className="flex shrink-0 items-center gap-1 sm:gap-3">
                     <p
                       className={`text-sm font-semibold tabular-nums ${account.balance < 0 ? "text-rose-600" : "text-teal-700"}`}
                     >
@@ -89,6 +82,7 @@ export function AccountsView() {
                     <OfflineActionForm
                       action={softDeleteAccountAction}
                       actionName="softDeleteAccountAction"
+                      confirmMessage={`Delete ${account.name}? Its balance leaves your total. Past transactions stay in your history.`}
                       invalidateKeys={[["accounts"], ["dashboard"]]}
                       store="accounts"
                     >

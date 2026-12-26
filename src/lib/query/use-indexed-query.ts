@@ -219,11 +219,19 @@ export function useIndexedDetailQuery<
   });
 }
 
+function loadFailureMessage(status: number) {
+  if (status === 401) return "Your sign-in has expired. Sign in again.";
+  if (status === 429) return "Too many requests. Wait a minute, then retry.";
+
+  return "Couldn't load the latest data.";
+}
+
 export async function fetchJson<TData>(url: string): Promise<TData> {
   const response = await fetch(url);
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch ${url}`);
+    // Shown to the person as it is, so it says what to do.
+    throw new Error(loadFailureMessage(response.status));
   }
 
   return response.json() as Promise<TData>;

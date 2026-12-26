@@ -1,9 +1,8 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { PlusIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileFormDrawer } from "@/components/ui/mobile-form-drawer";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
@@ -29,31 +28,23 @@ export function BudgetsView() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
       <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal">Budgets</h1>
-            <p className="text-muted-foreground text-sm">
-              Compare limits and spot categories that need attention.
-            </p>
-          </div>
-          <MobileFormDrawer
-            modalId="budget"
-            title={editingBudget ? "Edit budget" : "Add budget"}
-            trigger={
-              <Button asChild className="sm:hidden">
-                <div>
-                  <PlusIcon data-icon="inline-start" />
-                  Add
-                </div>
-              </Button>
-            }
-          >
-            <BudgetFormContainer
-              budget={editingBudget}
-              categories={categoryRows}
-            />
-          </MobileFormDrawer>
-        </div>
+        <PageHeader
+          action={
+            <MobileFormDrawer
+              closeHref={editingBudget ? "/budgets" : undefined}
+              modalId="budget"
+              noun="budget"
+              title={editingBudget ? "Edit budget" : "Add budget"}
+            >
+              <BudgetFormContainer
+                budget={editingBudget}
+                categories={categoryRows}
+              />
+            </MobileFormDrawer>
+          }
+          description="Compare limits and spot categories that need attention."
+          title="Budgets"
+        />
         <BudgetList budgets={budgetRows} />
       </section>
       <aside id="add-budget" className="hidden scroll-mt-24 xl:block">

@@ -41,7 +41,7 @@ export function NotificationCenter({
             {unreadCount > 0 ? <Badge>{unreadCount} unread</Badge> : null}
           </div>
           <p className="text-muted-foreground text-sm">
-            Push delivery can fail; this in-app history remains authoritative.
+            Reminders stay listed here even if a phone alert does not arrive.
           </p>
         </div>
         {unreadCount > 0 ? (

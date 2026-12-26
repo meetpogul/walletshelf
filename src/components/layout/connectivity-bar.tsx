@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { notifyManager, QueryClientContext } from "@tanstack/react-query";
+import { useContext, useState, useSyncExternalStore } from "react";
 import { CheckIcon, CloudOffIcon, RefreshCwIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function ConnectivityBar() {
   );
   const { isOnline, needsSignIn, notice, syncing, undo } = useSync();
   const outbox = useOutbox();
+  const load = useLoadFailure();
   const [showFailed, setShowFailed] = useState(false);
 
   const failed = outbox.filter((mutation) => mutation.status === "failed");
@@ -32,12 +34,21 @@ export function ConnectivityBar() {
 
   if (
     !mounted ||
-    (isOnline && !needsSignIn && !notice && !waiting && !failed.length)
+    (isOnline &&
+      !needsSignIn &&
+      !notice &&
+      !waiting &&
+      !failed.length &&
+      !load.message)
   ) {
     return null;
   }
 
-  const warning = !isOnline || needsSignIn || failed.length > 0;
+  // Offline and sync problems explain themselves; this covers the rest.
+  const loadMessage =
+    !notice && isOnline && !needsSignIn && !failed.length ? load.message : null;
+  const warning =
+    !isOnline || needsSignIn || failed.length > 0 || Boolean(loadMessage);
   const message = notice
     ? notice
     : !isOnline
@@ -48,9 +59,11 @@ export function ConnectivityBar() {
         ? "Sign in again to sync your changes."
         : failed.length
           ? `${count(failed.length)} could not be saved.`
-          : syncing
-            ? "Syncing changes..."
-            : `${count(waiting)} waiting to sync.`;
+          : loadMessage
+            ? loadMessage
+            : syncing
+              ? "Syncing changes..."
+              : `${count(waiting)} waiting to sync.`;
 
   return (
     <div
@@ -70,6 +83,17 @@ export function ConnectivityBar() {
           <CloudOffIcon className="size-4 shrink-0" />
         )}
         <span role="status">{message}</span>
+        {loadMessage ? (
+          <Button
+            className="ml-auto"
+            onClick={load.retry}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Retry
+          </Button>
+        ) : null}
         {notice && undo ? (
           <Button
             className="ml-auto"
@@ -137,6 +161,32 @@ export function ConnectivityBar() {
       ) : null}
     </div>
   );
+}
+
+// The first failure among the lists on screen, if any.
+function useLoadFailure() {
+  const queryClient = useContext(QueryClientContext);
+  const message = useSyncExternalStore(
+    (onChange) =>
+      queryClient
+        ?.getQueryCache()
+        .subscribe(notifyManager.batchCalls(onChange)) ?? (() => undefined),
+    () =>
+      queryClient
+        ?.getQueryCache()
+        .findAll({ type: "active" })
+        .find((query) => query.state.status === "error")?.state.error
+        ?.message ?? null,
+    () => null,
+  );
+
+  return {
+    message,
+    retry: () =>
+      void queryClient?.refetchQueries({
+        predicate: (query) => query.state.status === "error",
+      }),
+  };
 }
 
 function count(changes: number) {

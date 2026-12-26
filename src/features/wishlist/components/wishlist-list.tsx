@@ -106,6 +106,7 @@ export function WishlistList({ items }: WishlistListProps) {
                 <OfflineActionForm
                   action={deleteWishlistItemAction}
                   actionName="deleteWishlistItemAction"
+                  confirmMessage={`Remove ${item.name} from your wishlist?`}
                   invalidateKeys={[["wishlist"], ["goals"]]}
                   store="wishlist"
                 >

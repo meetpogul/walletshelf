@@ -42,3 +42,22 @@ server action there showed "This page couldn't load" and lost the entry.
 **Decision:** one path for all cases: outbox, then `/api/sync/transactions`. An
 API route rather than a server action, so entries queued before a deployment can
 still be sent after it.
+
+## How do money forms avoid recording a payment twice? (2026-12-26)
+
+**Evidence:** with the reply dropped after the server had saved, pressing Save
+again stored a loan or debt payment twice. A double tap did the same.
+
+**Decision:** the form sends a `request_id` that stays the same until a save
+succeeds, and the database function ignores an id it has already applied
+(`record_loan_payment`, `claim_request`). Accounts, budgets, goals and the
+other non-money forms do not have this yet.
+
+## What does deleting a loan or debt entry do? (2026-12-26)
+
+**Evidence:** deleting the transaction returned the money to the account but left
+the loan or debt showing the payment.
+
+**Decision:** `delete_transaction` also reverses the linked loan or debt record,
+and marks a linked scheduled event as skipped so it is not posted again. Changing
+the amount or type of such an entry is refused; delete it and record it again.

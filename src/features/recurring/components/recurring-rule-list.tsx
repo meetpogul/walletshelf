@@ -103,6 +103,7 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                     <OfflineActionForm
                       action={deactivateRecurringRuleAction}
                       actionName="deactivateRecurringRuleAction"
+                      confirmMessage={`Stop ${rule.name}? No more reminders or entries are created. Past ones stay.`}
                       invalidateKeys={[["schedules"], ["insights"]]}
                       store="recurring_rules"
                     >

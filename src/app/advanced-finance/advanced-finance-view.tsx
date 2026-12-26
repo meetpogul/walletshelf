@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PlusIcon } from "lucide-react";
 import { useMemo } from "react";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MobileFormDrawer } from "@/components/ui/mobile-form-drawer";
@@ -38,6 +38,13 @@ const sections: Array<{ id: AdvancedFinanceSection; label: string }> = [
   { id: "subscriptions", label: "Subscriptions" },
   { id: "schedules", label: "Schedules" },
 ];
+
+const NOUNS: Record<AdvancedFinanceSection, string> = {
+  debts: "debt",
+  loans: "loan",
+  schedules: "schedule",
+  subscriptions: "subscription",
+};
 
 export function AdvancedFinanceView() {
   const searchParams = useSearchParams();
@@ -115,6 +122,14 @@ export function AdvancedFinanceView() {
         : activeSection === "subscriptions"
           ? subscriptions.isLoading && subscriptionRows.length === 0
           : schedules.isLoading && scheduleRows.length === 0;
+  const isEditing = Boolean(
+    {
+      debts: editingDebt,
+      loans: editingLoan,
+      schedules: editingSchedule,
+      subscriptions: editingSubscription,
+    }[activeSection],
+  );
   const title =
     activeSection === "loans"
       ? editingLoan
@@ -135,43 +150,37 @@ export function AdvancedFinanceView() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
       <section className="flex flex-col gap-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-normal">
-              Advanced finance
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              Keep liabilities and recurring commitments easy to scan.
-            </p>
-          </div>
-          <MobileFormDrawer
-            modalId={activeSection}
-            title={title}
-            trigger={
-              <Button asChild className="sm:hidden">
-                <div>
-                  <PlusIcon data-icon="inline-start" />
-                  Add
-                </div>
-              </Button>
-            }
-          >
-            <AdvancedFinanceForm
-              accounts={accountRows}
-              activeSection={activeSection}
-              categories={categoryRows}
-              editingDebt={editingDebt}
-              editingLoan={editingLoan}
-              editingSchedule={editingSchedule}
-              editingSubscription={editingSubscription}
-            />
-          </MobileFormDrawer>
-        </div>
-        <div className="bg-muted grid w-full grid-cols-4 gap-1 rounded-lg border p-1 sm:w-fit sm:auto-cols-max sm:grid-flow-col sm:grid-cols-none">
+        <PageHeader
+          action={
+            <MobileFormDrawer
+              closeHref={
+                isEditing
+                  ? `/advanced-finance?section=${activeSection}`
+                  : undefined
+              }
+              modalId={activeSection}
+              noun={NOUNS[activeSection]}
+              title={title}
+            >
+              <AdvancedFinanceForm
+                accounts={accountRows}
+                activeSection={activeSection}
+                categories={categoryRows}
+                editingDebt={editingDebt}
+                editingLoan={editingLoan}
+                editingSchedule={editingSchedule}
+                editingSubscription={editingSubscription}
+              />
+            </MobileFormDrawer>
+          }
+          description="Loans, debts, subscriptions and bills in one place."
+          title="Advanced finance"
+        />
+        <div className="bg-muted flex w-full gap-1 rounded-lg border p-1 sm:w-fit">
           {sections.map((section) => (
             <Link
               className={cn(
-                "h-10 rounded-md px-3 py-2 text-center text-sm font-medium transition-colors sm:h-9",
+                "h-10 flex-auto rounded-md px-1.5 py-2 text-center text-[0.8rem] font-medium whitespace-nowrap transition-colors sm:h-9 sm:px-3 sm:text-sm",
                 activeSection === section.id
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
@@ -237,8 +246,7 @@ export function AdvancedFinanceView() {
               <div>
                 <h2 className="text-base font-semibold">Bills and reminders</h2>
                 <p className="text-muted-foreground text-sm">
-                  Standard schedules live inside Finance and use the same
-                  scheduler as loans, debts, and subscriptions.
+                  Rent, salary and anything else that repeats.
                 </p>
               </div>
               <RecurringRuleList rules={visibleSchedules} />
