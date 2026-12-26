@@ -60,6 +60,10 @@ export function OfflineActionForm({
       if (typeof navigator === "undefined" || navigator.onLine !== false) {
         try {
           await action(formData);
+          // The server's page cache does not reach the lists held here.
+          for (const queryKey of invalidateKeys) {
+            void queryClient?.invalidateQueries({ queryKey });
+          }
           await successHaptic();
           return;
         } catch (err) {

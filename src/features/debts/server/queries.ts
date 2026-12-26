@@ -7,11 +7,18 @@ import { debtEventFromRow } from "../infrastructure/debt-row.mapper";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export async function getDebts(supabase: SupabaseClient) {
-  const { data, error } = await supabase
-    .from("debt_account_balances")
-    .select("*")
-    .eq("is_deleted", false)
+// Archived debts are kept for the History view only, not for alerts.
+export async function getDebts(
+  supabase: SupabaseClient,
+  { includeArchived = false }: { includeArchived?: boolean } = {},
+) {
+  let query = supabase.from("debt_account_balances").select("*");
+
+  query = includeArchived
+    ? query.or("is_deleted.eq.false,status.eq.archived")
+    : query.eq("is_deleted", false);
+
+  const { data, error } = await query
     .order("is_settled", { ascending: true })
     .order("due_date", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });

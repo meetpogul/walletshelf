@@ -8,16 +8,25 @@ import type { Category } from "../domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export const getCategories = cache(async (supabase: SupabaseClient) => {
-  const { data, error } = await supabase
-    .from("categories")
-    .select("*")
-    .order("is_default", { ascending: false })
-    .order("name", { ascending: true });
+export const getCategories = cache(
+  async (supabase: SupabaseClient, since: string | null = null) => {
+    let query = supabase
+      .from("categories")
+      .select("*")
+      .order("is_default", { ascending: false })
+      .order("name", { ascending: true });
 
-  if (error) {
-    throw new Error(error.message);
-  }
+    // A device catching up needs the deleted rows, so it can drop its copy.
+    if (!since) {
+      query = query.is("deleted_at", null);
+    }
 
-  return (data ?? []) as Category[];
-});
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return (data ?? []) as Category[];
+  },
+);

@@ -37,6 +37,7 @@ export function BudgetsView() {
               title={editingBudget ? "Edit budget" : "Add budget"}
             >
               <BudgetFormContainer
+                key={editingBudget?.id ?? "new"}
                 budget={editingBudget}
                 categories={categoryRows}
               />
@@ -56,6 +57,7 @@ export function BudgetsView() {
           </CardHeader>
           <CardContent>
             <BudgetFormContainer
+              key={editingBudget?.id ?? "new"}
               budget={editingBudget}
               categories={categoryRows}
             />

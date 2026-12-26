@@ -40,7 +40,10 @@ export function AccountsView() {
               noun="account"
               title={editingAccount ? "Edit account" : "Add account"}
             >
-              <AccountFormContainer account={editingAccount} />
+              <AccountFormContainer
+                account={editingAccount}
+                key={editingAccount?.id ?? "new"}
+              />
             </MobileFormDrawer>
           }
           description="Keep balances simple and current."
@@ -116,7 +119,10 @@ export function AccountsView() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <AccountFormContainer account={editingAccount} />
+            <AccountFormContainer
+              account={editingAccount}
+              key={editingAccount?.id ?? "new"}
+            />
           </CardContent>
         </Card>
       </aside>

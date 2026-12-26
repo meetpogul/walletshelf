@@ -22,7 +22,7 @@ export function TransactionFilters({
   return (
     <div className="relative -mx-4 px-4 sm:mx-0 sm:px-0">
       <form
-        className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none touch-pan-x"
+        className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none touch-pan-x md:flex-wrap md:overflow-visible"
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",

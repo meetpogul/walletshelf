@@ -301,16 +301,29 @@ function AdvancedFinanceForm({
   editingSubscription,
 }: AdvancedFinanceFormProps) {
   if (activeSection === "loans") {
-    return <LoanFormContainer accounts={accounts} loan={editingLoan} />;
+    return (
+      <LoanFormContainer
+        accounts={accounts}
+        key={editingLoan?.id ?? "new-loan"}
+        loan={editingLoan}
+      />
+    );
   }
 
   if (activeSection === "debts") {
-    return <DebtFormContainer accounts={accounts} debt={editingDebt} />;
+    return (
+      <DebtFormContainer
+        accounts={accounts}
+        debt={editingDebt}
+        key={editingDebt?.id ?? "new-debt"}
+      />
+    );
   }
 
   if (activeSection === "subscriptions") {
     return (
       <SubscriptionFormContainer
+        key={editingSubscription?.id ?? "new-subscription"}
         accounts={accounts}
         categories={categories}
         subscription={editingSubscription}
@@ -320,6 +333,7 @@ function AdvancedFinanceForm({
 
   return (
     <RecurringRuleFormContainer
+      key={editingSchedule?.id ?? "new-schedule"}
       accounts={accounts}
       categories={categories}
       rule={editingSchedule}

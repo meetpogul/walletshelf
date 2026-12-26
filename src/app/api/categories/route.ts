@@ -6,6 +6,6 @@ export function GET(request: Request) {
   const since = getSinceParam(request);
 
   return supabaseJson(async (supabase) =>
-    filterRowsSince(await getCategories(supabase), since),
+    filterRowsSince(await getCategories(supabase, since), since),
   );
 }

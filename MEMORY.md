@@ -61,3 +61,15 @@ the loan or debt showing the payment.
 **Decision:** `delete_transaction` also reverses the linked loan or debt record,
 and marks a linked scheduled event as skipped so it is not posted again. Changing
 the amount or type of such an entry is refused; delete it and record it again.
+
+## 2026-12-26: Browser tests show "Too many requests"
+
+**Question:** why do e2e specs fail with missing text, passing when run alone?
+
+**Evidence:** the app allows 120 reads a minute per user. One full page load
+makes 23 to 32 `/api` calls (many twice: the sync download plus the page's own
+query); clicking through all 8 pages makes only 13. Specs reload constantly, so
+a file, sometimes a single test, runs out. 42 failures in the first full run.
+
+**Decision:** leave the limit alone. Run spec files with pauses, or with
+Playwright `slowMo`. The real fix is fewer calls per page load (open).

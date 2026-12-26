@@ -40,7 +40,10 @@ export function CategoriesView() {
               noun="category"
               title={editingCategory ? "Edit category" : "Add category"}
             >
-              <CategoryFormContainer category={editingCategory} />
+              <CategoryFormContainer
+                category={editingCategory}
+                key={editingCategory?.id ?? "new"}
+              />
             </MobileFormDrawer>
           }
           description="A short list makes quick entry faster."
@@ -118,7 +121,10 @@ export function CategoriesView() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <CategoryFormContainer category={editingCategory} />
+            <CategoryFormContainer
+              category={editingCategory}
+              key={editingCategory?.id ?? "new"}
+            />
           </CardContent>
         </Card>
       </aside>

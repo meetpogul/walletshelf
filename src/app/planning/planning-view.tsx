@@ -164,14 +164,27 @@ function PlanningForm({
   goals,
 }: PlanningFormProps) {
   if (activeSection === "goals") {
-    return <GoalFormContainer goal={editingGoal} />;
+    return (
+      <GoalFormContainer goal={editingGoal} key={editingGoal?.id ?? "new"} />
+    );
   }
 
   if (activeSection === "wishlist") {
-    return <WishlistFormContainer goals={goals} item={editingItem} />;
+    return (
+      <WishlistFormContainer
+        goals={goals}
+        item={editingItem}
+        key={editingItem?.id ?? "new"}
+      />
+    );
   }
 
-  return <ProjectFormContainer project={editingProject} />;
+  return (
+    <ProjectFormContainer
+      key={editingProject?.id ?? "new"}
+      project={editingProject}
+    />
+  );
 }
 
 function getPlanningSection(section: string | null): PlanningSection {
