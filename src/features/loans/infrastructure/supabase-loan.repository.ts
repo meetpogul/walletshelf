@@ -1,15 +1,12 @@
-import { rowFromNewTransaction } from "@/shared/infrastructure/transaction-row.mapper";
-
 import { loanFromRow } from "./loan-row.mapper";
 
-import type { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import type { createClient } from "@/platform/supabase/server";
-import type { LoanInput, LoanPaymentInput } from "../domain/loan.schema";
+import type { LoanInput } from "../domain/loan.schema";
 import type {
-  LoanRepository,
+  LoanPaymentRecord,
   LoanPaymentRepository,
+  LoanRepository,
 } from "../application/ports";
-import type { NewTransaction } from "@/shared/application/records";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -64,179 +61,40 @@ export class SupabaseLoanRepository
     return loanFromRow(data);
   }
 
-  // Added to the balance inside the database, so a change made on another
-  // device at the same moment is not overwritten.
-  async shiftAccountBalance(accountId: AccountId, delta: number) {
-    const { error } = await this.supabase.rpc("shift_account_balance", {
-      p_account_id: accountId.value,
-      p_delta: delta,
-    });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async insertTransaction(transaction: NewTransaction) {
-    const { data, error } = await this.supabase
-      .from("transactions")
-      .insert(rowFromNewTransaction(transaction))
-      .select("id")
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return { id: String(data.id) };
-  }
-
-  async softDeleteTransaction(transactionId: string, deletedAt: string) {
-    const { error } = await this.supabase
-      .from("transactions")
-      .update({ deleted_at: deletedAt })
-      .eq("id", transactionId);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async insertPayment(
+  async applyPayment(
+    requestId: string | null,
     loanId: string,
-    userId: string,
-    input: LoanPaymentInput & {
-      transactionId: string;
-      outstandingAfter: number;
-    },
+    payment: LoanPaymentRecord,
   ) {
-    const { error } = await this.supabase.from("loan_payments").insert({
-      extra_amount: input.extraAmount,
-      interest_amount: input.interestAmount,
-      loan_id: loanId,
-      note: input.note,
-      outstanding_after: input.outstandingAfter,
-      payment_date: input.paymentDate,
-      payment_type: input.paymentType,
-      principal_amount: input.principalAmount,
-      total_amount: input.totalAmount,
-      transaction_id: input.transactionId,
-      user_id: userId,
+    const { error } = await this.supabase.rpc("record_loan_payment", {
+      p_id: requestId,
+      p_loan_id: loanId,
+      p_payment: {
+        account_id: payment.accountId,
+        category_id: payment.categoryId,
+        close_status: payment.closeStatus,
+        emi_amount: payment.emiAmount,
+        expected_months_paid: payment.expectedMonthsPaid,
+        expected_outstanding: payment.expectedOutstanding,
+        extra_amount: payment.extraAmount,
+        interest_amount: payment.interestAmount,
+        merchant_name: payment.merchantName,
+        next_emi_date: payment.nextEmiDate,
+        note: payment.note,
+        outstanding_after: payment.outstandingAfter,
+        payment_date: payment.paymentDate,
+        payment_type: payment.paymentType,
+        prepayment_mode: payment.prepaymentMode,
+        principal_amount: payment.principalAmount,
+        splits: payment.splits.map((split) => ({
+          amount: split.amount,
+          category_id: split.categoryId,
+          label: split.label,
+        })),
+        tenure_months: payment.tenureMonths,
+        total_amount: payment.totalAmount,
+      },
     });
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async insertTransactionSplits(
-    transactionId: string,
-    splits: Array<{
-      amount: number;
-      categoryId: string | null;
-      label: string;
-    }>,
-  ) {
-    const rows = splits
-      .filter((split) => split.amount > 0)
-      .map((split) => ({
-        amount: split.amount,
-        category_id: split.categoryId,
-        label: split.label,
-        transaction_id: transactionId,
-      }));
-
-    if (rows.length === 0) return;
-
-    const { error } = await this.supabase
-      .from("transaction_splits")
-      .insert(rows);
-
-    if (error) throw new Error(error.message);
-  }
-
-  async insertPrepayment(input: {
-    amount: number;
-    loanId: string;
-    mode: "reduce_emi" | "reduce_tenure";
-    notes: string | null;
-    paymentDate: string;
-    transactionId: string;
-  }) {
-    const { error } = await this.supabase.from("loan_prepayments").insert({
-      amount: input.amount,
-      loan_id: input.loanId,
-      notes: input.notes,
-      payment_date: input.paymentDate,
-      prepayment_mode: input.mode,
-      transaction_id: input.transactionId,
-    });
-
-    if (error) throw new Error(error.message);
-  }
-
-  async updateLoanPaymentState(
-    loanId: string,
-    state: {
-      emiAmount: number;
-      monthsPaid: number;
-      nextEmiDate: string;
-      outstandingAmount: number;
-      tenureMonths: number;
-    },
-  ) {
-    const { error } = await this.supabase
-      .from("loans")
-      .update({
-        emi_amount: state.emiAmount,
-        months_paid: state.monthsPaid,
-        next_emi_date: state.nextEmiDate,
-        outstanding_amount: state.outstandingAmount,
-        tenure_months: state.tenureMonths,
-      })
-      .eq("id", loanId);
-
-    if (error) throw new Error(error.message);
-  }
-
-  async softDeletePrepaymentByTransaction(
-    transactionId: string,
-    deletedAt: string,
-  ) {
-    const { error } = await this.supabase
-      .from("loan_prepayments")
-      .update({ deleted_at: deletedAt, is_deleted: true })
-      .eq("transaction_id", transactionId);
-
-    if (error) throw new Error(error.message);
-  }
-
-  async softDeletePaymentByTransaction(
-    transactionId: string,
-    deletedAt: string,
-  ) {
-    const { error } = await this.supabase
-      .from("loan_payments")
-      .update({ deleted_at: deletedAt })
-      .eq("transaction_id", transactionId);
-
-    if (error) throw new Error(error.message);
-  }
-
-  async closeLoan(
-    loanId: string,
-    status: "closed" | "foreclosed",
-    closedAt: string,
-  ) {
-    const { error } = await this.supabase
-      .from("loans")
-      .update({
-        closed_at: closedAt,
-        is_active: false,
-        outstanding_amount: 0,
-        status,
-      })
-      .eq("id", loanId);
 
     if (error) throw new Error(error.message);
   }

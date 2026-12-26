@@ -49,7 +49,8 @@ export function validateDebtForm(
       person_name: stringFromFormData(formData, "person_name"),
       repayment_amount: stringFromFormData(formData, "repayment_amount"),
       repayment_enabled: formData.get("repayment_enabled") ?? "false",
-      repayment_frequency: stringFromFormData(formData, "repayment_frequency"),
+      repayment_frequency:
+        stringFromFormData(formData, "repayment_frequency") || "monthly",
       repayment_interval_days: stringFromFormData(
         formData,
         "repayment_interval_days",

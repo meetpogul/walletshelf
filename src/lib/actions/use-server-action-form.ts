@@ -9,6 +9,7 @@ import {
 } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 
+import { REQUEST_ID_FIELD } from "./request-id";
 import { emptyActionState, OFFLINE_ACTION_QUEUED_MESSAGE } from "./state";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 
@@ -37,11 +38,16 @@ export function useServerActionForm(
 ) {
   const queryClient = useContext(QueryClientContext);
   const formRef = useRef<HTMLFormElement>(null);
+  // Stays the same until the entry is safely saved or queued.
+  const requestId = useRef<string | null>(null);
   const [offlineState, setOfflineState] = useState<ActionState | null>(null);
   const [actionState, formAction, isPending] = useActionState(
     async (previousState: ActionState, formData: FormData) => {
       try {
-        return await action(previousState, formData);
+        const result = await action(previousState, formData);
+        if (result.ok) requestId.current = null;
+
+        return result;
       } catch (error) {
         // Wi-Fi without internet: navigator.onLine is true but fetch fails.
         if (!(error instanceof TypeError) || !offlineQueue) throw error;
@@ -56,6 +62,7 @@ export function useServerActionForm(
   async function queueOffline(formData: FormData) {
     if (!offlineQueue) return;
 
+    requestId.current = null;
     await enqueueMutation({
       action: offlineQueue.actionName,
       actionType: "stateful",
@@ -75,6 +82,8 @@ export function useServerActionForm(
     }
 
     const formData = new FormData(formRef.current);
+    requestId.current ??= crypto.randomUUID();
+    formData.set(REQUEST_ID_FIELD, requestId.current);
     const isOffline =
       typeof navigator !== "undefined" && navigator.onLine === false;
 

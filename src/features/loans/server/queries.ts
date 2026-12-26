@@ -101,6 +101,7 @@ export async function getLoanPayments(
     .from("loan_payments")
     .select("*")
     .eq("loan_id", loanId)
+    .is("deleted_at", null)
     .order("payment_date", { ascending: false })
     .order("created_at", { ascending: false });
 

@@ -1,29 +1,22 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { Money } from "@/shared/domain/value-objects";
 import { CreateLoanUseCase } from "../use-cases/create-loan.use-case";
 import { RecordLoanPaymentUseCase } from "../use-cases/record-loan-payment.use-case";
 import { SetLoanActiveUseCase } from "../use-cases/set-loan-active.use-case";
 import { UpdateLoanUseCase } from "../use-cases/update-loan.use-case";
-import type { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import type { LoanInput, LoanPaymentInput } from "../../domain/loan.schema";
 import type { Loan } from "../../domain/types";
-import type { LoanRepository, LoanPaymentRepository } from "../ports";
-import type { NewTransaction } from "@/shared/application/records";
+import type {
+  LoanPaymentRecord,
+  LoanPaymentRepository,
+  LoanRepository,
+} from "../ports";
 
 class InMemoryLoanRepository implements LoanRepository, LoanPaymentRepository {
-  accounts = new Map<string, Money>([["account-1", Money.from(10000)]]);
-  failBalance = false;
   failPayment = false;
-  failCloseLoan = false;
-  failOnUpdateLoanPaymentState = false;
-  failTransactionSplits = false;
-  prepaymentSoftDeleted = false;
   loans = new Map<string, Loan>();
-  payments: Array<Record<string, unknown>> = [];
-  transactions = new Map<
-    string,
-    NewTransaction & { deleted_at: string | null }
-  >();
+  payments: Array<
+    LoanPaymentRecord & { loanId: string; requestId: string | null }
+  > = [];
 
   async create(input: LoanInput & { userId: string }) {
     this.loans.set("loan-1", loanFromInput(input, "loan-1"));
@@ -43,101 +36,15 @@ class InMemoryLoanRepository implements LoanRepository, LoanPaymentRepository {
     }
     return loan;
   }
-  async shiftAccountBalance(accountId: AccountId, delta: number) {
-    if (this.failBalance) {
-      throw new Error("Injected balance failure");
-    }
-    const balance = this.accounts.get(accountId.value);
-    if (!balance) {
-      throw new Error(`Missing account ${accountId.value}`);
-    }
-    this.accounts.set(accountId.value, balance.add(Money.from(delta)));
-  }
-  async insertTransaction(transaction: NewTransaction) {
-    const id = `transaction-${this.transactions.size + 1}`;
-    this.transactions.set(id, { ...transaction, deleted_at: null });
-    return { id };
-  }
-  async softDeleteTransaction(transactionId: string, deletedAt: string) {
-    const existing = this.transactions.get(transactionId);
-    if (existing) {
-      this.transactions.set(transactionId, {
-        ...existing,
-        deleted_at: deletedAt,
-      });
-    }
-  }
-  async insertPayment(
+  async applyPayment(
+    requestId: string | null,
     loanId: string,
-    userId: string,
-    input: LoanPaymentInput & {
-      transactionId: string;
-      outstandingAfter: number;
-    },
+    payment: LoanPaymentRecord,
   ) {
     if (this.failPayment) {
       throw new Error("Injected payment failure");
     }
-    this.payments.push({ loanId, userId, ...input });
-  }
-  async insertTransactionSplits() {
-    if (this.failTransactionSplits) {
-      throw new Error("Injected transaction splits failure");
-    }
-  }
-  async insertPrepayment() {}
-  async updateLoanPaymentState(
-    loanId: string,
-    state: {
-      emiAmount: number;
-      monthsPaid: number;
-      nextEmiDate: string;
-      outstandingAmount: number;
-      tenureMonths: number;
-    },
-  ) {
-    if (this.failOnUpdateLoanPaymentState) {
-      throw new Error("Injected updateLoanPaymentState failure");
-    }
-    const loan = await this.getPaymentLoan(loanId);
-    this.loans.set(loanId, {
-      ...loan,
-      emi_amount: state.emiAmount,
-      months_paid: state.monthsPaid,
-      next_emi_date: state.nextEmiDate,
-      outstanding_amount: state.outstandingAmount,
-      tenure_months: state.tenureMonths,
-    });
-  }
-  async softDeletePrepaymentByTransaction() {
-    this.prepaymentSoftDeleted = true;
-  }
-  async softDeletePaymentByTransaction(
-    transactionId: string,
-    deletedAt: string,
-  ) {
-    const payment = this.payments.find(
-      (row) => row.transactionId === transactionId,
-    );
-    if (payment) {
-      payment.deletedAt = deletedAt;
-    }
-  }
-  async closeLoan(
-    loanId: string,
-    status: "closed" | "foreclosed",
-    closedAt: string,
-  ) {
-    if (this.failCloseLoan) {
-      throw new Error("Injected closeLoan failure");
-    }
-    const loan = await this.getPaymentLoan(loanId);
-    this.loans.set(loanId, {
-      ...loan,
-      closed_at: closedAt,
-      is_active: false,
-      status,
-    });
+    this.payments.push({ ...payment, loanId, requestId });
   }
 }
 
@@ -205,166 +112,98 @@ describe("loan use cases", () => {
     await new SetLoanActiveUseCase(repository).execute("loan-1", true);
     expect(repository.loans.get("loan-1")?.is_active).toBe(true);
   });
-  it("records a linked payment transaction and debits the account", async () => {
+  async function pay(changes: Partial<LoanPaymentInput> = {}) {
+    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
+      ...paymentInput,
+      ...changes,
+    });
+
+    return repository.payments[0];
+  }
+
+  it("works out what one payment changes", async () => {
+    expect(await pay({ categoryId: "category-1" })).toMatchObject({
+      closeStatus: null,
+      expectedMonthsPaid: 0,
+      expectedOutstanding: 10000,
+      merchantName: "Bank",
+      nextEmiDate: "2026-07-05",
+      note: "Personal loan payment",
+      outstandingAfter: 9200,
+      requestId: null,
+      totalAmount: 1000,
+    });
+  });
+  it("passes the request id on, so a repeat can be recognised", async () => {
     await new RecordLoanPaymentUseCase(repository).execute(
       "loan-1",
       paymentInput,
+      "request-1",
     );
-    expect(repository.accounts.get("account-1")?.amount).toBe(9000);
-    expect(repository.transactions.get("transaction-1")).toMatchObject({
-      amount: 1000,
-      type: "expense",
-    });
-    expect(repository.payments[0]).toMatchObject({
-      outstandingAfter: 9200,
-      transactionId: "transaction-1",
-    });
+    expect(repository.payments[0]?.requestId).toBe("request-1");
   });
-  it("soft-deletes transaction when balance update fails", async () => {
-    repository.failBalance = true;
-    await expect(
-      new RecordLoanPaymentUseCase(repository).execute("loan-1", paymentInput),
-    ).rejects.toThrow("Injected balance failure");
-    expect(repository.accounts.get("account-1")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-  });
-  it("restores balance and soft-deletes transaction when payment insert fails", async () => {
+  it("lets a failed payment reach the caller", async () => {
     repository.failPayment = true;
-    await expect(
-      new RecordLoanPaymentUseCase(repository).execute("loan-1", paymentInput),
-    ).rejects.toThrow("Injected payment failure");
-    expect(repository.accounts.get("account-1")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
+    await expect(pay()).rejects.toThrow("Injected payment failure");
   });
-  it("records payment with category ID", async () => {
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
-      categoryId: "category-1",
-    });
-    expect(repository.transactions.get("transaction-1")?.category_id).toBe(
-      "category-1",
-    );
-  });
-  it("rolls back loan state when closeLoan fails after payment processing", async () => {
-    repository.failCloseLoan = true;
-    const originalLoan = repository.loans.get("loan-1")!;
-    await expect(
-      new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-        ...paymentInput,
-        paymentType: "foreclosure",
-        principalAmount: 10000,
-        interestAmount: 0,
-        totalAmount: 10000,
-      }),
-    ).rejects.toThrow("Injected closeLoan failure");
-    const restoredLoan = repository.loans.get("loan-1")!;
-    expect(restoredLoan.emi_amount).toBe(originalLoan.emi_amount);
-    expect(restoredLoan.months_paid).toBe(originalLoan.months_paid);
-    expect(restoredLoan.next_emi_date).toBe(originalLoan.next_emi_date);
-    expect(restoredLoan.outstanding_amount).toBe(
-      originalLoan.outstanding_amount,
-    );
-    expect(restoredLoan.tenure_months).toBe(originalLoan.tenure_months);
-    expect(repository.accounts.get("account-1")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-    expect(repository.payments[0]?.deletedAt).toEqual(expect.any(String));
-  });
-  it("rolls back prepayment when subsequent steps fail", async () => {
-    repository.failOnUpdateLoanPaymentState = true;
-    await expect(
-      new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-        ...paymentInput,
-        prepaymentMode: "reduce_emi",
-      }),
-    ).rejects.toThrow("Injected updateLoanPaymentState failure");
-    expect(repository.prepaymentSoftDeleted).toBe(true);
-    expect(repository.accounts.get("account-1")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-    expect(repository.payments[0]?.deletedAt).toEqual(expect.any(String));
-  });
-  it("rolls back payment when transaction splits fail after payment insert", async () => {
-    repository.failTransactionSplits = true;
-    await expect(
-      new RecordLoanPaymentUseCase(repository).execute("loan-1", paymentInput),
-    ).rejects.toThrow("Injected transaction splits failure");
-    expect(repository.accounts.get("account-1")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-    expect(repository.payments[0]?.deletedAt).toEqual(expect.any(String));
-  });
-  it("records payment with charges to cover map callback", async () => {
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
+  it("lists principal, interest and charges as splits", async () => {
+    const payment = await pay({
       charges: [{ amount: 50, label: "Processing fee" }],
       totalAmount: 1050,
     });
-    expect(repository.accounts.get("account-1")?.amount).toBe(8950);
+    expect(payment?.splits.map((split) => [split.label, split.amount])).toEqual(
+      [
+        ["Principal", 800],
+        ["Interest", 200],
+        ["Processing fee", 50],
+      ],
+    );
   });
-  it("records a prepayment with reduce_emi mode", async () => {
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
+  it.each([
+    ["emi", "closed"],
+    ["foreclosure", "foreclosed"],
+  ] as const)("marks a cleared %s as %s", async (paymentType, closeStatus) => {
+    expect(
+      await pay({
+        interestAmount: 0,
+        paymentType,
+        principalAmount: 10000,
+        totalAmount: 10000,
+      }),
+    ).toMatchObject({ closeStatus, outstandingAfter: 0 });
+  });
+  it("lowers the EMI for a reduce_emi prepayment", async () => {
+    const payment = await pay({
+      extraAmount: 2000,
       prepaymentMode: "reduce_emi",
-      extraAmount: 2000,
       totalAmount: 3000,
     });
-    expect(repository.accounts.get("account-1")?.amount).toBe(7000);
-    expect(repository.transactions.get("transaction-1")?.amount).toBe(3000);
+    expect(payment?.outstandingAfter).toBe(7200);
+    expect(payment?.emiAmount).toBeLessThan(1000);
+    expect(payment?.tenureMonths).toBe(12);
   });
-  it("records a prepayment with reduce_tenure mode", async () => {
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
+  it("shortens the tenure for a reduce_tenure prepayment", async () => {
+    const payment = await pay({
+      extraAmount: 2000,
       prepaymentMode: "reduce_tenure",
-      extraAmount: 2000,
       totalAmount: 3000,
     });
-    expect(repository.accounts.get("account-1")?.amount).toBe(7000);
-    expect(repository.transactions.get("transaction-1")?.amount).toBe(3000);
+    expect(payment?.emiAmount).toBe(1000);
+    expect(payment?.tenureMonths).toBeLessThan(12);
   });
-  it("closes loan with closed status when payment clears outstanding balance", async () => {
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
-      paymentType: "emi",
-      principalAmount: 10000,
-      interestAmount: 0,
-      totalAmount: 10000,
-      prepaymentMode: null,
-    });
-    expect(repository.accounts.get("account-1")?.amount).toBe(0);
-    expect(repository.loans.get("loan-1")?.status).toBe("closed");
-  });
-  it("falls back to loan.emi_amount when calculateLoanEmi returns null with reduce_emi", async () => {
-    const loan = repository.loans.get("loan-1")!;
-    repository.loans.set("loan-1", { ...loan, interest_rate: -1 });
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
-      prepaymentMode: "reduce_emi",
-      extraAmount: 2000,
-      totalAmount: 3000,
-    });
-    expect(repository.accounts.get("account-1")?.amount).toBe(7000);
-    expect(repository.loans.get("loan-1")?.emi_amount).toBe(1000);
-  });
-  it("falls back to remainingMonths when calculateRemainingLoanMonths returns null with reduce_tenure", async () => {
-    const loan = repository.loans.get("loan-1")!;
-    repository.loans.set("loan-1", { ...loan, interest_rate: -1 });
-    await new RecordLoanPaymentUseCase(repository).execute("loan-1", {
-      ...paymentInput,
-      prepaymentMode: "reduce_tenure",
-      extraAmount: 2000,
-      totalAmount: 3000,
-    });
-    expect(repository.accounts.get("account-1")?.amount).toBe(7000);
-    expect(repository.loans.get("loan-1")?.tenure_months).toBe(12);
-  });
+  it.each(["reduce_emi", "reduce_tenure"] as const)(
+    "keeps the old figures when %s cannot be worked out",
+    async (prepaymentMode) => {
+      const loan = repository.loans.get("loan-1")!;
+      repository.loans.set("loan-1", { ...loan, interest_rate: -1 });
+      const payment = await pay({
+        extraAmount: 2000,
+        prepaymentMode,
+        totalAmount: 3000,
+      });
+      expect(payment).toMatchObject({ emiAmount: 1000, tenureMonths: 12 });
+    },
+  );
 });
 
 function loanFromInput(

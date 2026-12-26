@@ -1,7 +1,10 @@
 import type { DebtEventInput, DebtInput } from "../domain/debt.schema";
 
 export type DebtRepository = {
-  create(input: DebtInput & { userId: string }): Promise<void>;
+  create(
+    input: DebtInput & { userId: string },
+    requestId?: string | null,
+  ): Promise<void>;
   update(debtId: string, input: DebtInput): Promise<void>;
   setSettled(
     debtId: string,
@@ -12,5 +15,5 @@ export type DebtRepository = {
 };
 
 export type DebtEventRepository = {
-  recordEvent(input: DebtEventInput): Promise<void>;
+  recordEvent(input: DebtEventInput, requestId?: string | null): Promise<void>;
 };

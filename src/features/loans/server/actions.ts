@@ -1,6 +1,7 @@
 "use server";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import {
   revalidateFinancePaths,
@@ -111,7 +112,7 @@ export async function recordLoanPaymentAction(
     const { supabase } = await getSupabaseAndUser();
     await new RecordLoanPaymentUseCase(
       new SupabaseLoanRepository(supabase),
-    ).execute(loanId, parsed.data);
+    ).execute(loanId, parsed.data, requestIdFrom(formData));
     revalidateLoanPaths(loanId);
 
     return actionSuccess("Payment recorded.");

@@ -1,6 +1,7 @@
 "use server";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
@@ -28,6 +29,7 @@ export async function createDebtAction(
     await new CreateDebtUseCase(new SupabaseDebtRepository(supabase)).execute(
       parsed.data,
       userId,
+      requestIdFrom(formData),
     );
     revalidateFinancePaths();
 
@@ -84,7 +86,7 @@ export async function recordDebtEventAction(
     const { supabase } = await getSupabaseAndUser();
     await new RecordDebtEventUseCase(
       new SupabaseDebtRepository(supabase),
-    ).execute(parsed.data);
+    ).execute(parsed.data, requestIdFrom(formData));
     revalidateFinancePaths();
 
     return actionSuccess("Debt event recorded.");
