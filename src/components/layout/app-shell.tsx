@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { signOutAction } from "@/features/auth/server/actions";
+import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
 
 import { AppNav } from "./app-nav";
 import { AppDrawers } from "./app-drawers";
@@ -68,7 +68,7 @@ export function AppShell({ children }: AppShellProps) {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  await signOutAction();
+                  await signOutFromDevice();
                 }}
                 className="hidden md:block"
               >

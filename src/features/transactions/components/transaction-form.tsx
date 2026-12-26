@@ -4,18 +4,16 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as React from "react";
 import { useForm, useWatch } from "react-hook-form";
 
-import {
-  createTransactionAction,
-  updateTransactionAction,
-} from "@/features/transactions/server/actions";
+import { queueTransactionSave } from "@/features/transactions/hooks/queue-transaction-change";
 import { todayInputValue } from "@/features/transactions/domain/format";
 import {
   transactionFormSchema,
   type TransactionFormValues,
 } from "@/features/transactions/domain/transaction.schema";
-import { useServerActionForm } from "@/lib/actions/use-server-action-form";
-import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
-import { OFFLINE_ACTION_QUEUED_MESSAGE } from "@/lib/actions/state";
+import {
+  emptyActionState,
+  OFFLINE_ACTION_QUEUED_MESSAGE,
+} from "@/lib/actions/state";
 import { triggerHaptic } from "@/lib/haptics";
 import { evaluateExpression } from "@/components/ui/keypad";
 
@@ -43,7 +41,7 @@ type TransactionFormProps = {
   formRef: RefObject<HTMLFormElement | null>;
   isPending: boolean;
   state: ActionState;
-  submitFormData: () => void;
+  submitFormData: (amount: string) => void;
 };
 
 const yesterdayInputValue = (): string => {
@@ -51,16 +49,6 @@ const yesterdayInputValue = (): string => {
   d.setDate(d.getDate() - 1);
   return d.toISOString().split("T")[0];
 };
-
-const transactionInvalidateKeys = [
-  ["accounts"],
-  ["budgets"],
-  ["dashboard"],
-  ["goals"],
-  ["insights"],
-  ["projects"],
-  ["transactions"],
-];
 
 export function TransactionForm({
   accounts,
@@ -128,8 +116,12 @@ export function TransactionForm({
     [visibleCategories, transaction],
   );
 
+  const handledState = React.useRef<ActionState | null>(null);
+
   React.useEffect(() => {
-    if (state.ok) {
+    // Once per save: later data refreshes must not clear what is being typed.
+    if (state.ok && handledState.current !== state) {
+      handledState.current = state;
       triggerHaptic(20);
       if (!transaction) {
         reset({
@@ -151,7 +143,7 @@ export function TransactionForm({
         });
       }
     }
-  }, [accounts, categories, reset, state.ok, transaction]);
+  }, [accounts, categories, reset, state, transaction]);
 
   React.useEffect(() => {
     const current = getValues("category_id");
@@ -175,7 +167,7 @@ export function TransactionForm({
 
   const handleFormSubmit = (data: TransactionFormValues) => {
     data.amount = evaluateExpression(String(data.amount));
-    submitFormData();
+    submitFormData(String(data.amount));
   };
 
   const mobileSavingsGoals = React.useMemo(
@@ -240,27 +232,36 @@ export function TransactionFormContainer({
   goals = [],
   projects = [],
   transaction,
+  onSaved,
 }: {
   accounts: Account[];
   categories: Category[];
   goals?: Goal[];
   projects?: Project[];
   transaction?: Transaction;
+  onSaved?: () => void;
 }) {
-  const action = transaction
-    ? updateTransactionAction
-    : createTransactionAction;
-  const { formRef, isPending, state, submitFormData } = useServerActionForm(
-    action,
-    {
-      actionName: transaction
-        ? "updateTransactionAction"
-        : "createTransactionAction",
-      invalidateKeys: transactionInvalidateKeys,
-      store: "transactions",
+  const formRef = React.useRef<HTMLFormElement>(null);
+  const lastSubmitAt = React.useRef(0);
+  const [state, formAction, isPending] = React.useActionState(
+    async (_previous: ActionState, formData: FormData) => {
+      const result = await queueTransactionSave(formData, transaction);
+      if (result.ok) onSaved?.();
+
+      return result;
     },
+    emptyActionState,
   );
-  useActionInvalidation(state, transactionInvalidateKeys);
+
+  const submitFormData = (amount: string) => {
+    // A double or triple tap on Save must add only one entry.
+    if (!formRef.current || Date.now() - lastSubmitAt.current < 800) return;
+    lastSubmitAt.current = Date.now();
+
+    const formData = new FormData(formRef.current);
+    formData.set("amount", amount);
+    React.startTransition(() => formAction(formData));
+  };
 
   return (
     <TransactionForm

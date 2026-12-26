@@ -1,10 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { readAll } from "@/platform/indexed-db/crud";
 import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { useCategories } from "@/features/categories/hooks/use-categories";
+import { useOutbox } from "@/platform/sync/use-outbox";
 
 import {
   useIndexedDetailQuery,
@@ -34,18 +33,7 @@ export function useTransactions(filters: TransactionFilters = {}) {
     url: `/api/transactions${query}`,
   });
 
-  const { data: pendingMutations = [] } = useQuery({
-    queryKey: ["_mutation_queue"],
-    queryFn: async () => {
-      try {
-        return await readAll("_mutation_queue");
-      } catch {
-        return [];
-      }
-    },
-    refetchInterval: 1000,
-    networkMode: "always",
-  });
+  const pendingMutations = useOutbox();
 
   const { data: accountsData = [] } = useAccounts();
   const { data: categoriesData = [] } = useCategories();
@@ -54,8 +42,9 @@ export function useTransactions(filters: TransactionFilters = {}) {
     if (!baseQuery.data) return baseQuery.data;
 
     let list = [...baseQuery.data];
+    // A refused change is shown in the status bar, not as part of the list.
     const txMutations = pendingMutations.filter(
-      (m) => m.store === "transactions",
+      (m) => m.store === "transactions" && m.status !== "failed",
     );
 
     const accountsMap = new Map((accountsData || []).map((a) => [a.id, a]));
@@ -101,8 +90,11 @@ export function useTransactions(filters: TransactionFilters = {}) {
                 color: category.color,
               }
             : null,
-          syncPending: true,
+          syncPending: mutation.status !== "applied",
         };
+
+        // The server's copy may already be loaded under the same id.
+        list = list.filter((t) => t.id !== newTx.id);
 
         let matchesFilters = true;
         if (filters.type && newTx.type !== filters.type) matchesFilters = false;
@@ -144,7 +136,7 @@ export function useTransactions(filters: TransactionFilters = {}) {
                   color: category.color,
                 }
               : null,
-            syncPending: true,
+            syncPending: mutation.status !== "applied",
           };
         }
       } else if (action === "deleteTransactionAction") {
@@ -171,18 +163,7 @@ export function useTransaction(id: string) {
     url: `/api/transactions/${id}`,
   });
 
-  const { data: pendingMutations = [] } = useQuery({
-    queryKey: ["_mutation_queue"],
-    queryFn: async () => {
-      try {
-        return await readAll("_mutation_queue");
-      } catch {
-        return [];
-      }
-    },
-    refetchInterval: 1000,
-    networkMode: "always",
-  });
+  const pendingMutations = useOutbox();
 
   const { data: accountsData = [] } = useAccounts();
   const { data: categoriesData = [] } = useCategories();
@@ -192,7 +173,7 @@ export function useTransaction(id: string) {
     const categoriesMap = new Map((categoriesData || []).map((c) => [c.id, c]));
 
     const txMutations = pendingMutations.filter(
-      (m) => m.store === "transactions",
+      (m) => m.store === "transactions" && m.status !== "failed",
     );
     const sortedMutations = [...txMutations].sort((a, b) =>
       a.createdAt.localeCompare(b.createdAt),
@@ -236,7 +217,7 @@ export function useTransaction(id: string) {
                 color: category.color,
               }
             : null,
-          syncPending: true,
+          syncPending: mutation.status !== "applied",
         };
       } else if (
         currentTx &&
@@ -269,7 +250,7 @@ export function useTransaction(id: string) {
                 color: category.color,
               }
             : null,
-          syncPending: true,
+          syncPending: mutation.status !== "applied",
         };
       } else if (
         currentTx &&

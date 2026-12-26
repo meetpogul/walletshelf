@@ -1,0 +1,174 @@
+"use client";
+
+import { pullSync } from "./pull-sync";
+import { pushSync } from "./push-sync";
+import { getQueuedMutations, removeAppliedMutations } from "./queue-manager";
+import { setSyncState } from "./sync-state";
+
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+
+const STORE_QUERY_ROOTS: Record<string, string[]> = {
+  accounts: ["accounts"],
+  budgets: ["budgets"],
+  categories: ["categories"],
+  debts: ["debts"],
+  device_tokens: ["device-tokens"],
+  goals: ["goals"],
+  insights_overview: ["insights"],
+  loan_payments: ["loans"],
+  loan_rows: ["loans"],
+  loans: ["loans"],
+  notification_settings: ["insights"],
+  notifications: ["notifications"],
+  profiles: ["profiles"],
+  projects: ["projects"],
+  recurring_rules: ["schedules"],
+  scheduled_events: ["scheduled-events"],
+  subscriptions: ["subscriptions"],
+  transactions: ["transactions"],
+  wishlist: ["wishlist"],
+};
+
+// Pages mount often; downloading everything again each time is wasteful and
+// runs into the server's request limit.
+const PULL_INTERVAL_MS = 30_000;
+const APPLIED_ROOTS = new Set(["accounts", "transactions"]);
+
+let sending: Promise<boolean> | null = null;
+let sendAgain = false;
+let pulling: Promise<void> | null = null;
+let lastPullAt = 0;
+let pagesWarmed = false;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+// How soon to try again when a change could not be sent yet.
+const RETRY_MS = 10_000;
+
+// Sends first, then downloads. The two are locked separately, so an entry saved
+// during a slow download does not wait for it.
+export async function runSync(queryClient: QueryClient, force = false) {
+  setSyncState({ syncing: true });
+  try {
+    if (await send(queryClient)) {
+      await download(queryClient, force);
+    }
+  } finally {
+    if (!sending && !pulling) setSyncState({ syncing: false });
+  }
+}
+
+// Only one send at a time; a request made meanwhile causes one more round.
+function send(queryClient: QueryClient) {
+  if (sending) {
+    sendAgain = true;
+    return sending;
+  }
+
+  sending = (async () => {
+    try {
+      let reachable;
+      do {
+        sendAgain = false;
+        reachable = await sendOnce(queryClient);
+      } while (sendAgain);
+
+      return reachable;
+    } finally {
+      sending = null;
+    }
+  })();
+
+  return sending;
+}
+
+async function sendOnce(queryClient: QueryClient) {
+  const push = await pushSync();
+  clearTimeout(retryTimer);
+  // Also when the browser says online but the server cannot be reached.
+  const retry =
+    push.status === "done"
+      ? push.delayed
+      : push.status === "offline" && navigator.onLine;
+  if (retry) {
+    retryTimer = setTimeout(() => void runSync(queryClient), RETRY_MS);
+  }
+  if (push.status !== "done") {
+    setSyncState({ needsSignIn: push.status === "signed-out" });
+    return false;
+  }
+
+  setSyncState({ needsSignIn: false });
+  await showAppliedChanges(queryClient);
+  // Before the long download, so the pages are kept soon after opening.
+  warmOfflinePages();
+
+  return true;
+}
+
+function download(queryClient: QueryClient, force: boolean) {
+  if (pulling) return pulling;
+  if (!force && Date.now() - lastPullAt < PULL_INTERVAL_MS) return;
+
+  pulling = (async () => {
+    try {
+      const pull = await pullSync();
+      if (pull.status !== "done") {
+        setSyncState({ needsSignIn: pull.status === "signed-out" });
+        return;
+      }
+
+      lastPullAt = Date.now();
+      const roots = new Set(
+        pull.stores.flatMap((store) => STORE_QUERY_ROOTS[store] ?? []),
+      );
+      for (const root of roots) {
+        void queryClient.invalidateQueries({ queryKey: [root] });
+      }
+    } finally {
+      pulling = null;
+    }
+  })();
+
+  return pulling;
+}
+
+// Fetch the server's copy first, then drop the local one, so a saved entry
+// never disappears from the screen in between.
+async function showAppliedChanges(queryClient: QueryClient) {
+  const queued = await getQueuedMutations();
+  if (!queued.some((mutation) => mutation.status === "applied")) {
+    return;
+  }
+
+  try {
+    await queryClient.refetchQueries(
+      { predicate: (query) => isListQuery(query.queryKey) },
+      { throwOnError: true },
+    );
+  } catch {
+    // Keep showing the local copy; the next run tries again.
+    return;
+  }
+
+  await removeAppliedMutations();
+  await queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+}
+
+function isListQuery([root, detail]: QueryKey) {
+  return APPLIED_ROOTS.has(String(root)) && typeof detail !== "string";
+}
+
+// Keeps the main pages available for a later start without a network.
+function warmOfflinePages() {
+  if (pagesWarmed || typeof navigator === "undefined") return;
+
+  pagesWarmed = true;
+  // `ready` rather than `controller`: on the first visit the worker may not
+  // control this page yet. Not awaited, as it never settles without a worker.
+  void navigator.serviceWorker?.ready.then((registration) =>
+    registration.active?.postMessage({
+      type: "WARM_PAGES",
+      urls: ["/", "/transactions", "/accounts"],
+    }),
+  );
+}

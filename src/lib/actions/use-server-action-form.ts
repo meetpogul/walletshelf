@@ -25,6 +25,12 @@ type OfflineQueueOptions = {
   store: string;
 };
 
+const queuedState: ActionState = {
+  fieldErrors: {},
+  message: OFFLINE_ACTION_QUEUED_MESSAGE,
+  ok: true,
+};
+
 export function useServerActionForm(
   action: ServerAction,
   offlineQueue?: OfflineQueueOptions,
@@ -33,9 +39,35 @@ export function useServerActionForm(
   const formRef = useRef<HTMLFormElement>(null);
   const [offlineState, setOfflineState] = useState<ActionState | null>(null);
   const [actionState, formAction, isPending] = useActionState(
-    action,
+    async (previousState: ActionState, formData: FormData) => {
+      try {
+        return await action(previousState, formData);
+      } catch (error) {
+        // Wi-Fi without internet: navigator.onLine is true but fetch fails.
+        if (!(error instanceof TypeError) || !offlineQueue) throw error;
+
+        await queueOffline(formData);
+        return queuedState;
+      }
+    },
     emptyActionState,
   );
+
+  async function queueOffline(formData: FormData) {
+    if (!offlineQueue) return;
+
+    await enqueueMutation({
+      action: offlineQueue.actionName,
+      actionType: "stateful",
+      invalidateKeys: offlineQueue.invalidateKeys,
+      payload: formDataToPayload(formData),
+      rollbackData: null,
+      store: offlineQueue.store,
+    });
+    if (queryClient) {
+      queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
+    }
+  }
 
   async function submitFormData() {
     if (!formRef.current) {
@@ -47,35 +79,8 @@ export function useServerActionForm(
       typeof navigator !== "undefined" && navigator.onLine === false;
 
     if (isOffline && offlineQueue) {
-      const mutationId = crypto.randomUUID();
-      const payload = formDataToPayload(formData);
-
-      if (
-        offlineQueue.actionName === "createTransactionAction" &&
-        offlineQueue.store === "transactions"
-      ) {
-        payload.client_id = mutationId;
-      }
-
-      await enqueueMutation(
-        {
-          action: offlineQueue.actionName,
-          actionType: "stateful",
-          invalidateKeys: offlineQueue.invalidateKeys,
-          payload,
-          rollbackData: null,
-          store: offlineQueue.store,
-        },
-        mutationId,
-      );
-      if (queryClient) {
-        queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
-      }
-      setOfflineState({
-        fieldErrors: {},
-        message: OFFLINE_ACTION_QUEUED_MESSAGE,
-        ok: true,
-      });
+      await queueOffline(formData);
+      setOfflineState(queuedState);
 
       return;
     }

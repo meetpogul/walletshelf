@@ -43,6 +43,8 @@ vi.mock("@/features/accounts/components/account-form", () => ({
   ),
 }));
 
+vi.mock("@/platform/sync/use-outbox", () => ({ useOutbox: () => [] }));
+
 vi.mock("@/features/accounts/hooks/use-accounts", () => ({
   useAccounts: () => accountsQueryMock.result,
 }));

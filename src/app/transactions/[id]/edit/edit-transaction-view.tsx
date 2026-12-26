@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { useCategories } from "@/features/categories/hooks/use-categories";
@@ -13,7 +13,7 @@ import { useGoals } from "@/features/goals/hooks/use-goals";
 import { useProjects } from "@/features/projects/hooks/use-projects";
 import { TransactionFormContainer } from "@/features/transactions/components/transaction-form";
 import { useTransaction } from "@/features/transactions/hooks/use-transactions";
-import { deleteTransactionAction } from "@/features/transactions/server/actions";
+import { DeleteTransactionForm } from "@/features/transactions/components/delete-transaction-form";
 
 export function EditTransactionView({ id }: { id: string }) {
   const accounts = useAccounts();
@@ -21,6 +21,7 @@ export function EditTransactionView({ id }: { id: string }) {
   const goals = useGoals();
   const projects = useProjects();
   const transaction = useTransaction(id);
+  const router = useRouter();
 
   if (transaction.isLoading && !transaction.data) {
     return <PageSkeleton variant="detail" />;
@@ -58,27 +59,17 @@ export function EditTransactionView({ id }: { id: string }) {
             goals={goals.data ?? []}
             projects={projects.data ?? []}
             transaction={transaction.data}
+            onSaved={() => router.push("/transactions")}
           />
-          <OfflineActionForm
-            action={deleteTransactionAction}
-            actionName="deleteTransactionAction"
-            invalidateKeys={[
-              ["accounts"],
-              ["budgets"],
-              ["dashboard"],
-              ["goals"],
-              ["insights"],
-              ["projects"],
-              ["transactions"],
-            ]}
-            store="transactions"
+          <DeleteTransactionForm
+            onDeleted={() => router.push("/transactions")}
+            transaction={transaction.data}
           >
-            <input name="id" type="hidden" value={transaction.data.id} />
             <Button className="w-full" type="submit" variant="outline">
               <Trash2Icon data-icon="inline-start" />
               Delete transaction
             </Button>
-          </OfflineActionForm>
+          </DeleteTransactionForm>
         </CardContent>
       </Card>
     </div>

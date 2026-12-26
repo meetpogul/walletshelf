@@ -1,6 +1,11 @@
 "use client";
 
-import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -26,6 +31,18 @@ type IndexedOneQueryOptions<TStore extends StoreName> =
 type IndexedDetailQueryOptions<TStore extends StoreName> =
   IndexedOneQueryOptions<TStore>;
 
+// The device copy is shown at once but counts as old, so the server is asked
+// again: another device may have added entries since it was stored.
+function showWhileLoading(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  data: unknown,
+) {
+  if (queryClient.getQueryData(queryKey) === undefined) {
+    queryClient.setQueryData(queryKey, data, { updatedAt: 0 });
+  }
+}
+
 export function useIndexedListQuery<TStore extends StoreName>({
   queryKey,
   store,
@@ -50,7 +67,7 @@ export function useIndexedListQuery<TStore extends StoreName>({
         setCachedData(cached.length > 0 ? cached : undefined);
 
         if (cached.length > 0) {
-          queryClient.setQueryData(stableQueryKey, cached);
+          showWhileLoading(queryClient, stableQueryKey, cached);
         }
         setHydrated(true);
       })
@@ -68,6 +85,7 @@ export function useIndexedListQuery<TStore extends StoreName>({
   return useQuery({
     enabled: hydrated,
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const rows = await fetchJson<StoreValue<TStore>[]>(url);
@@ -103,7 +121,7 @@ export function useIndexedOneQuery<TStore extends StoreName>({
         setCachedData(cached);
 
         if (cached) {
-          queryClient.setQueryData(stableQueryKey, cached);
+          showWhileLoading(queryClient, stableQueryKey, cached);
         }
         setHydrated(true);
       })
@@ -121,6 +139,7 @@ export function useIndexedOneQuery<TStore extends StoreName>({
   return useQuery({
     enabled: hydrated && Boolean(id),
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const row = await fetchJson<StoreValue<TStore>>(url);
@@ -155,7 +174,7 @@ export function useIndexedDetailQuery<
         setCachedData(row);
 
         if (row) {
-          queryClient.setQueryData(stableQueryKey, row);
+          showWhileLoading(queryClient, stableQueryKey, row);
         }
         setHydrated(true);
       })
@@ -173,6 +192,7 @@ export function useIndexedDetailQuery<
   return useQuery({
     enabled: hydrated && Boolean(id),
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const row = await fetchJson<TData>(url);

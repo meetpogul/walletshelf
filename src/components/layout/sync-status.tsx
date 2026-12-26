@@ -2,9 +2,22 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { useOutbox } from "@/platform/sync/use-outbox";
 
 export function SyncStatus() {
   const [isOnline, setIsOnline] = React.useState(true);
+  const unsynced = useOutbox().filter(
+    (mutation) => mutation.status !== "applied",
+  );
+  const failed = unsynced.some((mutation) => mutation.status === "failed");
+  const label = !isOnline
+    ? "Offline"
+    : failed
+      ? "Not synced"
+      : unsynced.length
+        ? `${unsynced.length} to sync`
+        : "Synced";
+  const healthy = isOnline && unsynced.length === 0;
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -28,7 +41,7 @@ export function SyncStatus() {
     <div
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold border select-none transition-colors duration-300",
-        isOnline
+        healthy
           ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
           : "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400",
       )}
@@ -37,13 +50,11 @@ export function SyncStatus() {
       <span
         className={cn(
           "size-1.5 rounded-full shrink-0",
-          isOnline
-            ? "bg-emerald-500 animate-pulse"
-            : "bg-amber-500 animate-pulse",
+          healthy ? "bg-emerald-500" : "bg-amber-500 animate-pulse",
         )}
         data-testid="sync-status-dot"
       />
-      <span>{isOnline ? "Synced" : "Offline"}</span>
+      <span>{label}</span>
     </div>
   );
 }

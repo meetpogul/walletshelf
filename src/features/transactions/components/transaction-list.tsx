@@ -13,14 +13,14 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
-import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { Swipeable } from "@/components/ui/swipeable";
-import { deleteTransactionAction } from "@/features/transactions/server/actions";
 import {
   formatCurrency,
   formatTransactionGroupDate,
 } from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
+
+import { DeleteTransactionForm } from "./delete-transaction-form";
 
 import type { Transaction } from "@/features/transactions/domain/types";
 
@@ -92,22 +92,10 @@ export function TransactionList({
 
                 // Delete action button for swipe reveal (mobile)
                 const rightSwipeAction = (
-                  <OfflineActionForm
-                    action={deleteTransactionAction}
-                    actionName="deleteTransactionAction"
+                  <DeleteTransactionForm
                     className="size-full"
-                    invalidateKeys={[
-                      ["accounts"],
-                      ["budgets"],
-                      ["dashboard"],
-                      ["goals"],
-                      ["insights"],
-                      ["projects"],
-                      ["transactions"],
-                    ]}
-                    store="transactions"
+                    transaction={transaction}
                   >
-                    <input name="id" type="hidden" value={transaction.id} />
                     <button
                       type="submit"
                       className="flex size-full items-center justify-center bg-destructive text-destructive-foreground outline-none"
@@ -116,7 +104,7 @@ export function TransactionList({
                     >
                       <Trash2Icon className="size-4" />
                     </button>
-                  </OfflineActionForm>
+                  </DeleteTransactionForm>
                 );
 
                 return (
@@ -216,25 +204,7 @@ export function TransactionList({
                                   <PencilIcon className="size-3.5" />
                                 </Link>
                               </Button>
-                              <OfflineActionForm
-                                action={deleteTransactionAction}
-                                actionName="deleteTransactionAction"
-                                invalidateKeys={[
-                                  ["accounts"],
-                                  ["budgets"],
-                                  ["dashboard"],
-                                  ["goals"],
-                                  ["insights"],
-                                  ["projects"],
-                                  ["transactions"],
-                                ]}
-                                store="transactions"
-                              >
-                                <input
-                                  name="id"
-                                  type="hidden"
-                                  value={transaction.id}
-                                />
+                              <DeleteTransactionForm transaction={transaction}>
                                 <Button
                                   aria-label="Delete transaction"
                                   size="icon"
@@ -244,7 +214,7 @@ export function TransactionList({
                                 >
                                   <Trash2Icon className="size-3.5" />
                                 </Button>
-                              </OfflineActionForm>
+                              </DeleteTransactionForm>
                             </div>
                           )}
                         </div>

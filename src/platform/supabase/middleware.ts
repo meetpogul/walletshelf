@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { DEVICE_USER_COOKIE, DEVICE_USER_COOKIE_OPTIONS } from "./device-user";
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -45,10 +47,26 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth")
   ) {
+    // An API caller needs a status it can act on, not a login page.
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: "Authentication required." },
+        { status: 401, headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     return NextResponse.redirect(url);
+  }
+
+  if (user && request.cookies.get(DEVICE_USER_COOKIE)?.value !== user.sub) {
+    supabaseResponse.cookies.set(
+      DEVICE_USER_COOKIE,
+      user.sub,
+      DEVICE_USER_COOKIE_OPTIONS,
+    );
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.

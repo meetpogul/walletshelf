@@ -1,8 +1,13 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { actionError } from "@/lib/actions/state";
+import {
+  DEVICE_USER_COOKIE,
+  DEVICE_USER_COOKIE_OPTIONS,
+} from "@/platform/supabase/device-user";
 import { createClient } from "@/platform/supabase/server";
 
 import type { ActionState } from "@/lib/actions/state";
@@ -40,8 +45,10 @@ export async function signInOrSignUpAction(
         message: "Account created. Check your email to confirm your sign in.",
       };
     }
+
+    await rememberDeviceUser(data.session.user.id);
   } else {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
@@ -49,15 +56,18 @@ export async function signInOrSignUpAction(
     if (error) {
       return actionError(error.message);
     }
+
+    await rememberDeviceUser(data.user.id);
   }
 
   redirect("/");
 }
 
+// The caller clears the device and then loads the login page.
 export async function signOutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  redirect("/auth/login");
+  (await cookies()).delete(DEVICE_USER_COOKIE);
 }
 
 export async function signInWithGoogleAction() {
@@ -76,6 +86,10 @@ export async function signInWithGoogleAction() {
   }
 
   redirect(data.url);
+}
+
+async function rememberDeviceUser(userId: string) {
+  (await cookies()).set(DEVICE_USER_COOKIE, userId, DEVICE_USER_COOKIE_OPTIONS);
 }
 
 function getSiteUrl() {

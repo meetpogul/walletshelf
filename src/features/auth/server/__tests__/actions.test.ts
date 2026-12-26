@@ -3,6 +3,18 @@ import { signInOrSignUpAction, signOutAction } from "../actions";
 
 vi.unmock("@/features/auth/server/actions");
 
+const { mockCookieSet, mockCookieDelete } = vi.hoisted(() => ({
+  mockCookieSet: vi.fn(),
+  mockCookieDelete: vi.fn(),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn().mockResolvedValue({
+    set: mockCookieSet,
+    delete: mockCookieDelete,
+  }),
+}));
+
 const { mockSignIn, mockSignUp, mockSignOut } = vi.hoisted(() => ({
   mockSignIn: vi.fn(),
   mockSignUp: vi.fn(),
@@ -60,7 +72,10 @@ describe("auth server actions", () => {
     });
 
     it("signs in successfully and redirects", async () => {
-      mockSignIn.mockResolvedValueOnce({ error: null });
+      mockSignIn.mockResolvedValueOnce({
+        data: { user: { id: "user-1" } },
+        error: null,
+      });
 
       await expect(
         signInOrSignUpAction(
@@ -68,6 +83,11 @@ describe("auth server actions", () => {
           form({ email: "test@test.com", password: "pass" }),
         ),
       ).rejects.toThrow("NEXT_REDIRECT");
+      expect(mockCookieSet).toHaveBeenCalledWith(
+        "em-uid",
+        "user-1",
+        expect.any(Object),
+      );
 
       expect(mockSignIn).toHaveBeenCalledWith({
         email: "test@test.com",
@@ -152,11 +172,13 @@ describe("auth server actions", () => {
   });
 
   describe("signOutAction", () => {
-    it("signs out and redirects to login", async () => {
+    it("signs out and forgets the device user", async () => {
       mockSignOut.mockResolvedValueOnce({ error: null });
 
-      await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT");
+      await signOutAction();
+
       expect(mockSignOut).toHaveBeenCalled();
+      expect(mockCookieDelete).toHaveBeenCalledWith("em-uid");
     });
   });
 });

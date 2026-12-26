@@ -1,0 +1,112 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { pullSync } from "../pull-sync";
+import { pushSync } from "../push-sync";
+import { getQueuedMutations, removeAppliedMutations } from "../queue-manager";
+import { runSync } from "../run-sync";
+import { getSyncState } from "../sync-state";
+
+vi.mock("../pull-sync", () => ({ pullSync: vi.fn() }));
+vi.mock("../push-sync", () => ({ pushSync: vi.fn() }));
+vi.mock("../queue-manager", () => ({
+  getQueuedMutations: vi.fn(),
+  removeAppliedMutations: vi.fn(),
+}));
+
+const client = {
+  invalidateQueries: vi.fn(),
+  refetchQueries: vi.fn(),
+};
+const sent = { status: "done", synced: 1, failed: 0, delayed: false } as const;
+
+describe("runSync", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(pushSync).mockResolvedValue(sent);
+    vi.mocked(pullSync).mockResolvedValue({
+      status: "done",
+      errors: 0,
+      synced: 1,
+      stores: ["goals"],
+    });
+    vi.mocked(getQueuedMutations).mockResolvedValue([]);
+  });
+
+  it("downloads and refreshes only what changed", async () => {
+    await runSync(client as never, true);
+
+    expect(client.invalidateQueries).toHaveBeenCalledWith({
+      queryKey: ["goals"],
+    });
+    expect(getSyncState().syncing).toBe(false);
+  });
+
+  it("drops the local copy only after the server copy is loaded", async () => {
+    vi.mocked(getQueuedMutations).mockResolvedValue([
+      { status: "applied" } as never,
+    ]);
+    client.refetchQueries.mockRejectedValueOnce(new Error("offline"));
+
+    await runSync(client as never);
+    expect(removeAppliedMutations).not.toHaveBeenCalled();
+
+    await runSync(client as never);
+    expect(removeAppliedMutations).toHaveBeenCalled();
+  });
+
+  it("asks for a new sign-in when the session ended", async () => {
+    vi.mocked(pushSync).mockResolvedValue({ status: "signed-out" });
+
+    await runSync(client as never, true);
+
+    expect(getSyncState().needsSignIn).toBe(true);
+    expect(pullSync).not.toHaveBeenCalled();
+  });
+
+  it("tries again soon when an entry could not be taken yet", async () => {
+    vi.useFakeTimers();
+    vi.mocked(pushSync).mockResolvedValueOnce({ ...sent, delayed: true });
+
+    await runSync(client as never);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(pushSync).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("tries again soon when the server cannot be reached", async () => {
+    vi.useFakeTimers();
+    vi.mocked(pushSync).mockResolvedValueOnce({ status: "offline" });
+
+    await runSync(client as never);
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(pushSync).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it("sends a new entry without waiting for a download", async () => {
+    let finish = () => {};
+    vi.mocked(pullSync).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ status: "offline" });
+        }),
+    );
+
+    const first = runSync(client as never, true);
+    await vi.waitFor(() => expect(pullSync).toHaveBeenCalled());
+    const second = runSync(client as never);
+    await vi.waitFor(() => expect(pushSync).toHaveBeenCalledTimes(2));
+
+    finish();
+    await Promise.all([first, second]);
+    expect(getSyncState().syncing).toBe(false);
+  });
+
+  it("runs once more when asked during a run", async () => {
+    await Promise.all([runSync(client as never), runSync(client as never)]);
+
+    expect(pushSync).toHaveBeenCalledTimes(2);
+  });
+});

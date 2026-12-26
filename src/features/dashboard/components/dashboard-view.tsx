@@ -15,7 +15,7 @@ import {
   CardListSkeleton,
   ChartSkeleton,
 } from "@/components/ui/section-skeleton";
-import { useAccounts } from "@/features/accounts/hooks/use-accounts";
+import { useAccountBalances } from "@/features/accounts/hooks/use-account-balances";
 import { SummaryCard } from "@/features/dashboard/components/summary-card";
 import { SpendingAnalyticsCard } from "@/features/dashboard/components/spending-chart";
 import { useDashboard } from "@/features/dashboard/hooks/use-dashboard";
@@ -29,7 +29,7 @@ import {
 
 export function DashboardView() {
   const { summary, transactions, isLoading } = useDashboard();
-  const accounts = useAccounts();
+  const accounts = useAccountBalances();
   const categories = useCategories();
   const accountRows = accounts.data ?? [];
   const categoryRows = categories.data ?? [];

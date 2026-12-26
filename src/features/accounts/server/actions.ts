@@ -1,11 +1,7 @@
 "use server";
 
 import { SupabaseAccountRepository } from "@/features/accounts/infrastructure/supabase-account.repository";
-import {
-  createServiceClient,
-  getSupabaseAndUser,
-  getUser,
-} from "@/features/auth/server/session";
+import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
@@ -76,13 +72,9 @@ export async function softDeleteAccountAction(formData: FormData) {
     return;
   }
 
-  const user = await getUser();
-  if (!user) {
-    return;
-  }
-
-  const serviceSupabase = createServiceClient();
-  await new SupabaseAccountRepository(serviceSupabase).softDelete(
+  // The signed-in user's client, so row security limits this to their own rows.
+  const { supabase } = await getSupabaseAndUser();
+  await new SupabaseAccountRepository(supabase).softDelete(
     id,
     new Date().toISOString(),
   );

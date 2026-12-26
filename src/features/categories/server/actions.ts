@@ -1,10 +1,6 @@
 "use server";
 
-import {
-  createServiceClient,
-  getSupabaseAndUser,
-  getUser,
-} from "@/features/auth/server/session";
+import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { SupabaseCategoryRepository } from "@/features/categories/infrastructure/supabase-category.repository";
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
@@ -76,13 +72,9 @@ export async function softDeleteCategoryAction(formData: FormData) {
     return;
   }
 
-  const user = await getUser();
-  if (!user) {
-    return;
-  }
-
-  const serviceSupabase = createServiceClient();
-  await new SupabaseCategoryRepository(serviceSupabase).softDelete(
+  // The signed-in user's client, so row security limits this to their own rows.
+  const { supabase } = await getSupabaseAndUser();
+  await new SupabaseCategoryRepository(supabase).softDelete(
     id,
     new Date().toISOString(),
   );

@@ -60,11 +60,6 @@ import {
   updateSubscriptionAction,
 } from "@/features/subscriptions/server/actions";
 import {
-  createTransactionAction,
-  deleteTransactionAction,
-  updateTransactionAction,
-} from "@/features/transactions/server/actions";
-import {
   createWishlistItemAction,
   deleteWishlistItemAction,
   setWishlistPurchasedAction,
@@ -170,15 +165,6 @@ export const ACTION_REGISTRY: Record<string, RegistryEntry> = {
     fn: cancelSubscriptionAction,
     type: "plain",
   },
-  createTransactionAction: {
-    fn: createTransactionAction,
-    type: "stateful",
-  },
-  updateTransactionAction: {
-    fn: updateTransactionAction,
-    type: "stateful",
-  },
-  deleteTransactionAction: { fn: deleteTransactionAction, type: "plain" },
   createWishlistItemAction: {
     fn: createWishlistItemAction,
     type: "stateful",

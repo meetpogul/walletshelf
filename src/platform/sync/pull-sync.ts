@@ -10,8 +10,12 @@ import {
 import type { StoreName } from "@/platform/indexed-db/config";
 
 type PullSyncResult =
-  | { status: "offline" }
+  | { status: "offline" | "signed-out" }
+  // `stores` lists only those where something changed.
   | { errors: number; status: "done"; stores: StoreName[]; synced: number };
+
+// Ask again for the last minute: rows can be committed slightly out of order.
+const CURSOR_OVERLAP_MS = 60_000;
 
 const SYNC_TARGETS = [
   { apiPath: "/api/accounts", store: "accounts" },
@@ -50,7 +54,12 @@ export async function pullSync(): Promise<PullSyncResult> {
       const url = meta.lastSyncedAt
         ? `${target.apiPath}?since=${encodeURIComponent(meta.lastSyncedAt)}`
         : target.apiPath;
+      const startedAt = Date.now();
       const response = await fetch(url);
+
+      if (response.status === 401) {
+        return { status: "signed-out" };
+      }
 
       if (!response.ok) {
         throw new Error(`Failed to sync ${target.store}`);
@@ -71,11 +80,13 @@ export async function pullSync(): Promise<PullSyncResult> {
 
       await setSyncMeta(target.store, {
         error: null,
-        lastSyncedAt: new Date().toISOString(),
+        lastSyncedAt: nextCursor(response, startedAt),
         status: "idle",
       });
       synced++;
-      stores.push(target.store);
+      if (rows.length > 0) {
+        stores.push(target.store);
+      }
     } catch (error) {
       errors++;
       await setSyncMeta(target.store, {
@@ -86,6 +97,14 @@ export async function pullSync(): Promise<PullSyncResult> {
   }
 
   return { errors, status: "done", stores, synced };
+}
+
+// The server's clock decides, so a wrong device clock cannot skip changes.
+function nextCursor(response: Response, startedAt: number) {
+  const serverTime = Date.parse(response.headers?.get("date") ?? "");
+  const time = Number.isNaN(serverTime) ? startedAt : serverTime;
+
+  return new Date(time - CURSOR_OVERLAP_MS).toISOString();
 }
 
 function hasDeletedAt(row: unknown): row is { deleted_at: string; id: string } {

@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v5";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -11,8 +11,6 @@ const STATIC_ASSETS = [
   "/manifest.json",
   "/icons/icon-180.png",
   "/icons/icon-192.png",
-  "/icons/icon-384.png",
-  "/icons/icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -67,6 +65,10 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") {
     self.skipWaiting();
+  }
+
+  if (event.data?.type === "WARM_PAGES") {
+    event.waitUntil(warmPages(event.data.urls ?? []));
   }
 });
 
@@ -267,6 +269,24 @@ async function staleWhileRevalidate(request) {
     });
 
   return cached || networkFetch;
+}
+
+// Stores pages reached by in-app navigation, so they open without a network.
+async function warmPages(paths) {
+  for (const path of paths) {
+    try {
+      const url = new URL(path, self.location.origin);
+      if (url.origin !== self.location.origin) continue;
+
+      const request = new Request(url);
+      const response = await fetch(request);
+      if (isCacheable(response) && !response.redirected) {
+        await putRuntimeResponse(request, response);
+      }
+    } catch {
+      return;
+    }
+  }
 }
 
 async function networkOnly(request) {

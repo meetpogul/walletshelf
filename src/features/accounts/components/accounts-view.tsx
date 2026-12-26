@@ -15,13 +15,14 @@ import { AccountFormContainer } from "@/features/accounts/components/account-for
 import { softDeleteAccountAction } from "@/features/accounts/server/actions";
 import { formatCurrency } from "@/features/transactions/domain/format";
 
-import { useAccounts } from "../hooks/use-accounts";
+import { useAccountBalances } from "../hooks/use-account-balances";
 
 export function AccountsView() {
   const searchParams = useSearchParams();
   const edit = searchParams.get("edit") ?? undefined;
-  const { data: accounts = [], isLoading } = useAccounts();
-  const editingAccount = accounts.find((account) => account.id === edit);
+  const { data: accounts = [], isLoading, stored } = useAccountBalances();
+  // The form changes the stored balance, not the one shown with pending entries.
+  const editingAccount = stored?.find((account) => account.id === edit);
 
   if (isLoading && accounts.length === 0) {
     return <PageSkeleton variant="list" />;
