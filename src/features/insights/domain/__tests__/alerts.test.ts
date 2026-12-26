@@ -280,7 +280,7 @@ describe("generateAlerts", () => {
       "emi",
       "recurring",
     ]);
-    expect(alerts[0]?.description).toContain("overall spending");
+    expect(alerts[0]?.title).toContain("overall spending");
     expect(alerts[1]?.description).toContain("Loan EMI");
     expect(alerts[2]?.description).toContain("Recurring transaction");
   });
@@ -357,7 +357,7 @@ describe("generateAlerts", () => {
 
     expect(
       alerts.find((alert) => alert.type === "debt")?.description,
-    ).toContain("is owed");
+    ).toContain("You owe");
     expect(
       alerts.find((alert) => alert.type === "low_balance")?.description,
     ).toContain("Linked account");

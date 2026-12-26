@@ -6,6 +6,8 @@ import { QueryClientContext } from "@tanstack/react-query";
 
 import { errorHaptic, successHaptic } from "@/lib/native/haptics";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
+import { announce } from "@/platform/sync/sync-state";
+import { friendlyMessage } from "@/shared/application/friendly-message";
 
 type OfflineActionFormProps = {
   action: (formData: FormData) => Promise<void>;
@@ -49,33 +51,43 @@ export function OfflineActionForm({
       }
     }
 
+    // Read now: the event no longer points at the form after an await.
+    const formData = new FormData(event.currentTarget);
     setSubmitting(true);
     setErrorMessage("");
 
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
-      try {
-        const formData = new FormData(event.currentTarget);
-        await action(formData);
-        await successHaptic();
-      } catch (err) {
-        console.error("Action execution failed:", err);
-        setErrorMessage(
-          err instanceof Error
-            ? err.message
-            : "The action could not be completed.",
-        );
-        await errorHaptic();
-      } finally {
-        setSubmitting(false);
+    try {
+      if (typeof navigator === "undefined" || navigator.onLine !== false) {
+        try {
+          await action(formData);
+          await successHaptic();
+          return;
+        } catch (err) {
+          // Wi-Fi without internet: keep the change and send it later.
+          if (!(err instanceof TypeError)) throw err;
+        }
       }
-      return;
-    }
 
+      await queue(formData);
+    } catch (err) {
+      console.error("Action execution failed:", err);
+      setErrorMessage(
+        err instanceof Error
+          ? friendlyMessage(err.message)
+          : "That didn't work. Try again in a moment.",
+      );
+      await errorHaptic();
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function queue(formData: FormData) {
     await enqueueMutation({
       action: actionName,
       actionType: "plain",
       invalidateKeys,
-      payload: formDataToPayload(new FormData(event.currentTarget)),
+      payload: formDataToPayload(formData),
       rollbackData: null,
       store,
     });
@@ -83,8 +95,8 @@ export function OfflineActionForm({
       queryClient.invalidateQueries({ queryKey: ["_mutation_queue"] });
     }
     setQueued(true);
+    announce("Saved on this device. It will sync when you're online.");
     await successHaptic();
-    setSubmitting(false);
   }
 
   return (

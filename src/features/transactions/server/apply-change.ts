@@ -7,6 +7,7 @@ import {
   SupabaseTransactionRepository,
   TransactionWriteError,
 } from "@/features/transactions/infrastructure/supabase-transaction.repository";
+import { friendlyMessage } from "@/shared/application/friendly-message";
 import {
   revalidateFinancePaths,
   revalidatePlanningDetailPaths,
@@ -51,7 +52,11 @@ export async function applyTransactionChange(
     }
 
     if (error instanceof TransactionWriteError && error.permanent) {
-      return { id: change.id, status: "rejected", error: error.message };
+      return {
+        id: change.id,
+        status: "rejected",
+        error: friendlyMessage(error.message),
+      };
     }
 
     console.error("Could not apply a queued change:", error);

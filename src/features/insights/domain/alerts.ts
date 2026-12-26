@@ -1,3 +1,8 @@
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
+
 import type {
   EmiReminderRow,
   GeneratedAlert,
@@ -63,16 +68,26 @@ function generateBudgetAlerts(
         budget.is_active &&
         budget.usage.percentUsed >= settings.budget_alert_threshold,
     )
-    .map<GeneratedAlert>((budget) => ({
-      description: `${Math.round(budget.usage.percentUsed)}% used for ${
-        budget.categories?.name ?? "overall spending"
-      }.`,
-      id: `budget-${budget.id}`,
-      severity: budget.usage.percentUsed >= 100 ? "critical" : "warning",
-      status: "active",
-      title: "Budget needs attention",
-      type: "budget",
-    }));
+    .map<GeneratedAlert>((budget) => {
+      const { percentUsed, remaining, spent } = budget.usage;
+      const name = budget.categories?.name ?? "overall spending";
+      const isOver = percentUsed >= 100;
+
+      return {
+        description: `${formatCurrency(spent)} of ${formatCurrency(budget.amount)} spent. ${
+          remaining < 0
+            ? `${formatCurrency(-remaining)} over.`
+            : `${formatCurrency(remaining)} left.`
+        }`,
+        id: `budget-${budget.id}`,
+        severity: isOver ? "critical" : "warning",
+        status: "active",
+        title: isOver
+          ? `Budget used up: ${name}`
+          : `${Math.round(percentUsed)}% of budget used: ${name}`,
+        type: "budget",
+      };
+    });
 }
 
 function generateLargeTransactionAlerts(
@@ -92,7 +107,7 @@ function generateLargeTransactionAlerts(
     )
     .slice(0, 5)
     .map<GeneratedAlert>((transaction) => ({
-      description: `${transaction.merchant_name ?? transaction.note ?? "Transaction"} is above your large transaction threshold.`,
+      description: `${formatCurrency(transaction.amount)} to ${transaction.merchant_name ?? transaction.note ?? "Transaction"} on ${formatDate(transaction.date)}, above your ${formatCurrency(settings.large_transaction_amount!)} alert.`,
       id: `large-transaction-${transaction.id}`,
       severity: "info",
       status: "active",
@@ -116,9 +131,7 @@ function generateDailyLimitAlert(
 
   return [
     {
-      description: `Today's spending has reached ${Math.round(
-        (dailyExpense / dailyLimit) * 100,
-      )}% of your daily limit.`,
+      description: `You have spent ${formatCurrency(dailyExpense)} today. Your daily limit is ${formatCurrency(dailyLimit)}.`,
       id: "daily-limit",
       severity: "warning",
       status: "active",
@@ -136,19 +149,27 @@ function generateEmiAlerts(
     return [];
   }
 
-  return reminders.map<GeneratedAlert>((reminder) => ({
-    description: `${reminder.loan_name ?? "Loan"} EMI is due in ${
-      reminder.days_until_emi ?? 0
-    } day${Number(reminder.days_until_emi ?? 0) === 1 ? "" : "s"}.`,
-    id: `emi-${reminder.loan_id ?? reminder.loan_name ?? "loan"}`,
-    severity:
-      reminder.insufficient_balance || reminder.low_balance_warning
-        ? "critical"
-        : "info",
-    status: "active",
-    title: "Upcoming EMI",
-    type: "emi",
-  }));
+  return reminders.map<GeneratedAlert>((reminder) => {
+    const days = Number(reminder.days_until_emi ?? 0);
+    const short = Boolean(
+      reminder.insufficient_balance || reminder.low_balance_warning,
+    );
+    const amount = Number(reminder.emi_amount ?? 0);
+
+    return {
+      description: [
+        `${reminder.loan_name ?? "Loan"} EMI${amount > 0 ? ` of ${formatCurrency(amount)}` : ""} is due in ${days} day${days === 1 ? "" : "s"}.`,
+        short ? "The linked account may not have enough money." : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+      id: `emi-${reminder.loan_id ?? reminder.loan_name ?? "loan"}`,
+      severity: short ? "critical" : "info",
+      status: "active",
+      title: "Upcoming EMI",
+      type: "emi",
+    };
+  });
 }
 
 function generateRecurringAlerts(
@@ -160,7 +181,7 @@ function generateRecurringAlerts(
   }
 
   return rules.slice(0, 5).map<GeneratedAlert>((rule) => ({
-    description: `${rule.note ?? "Recurring transaction"} is due on ${rule.next_due_date}.`,
+    description: `${rule.note ?? "Recurring transaction"}${rule.amount ? ` of ${formatCurrency(rule.amount)}` : ""} is due on ${formatDate(rule.next_due_date)}.`,
     id: `recurring-${rule.id}`,
     severity: "info",
     status: "active",
@@ -190,9 +211,11 @@ function generateDebtAlerts(
     )
     .slice(0, 5)
     .map<GeneratedAlert>((debt) => ({
-      description: `${debt.person_name} ${
-        debt.type === "they_owe" ? "owes you" : "is owed"
-      } a settlement${debt.due_date! < todayKey ? " that is overdue" : ""}.`,
+      description: `${
+        debt.type === "they_owe"
+          ? `${debt.person_name} owes you`
+          : `You owe ${debt.person_name}`
+      } money. ${debt.due_date! < todayKey ? "It is overdue since" : "Due"} ${formatDate(debt.due_date!)}.`,
       id: `debt-${debt.id}`,
       severity: debt.due_date! < todayKey ? "warning" : "info",
       status: "active",
@@ -213,7 +236,7 @@ function generateLowBalanceAlerts(
     .filter((loan) => loan.is_active && loan.low_balance_alert)
     .slice(0, 5)
     .map<GeneratedAlert>((loan) => ({
-      description: `${loan.accounts?.name ?? "Linked account"} may not have enough balance for ${loan.name}.`,
+      description: `${loan.accounts?.name ?? "Linked account"}${loan.linked_account_balance === null || loan.linked_account_balance === undefined ? "" : ` has ${formatCurrency(loan.linked_account_balance)}, which`} may not cover ${loan.name}. Add money before the due date.`,
       id: `low-balance-${loan.id}`,
       severity: "critical",
       status: "active",
@@ -259,7 +282,7 @@ function generateLoanMilestoneAlerts(
     .slice(0, 5)
     .map<GeneratedAlert>((loan) => ({
       description: !loan.is_active
-        ? `${loan.name} is marked closed.`
+        ? `${loan.name} is closed. No more payments are due.`
         : `${loan.name} is ${Math.round(loan.progress?.percent ?? loan.percent_paid)}% repaid.`,
       id: `loan-milestone-${loan.id}`,
       severity: "info",
