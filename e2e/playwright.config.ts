@@ -35,6 +35,7 @@ export default defineConfig({
       testMatch: "auth/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -44,6 +45,7 @@ export default defineConfig({
       testMatch: "navigation/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -53,6 +55,7 @@ export default defineConfig({
       testMatch: "features/accounts/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -62,6 +65,7 @@ export default defineConfig({
       testMatch: "features/categories/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -71,6 +75,7 @@ export default defineConfig({
       testMatch: "features/transactions/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -80,6 +85,7 @@ export default defineConfig({
       testMatch: "features/budgets/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -89,6 +95,7 @@ export default defineConfig({
       testMatch: "features/scheduler/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -98,6 +105,7 @@ export default defineConfig({
       testMatch: "features/dashboard/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -107,6 +115,7 @@ export default defineConfig({
       testMatch: "features/goals/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -116,6 +125,7 @@ export default defineConfig({
       testMatch: "features/loans/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -125,6 +135,7 @@ export default defineConfig({
       testMatch: "features/debts/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -134,6 +145,7 @@ export default defineConfig({
       testMatch: "features/projects/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -143,6 +155,7 @@ export default defineConfig({
       testMatch: "features/subscriptions/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -152,6 +165,7 @@ export default defineConfig({
       testMatch: "features/wishlist/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -161,6 +175,7 @@ export default defineConfig({
       testMatch: "features/insights/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -170,6 +185,7 @@ export default defineConfig({
       testMatch: "settings/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -179,6 +195,7 @@ export default defineConfig({
       testMatch: ["pwa/*.spec.ts", "features/pwa-enhancements.spec.ts"],
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],
@@ -188,6 +205,7 @@ export default defineConfig({
       testMatch: "cross-feature/*.spec.ts",
       use: {
         ...devices["Desktop Chrome"],
+        viewport: { width: 1280, height: 900 },
         storageState: "e2e/.auth/user.json",
       },
       dependencies: ["setup"],

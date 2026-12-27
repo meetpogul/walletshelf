@@ -1,14 +1,21 @@
 "use client";
 
+import { NeedsInternet } from "@/components/ui/needs-internet";
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { SearchIcon, SlidersHorizontalIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { useCategories } from "@/features/categories/hooks/use-categories";
 import { TransactionFilters } from "@/features/transactions/components/transaction-filters";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
+import {
+  filterHref,
+  type Filters,
+} from "@/features/transactions/domain/filter";
 import { useTransactions } from "@/features/transactions/hooks/use-transactions";
 
 import type { Transaction } from "@/features/transactions/domain/types";
@@ -16,6 +23,7 @@ import type { Transaction } from "@/features/transactions/domain/types";
 export function TransactionsView() {
   const searchParams = useSearchParams();
   const filters = {
+    accountId: searchParams.get("account") ?? undefined,
     categoryId: searchParams.get("category") ?? undefined,
     from: searchParams.get("from") ?? undefined,
     to: searchParams.get("to") ?? undefined,
@@ -23,6 +31,7 @@ export function TransactionsView() {
   };
   const [search, setSearch] = React.useState("");
   const categories = useCategories();
+  const accounts = useAccounts();
   const transactions = useTransactions(filters);
   const transactionRows = transactions.data ?? [];
   const found = search.trim()
@@ -31,6 +40,10 @@ export function TransactionsView() {
   const isFiltered = Object.values(filters).some(
     (value) => value && value !== "all",
   );
+
+  // The address holds the filters, and changing it needs no network.
+  const setFilters = (next: Filters) =>
+    window.history.replaceState(null, "", filterHref(next));
 
   if (transactions.isLoading && transactionRows.length === 0) {
     return <PageSkeleton variant="list" />;
@@ -49,30 +62,38 @@ export function TransactionsView() {
           aria-label="Search transactions"
           className="h-11 rounded-xl pl-9"
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search name, category, account or amount"
+          placeholder="Search name or amount"
           type="search"
           value={search}
         />
       </div>
 
-      <details open={isFiltered || undefined}>
-        <summary className="text-primary flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold">
-          <SlidersHorizontalIcon aria-hidden="true" className="size-4" />
-          Filters{isFiltered ? " (on)" : ""}
-        </summary>
-        <TransactionFilters
-          categories={categories.data ?? []}
-          categoryId={filters.categoryId}
-          from={filters.from}
-          to={filters.to}
-          type={filters.type}
-        />
-      </details>
+      <TransactionFilters
+        accounts={accounts.data ?? []}
+        categories={categories.data ?? []}
+        filters={filters}
+        onChange={setFilters}
+      />
 
-      {search.trim() && found.length === 0 ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">
-          Nothing matches “{search.trim()}”.
-        </p>
+      {transactions.needsInternet ? (
+        <NeedsInternet reason="first-load" />
+      ) : found.length === 0 && (search.trim() || isFiltered) ? (
+        <div className="flex flex-col items-center gap-3 py-8 text-center">
+          <p className="text-muted-foreground text-sm">
+            {search.trim()
+              ? `Nothing matches “${search.trim()}”.`
+              : "No transactions match these filters."}
+          </p>
+          {isFiltered ? (
+            <Button
+              onClick={() => setFilters({})}
+              type="button"
+              variant="outline"
+            >
+              Clear filters
+            </Button>
+          ) : null}
+        </div>
       ) : (
         <TransactionList transactions={found} />
       )}

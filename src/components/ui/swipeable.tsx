@@ -77,7 +77,7 @@ export function Swipeable({
         {/* Left Action (Edit) */}
         {leftAction && (
           <div
-            className="flex h-full items-center justify-start bg-blue-600 text-white font-semibold rounded-l-lg transition-opacity duration-150"
+            className="flex h-full items-center justify-start bg-primary text-primary-foreground font-semibold rounded-l-lg transition-opacity duration-150"
             style={{
               width: `${maxReveal}px`,
               opacity: offsetX > 10 ? 1 : 0,

@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_CATEGORY } from "../../helpers/constants";
 
@@ -7,9 +8,10 @@ test.describe("Categories - Edit", () => {
 
   test("edits a user-created category", async ({ page }) => {
     await page.goto("/categories");
+    await openAddForm(page);
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Save category" }).click();
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
@@ -19,7 +21,7 @@ test.describe("Categories - Edit", () => {
 
     await page.getByLabel("Name").fill(`${name}-Updated`);
     await page.getByRole("button", { name: "Update category" }).click();
-    await expect(page.getByText("Category updated.")).toBeVisible({
+    await expect(page.getByText("Category updated.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(`${name}-Updated`)).toBeVisible();

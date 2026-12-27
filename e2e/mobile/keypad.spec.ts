@@ -11,7 +11,7 @@ test.describe("Mobile Numeric Keypad", () => {
   }) => {
     await mobileCreateAccount(page, "Test Account");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -24,7 +24,7 @@ test.describe("Mobile Numeric Keypad", () => {
   test("keypad opens and allows number input", async ({ page }) => {
     await mobileCreateAccount(page, "Test Account");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -42,7 +42,7 @@ test.describe("Mobile Numeric Keypad", () => {
   test("keypad supports decimal input", async ({ page }) => {
     await mobileCreateAccount(page, "Test Account");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -61,7 +61,7 @@ test.describe("Mobile Numeric Keypad", () => {
   test("keypad backspace removes last digit", async ({ page }) => {
     await mobileCreateAccount(page, "Test Account");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -80,7 +80,7 @@ test.describe("Mobile Numeric Keypad", () => {
   test("keypad clear removes all input", async ({ page }) => {
     await mobileCreateAccount(page, "Test Account");
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);

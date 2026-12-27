@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TEST_GOAL } from "../../helpers/constants";
-import { fillGoalForm } from "../../helpers/forms";
+import { openAddForm, fillGoalForm } from "../../helpers/forms";
 
 test.describe("Goals - Create", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -8,6 +8,7 @@ test.describe("Goals - Create", () => {
 
   async function submitCreate(page: Page) {
     await page.goto("/planning?section=goals");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await fillGoalForm(page, {
       name: goalName,
@@ -18,6 +19,7 @@ test.describe("Goals - Create", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await fillGoalForm(page, {
         name: goalName,
@@ -30,7 +32,7 @@ test.describe("Goals - Create", () => {
 
   test("creates a goal and shows it in the list", async ({ page }) => {
     await submitCreate(page);
-    await expect(page.getByText("Goal saved.")).toBeVisible({
+    await expect(page.getByText("Goal saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(goalName).first()).toBeVisible({
@@ -40,7 +42,7 @@ test.describe("Goals - Create", () => {
 
   test("goal appears on its detail page", async ({ page }) => {
     await submitCreate(page);
-    await expect(page.getByText("Goal saved.")).toBeVisible({
+    await expect(page.getByText("Goal saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 

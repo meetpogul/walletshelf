@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT } from "../../helpers/constants";
-import { addTransaction } from "../../helpers/forms";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Transactions - Delete", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -9,6 +9,7 @@ test.describe("Transactions - Delete", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -18,6 +19,7 @@ test.describe("Transactions - Delete", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -25,7 +27,7 @@ test.describe("Transactions - Delete", () => {
       await page.getByLabel("Name").fill(accountName);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });

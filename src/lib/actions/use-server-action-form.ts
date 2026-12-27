@@ -4,11 +4,13 @@ import {
   startTransition,
   useActionState,
   useContext,
+  useEffect,
   useRef,
   useState,
 } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 
+import { FormDoneContext } from "./form-done";
 import { REQUEST_ID_FIELD } from "./request-id";
 import { emptyActionState, OFFLINE_ACTION_QUEUED_MESSAGE } from "./state";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
@@ -59,6 +61,16 @@ export function useServerActionForm(
     emptyActionState,
   );
 
+  // Inside a sheet, a saved entry closes it. Once per result.
+  const state = offlineState ?? actionState;
+  const done = useContext(FormDoneContext);
+  const handled = useRef<ActionState | null>(null);
+  useEffect(() => {
+    if (!done || !state.ok || handled.current === state) return;
+    handled.current = state;
+    done(state.message);
+  }, [done, state]);
+
   async function queueOffline(formData: FormData) {
     if (!offlineQueue) return;
 
@@ -103,7 +115,7 @@ export function useServerActionForm(
   return {
     formRef,
     isPending,
-    state: offlineState ?? actionState,
+    state,
     submitFormData,
   };
 }

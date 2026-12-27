@@ -1,16 +1,17 @@
 "use client";
 
 import { isTransactionChangeAction } from "@/features/transactions/domain/change";
-import { emptyActionState } from "@/lib/actions/state";
-
-import { ACTION_REGISTRY } from "./action-registry";
 import {
   getQueuedMutations,
   markApplied,
   markDelayed,
   markFailed,
+  markSkipped,
   markSynced,
 } from "./queue-manager";
+import { replayChange } from "./replay-action";
+
+import type { ReplayResult } from "./replay-action";
 
 import type { TransactionChangeResult } from "@/features/transactions/domain/change";
 import type { QueuedMutation } from "@/platform/indexed-db/config";
@@ -18,7 +19,9 @@ import type { QueuedMutation } from "@/platform/indexed-db/config";
 export type PushSyncResult =
   | { status: "offline" | "signed-out" }
   // `delayed`: the server could not take some entry yet.
-  | { delayed: boolean; failed: number; status: "done"; synced: number };
+  | ({ delayed: boolean; status: "done" } & Counts);
+
+type Counts = { failed: number; skipped: number; synced: number };
 
 // Why sending had to stop; the remaining entries wait for the next run.
 type Stop = "offline" | "signed-out" | "later" | null;
@@ -33,7 +36,7 @@ export async function pushSync(): Promise<PushSyncResult> {
 
   const queued = await getQueuedMutations();
   const pending = queued.filter((mutation) => mutation.status !== "applied");
-  const counts = { failed: 0, synced: 0 };
+  const counts = { failed: 0, skipped: 0, synced: 0 };
   let stop: Stop = null;
   let index = 0;
 
@@ -78,7 +81,7 @@ function takeTransactionBatch(pending: QueuedMutation[], start: number) {
 
 async function sendTransactions(
   batch: QueuedMutation[],
-  counts: { failed: number; synced: number },
+  counts: Counts,
 ): Promise<Stop> {
   let response: Response;
 
@@ -87,8 +90,9 @@ async function sendTransactions(
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        changes: batch.map(({ action, id, payload }) => ({
+        changes: batch.map(({ action, createdAt, id, payload }) => ({
           action,
+          ageMs: ageOf(createdAt),
           id,
           payload,
         })),
@@ -113,6 +117,9 @@ async function sendTransactions(
     if (result.status === "applied") {
       await markApplied(result.id);
       counts.synced++;
+    } else if (result.status === "skipped") {
+      await markSkipped(result.id, result.reason);
+      counts.skipped++;
     } else if (result.status === "rejected") {
       await markFailed(result.id, result.error);
       counts.failed++;
@@ -128,33 +135,16 @@ async function sendTransactions(
 // Changes of the other features are replayed through their server actions.
 async function replayAction(
   mutation: QueuedMutation,
-  counts: { failed: number; synced: number },
+  counts: Counts,
 ): Promise<Stop> {
-  const entry = ACTION_REGISTRY[mutation.action];
-
-  if (!entry) {
-    await markFailed(mutation.id, `Unknown action: ${mutation.action}`);
-    counts.failed++;
-    return null;
-  }
-
-  const formData = new FormData();
-  for (const [key, value] of Object.entries(mutation.payload)) {
-    formData.append(key, value);
-  }
+  let result: ReplayResult;
 
   try {
-    if (entry.type === "stateful") {
-      const result = await entry.fn(emptyActionState, formData);
-
-      if (!result.ok) {
-        await markFailed(mutation.id, result.message);
-        counts.failed++;
-        return null;
-      }
-    } else {
-      await entry.fn(formData);
-    }
+    result = await replayChange(
+      mutation.action,
+      mutation.payload,
+      ageOf(mutation.createdAt),
+    );
   } catch (error) {
     // fetch() reports an unreachable server as a TypeError.
     if (error instanceof TypeError) return "offline";
@@ -167,7 +157,21 @@ async function replayAction(
     return null;
   }
 
-  await markSynced(mutation.id);
-  counts.synced++;
+  if (result.status === "failed") {
+    await markFailed(mutation.id, result.message);
+    counts.failed++;
+  } else if (result.status === "skipped") {
+    await markSkipped(mutation.id, result.reason);
+    counts.skipped++;
+  } else {
+    await markSynced(mutation.id);
+    counts.synced++;
+  }
+
   return null;
+}
+
+// How long ago the change was made, by this device's own clock.
+function ageOf(createdAt: string) {
+  return Math.max(0, Date.now() - Date.parse(createdAt));
 }

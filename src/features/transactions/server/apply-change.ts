@@ -12,6 +12,7 @@ import {
   revalidateFinancePaths,
   revalidatePlanningDetailPaths,
 } from "@/shared/application/revalidation";
+import { runAsEditFrom } from "@/platform/supabase/edit-context";
 
 import { validateTransactionForm } from "../domain/validation";
 
@@ -37,13 +38,17 @@ export async function applyTransactionChange(
   const store = new SupabaseTransactionRepository(supabase);
 
   try {
-    const links =
+    const outcome = await runAsEditFrom(change.ageMs ?? 0, () =>
       change.action === "deleteTransactionAction"
-        ? await remove(store, change)
-        : await save(store, userId, change);
+        ? remove(store, change)
+        : save(store, userId, change),
+    );
+    if (outcome.skipped) {
+      return { id: change.id, status: "skipped", reason: outcome.skipped };
+    }
 
     revalidateFinancePaths();
-    revalidatePlanningDetailPaths(links);
+    revalidatePlanningDetailPaths(outcome.result);
 
     return { id: change.id, status: "applied" };
   } catch (error) {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { MissingItem } from "@/components/ui/missing-item";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { BudgetDetail } from "@/features/budgets/components/budget-detail";
@@ -26,9 +27,7 @@ export function BudgetDetailView({ id }: { id: string }) {
       {budget.data ? (
         <BudgetDetail budget={budget.data} />
       ) : (
-        <p className="text-muted-foreground text-sm">
-          This budget is not available in the local cache.
-        </p>
+        <MissingItem back="Back to budgets" href="/budgets" noun="budget" />
       )}
     </div>
   );

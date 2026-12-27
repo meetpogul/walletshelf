@@ -5,6 +5,7 @@ import {
   TEST_EXPENSE,
 } from "../../helpers/constants";
 import {
+  openAddForm,
   createAccount,
   createCategory,
   createTransaction,
@@ -39,7 +40,7 @@ test.describe("Transactions - Edit", () => {
       .locator('[data-testid^="transaction-item-"]')
       .getByRole("link", { name: "Edit transaction" })
       .click();
-    await page.waitForURL(/\/transactions\/.+\/edit/, { timeout: 10_000 });
+    await page.waitForURL(/\/transactions\?edit=/, { timeout: 10_000 });
 
     const newAmount = "999";
     await page.getByLabel("Amount").fill(newAmount);
@@ -48,6 +49,7 @@ test.describe("Transactions - Edit", () => {
 
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Amount").fill(newAmount);
       await page.getByRole("button", { name: /save|update/i }).click();

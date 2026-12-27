@@ -115,7 +115,7 @@ export function AppDrawers() {
                       : "bg-background text-muted-foreground hover:text-foreground border-border",
                   )}
                 >
-                  <Icon className="size-5 text-teal-700" />
+                  <Icon className="size-5 text-primary" />
                   <span className="text-[0.72rem] font-semibold leading-tight">
                     {item.label}
                   </span>

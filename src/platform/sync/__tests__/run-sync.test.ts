@@ -17,7 +17,13 @@ const client = {
   invalidateQueries: vi.fn(),
   refetchQueries: vi.fn(),
 };
-const sent = { status: "done", synced: 1, failed: 0, delayed: false } as const;
+const sent = {
+  status: "done",
+  synced: 1,
+  failed: 0,
+  skipped: 0,
+  delayed: false,
+} as const;
 
 describe("runSync", () => {
   beforeEach(() => {

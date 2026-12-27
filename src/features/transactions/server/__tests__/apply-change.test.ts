@@ -5,6 +5,7 @@ import {
   revalidateFinancePaths,
   revalidatePlanningDetailPaths,
 } from "@/shared/application/revalidation";
+import { editAwareFetch } from "@/platform/supabase/edit-context";
 
 import { applyTransactionChange } from "../apply-change";
 
@@ -96,6 +97,22 @@ describe("applyTransactionChange", () => {
     expect(revalidatePlanningDetailPaths).toHaveBeenCalledWith(
       expect.objectContaining({ goalIds: [null, "goal-old"] }),
     );
+  });
+
+  it("reports an edit the database found out of date", async () => {
+    vi.stubGlobal("fetch", async () =>
+      Response.json({ message: "newer_edit" }, { status: 409 }),
+    );
+    store.updateTransaction.mockImplementation(async () => {
+      await editAwareFetch("http://db.test/rpc/update_transaction");
+      throw new TransactionWriteError("newer_edit", "PT409");
+    });
+
+    await expect(
+      apply("updateTransactionAction", { ...fields, id: ROW }),
+    ).resolves.toEqual({ id: ID, status: "skipped", reason: "newer_edit" });
+    expect(revalidateFinancePaths).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("deletes a transaction", async () => {

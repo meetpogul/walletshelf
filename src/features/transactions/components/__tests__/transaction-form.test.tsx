@@ -99,6 +99,30 @@ describe("TransactionFormContainer", () => {
     expect(save()).toBeEnabled();
   });
 
+  it.each(["Expense", "Income", "Transfer"])(
+    "moves to a second screen on Next without saving (%s)",
+    async (type) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const user = userEvent.setup();
+      renderForm();
+      await user.click(screen.getByRole("button", { name: type }));
+      await user.type(screen.getByLabelText("Amount"), "321");
+      const next = screen.getByRole("button", { name: "Next" });
+
+      await user.click(next);
+
+      // A new button, not Next turned into Save under the same click.
+      expect(save()).not.toBe(next);
+      expect(next).not.toBeInTheDocument();
+      expect(actionStateMock.formAction).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    },
+  );
+
   it("shows the amount on the save button and sends the entry", async () => {
     const user = userEvent.setup();
     renderForm();
@@ -106,7 +130,10 @@ describe("TransactionFormContainer", () => {
     await user.type(screen.getByLabelText("Amount"), "250");
     expect(save()).toHaveTextContent("Save expense · ₹250");
 
-    await user.click(screen.getByRole("radio", { name: /Cash Wallet/ }));
+    await user.selectOptions(
+      screen.getByLabelText("Paid from"),
+      "account-cash",
+    );
     await user.type(screen.getByLabelText("Merchant"), "Chai");
     await user.click(save());
     await user.click(save());
@@ -146,7 +173,7 @@ describe("TransactionFormContainer", () => {
 
     expect(screen.queryByRole("group", { name: "Category" })).toBeNull();
     expect(screen.queryByLabelText("Merchant")).toBeNull();
-    expect(screen.getByRole("group", { name: "From" })).toBeVisible();
+    expect(screen.getByLabelText("From")).toBeVisible();
     expect(form()).toHaveFormValues({
       type: "transfer",
       account_id: "account-bank",
@@ -154,11 +181,7 @@ describe("TransactionFormContainer", () => {
     });
 
     // Picking the destination as the source moves the destination along.
-    await user.click(
-      within(screen.getByRole("group", { name: "From" })).getByRole("radio", {
-        name: /Cash Wallet/,
-      }),
-    );
+    await user.selectOptions(screen.getByLabelText("From"), "account-cash");
     expect(form()).toHaveFormValues({ to_account_id: "account-bank" });
 
     await user.type(screen.getByLabelText("Amount"), "500");
@@ -202,17 +225,26 @@ describe("TransactionFormContainer", () => {
     expect(screen.getByRole("option", { name: "Emergency" })).toBeVisible();
   });
 
-  it("sets the date with one tap", async () => {
+  const typed = (iso: string) => iso.split("-").reverse().join("-");
+
+  it("starts on today and steps a day at a time", async () => {
     const user = userEvent.setup();
     renderForm();
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
+    const date = screen.getByLabelText("Date");
 
-    await user.click(screen.getByRole("button", { name: "Yesterday" }));
-    expect(screen.getByLabelText("Date")).toHaveValue(localDateKey(yesterday));
+    expect(date).toHaveValue(typed(localDateKey()));
+    await user.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(date).toHaveValue(typed(localDateKey(yesterday)));
+    await user.click(screen.getByRole("button", { name: "Next day" }));
+    expect(date).toHaveValue(typed(localDateKey()));
 
-    await user.click(screen.getByRole("button", { name: "Today" }));
-    expect(screen.getByLabelText("Date")).toHaveValue(localDateKey());
+    // A half-typed date steps from today.
+    await user.clear(date);
+    await user.type(date, "1");
+    await user.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(date).toHaveValue(typed(localDateKey(yesterday)));
   });
 
   it("types with the number pad, and hides it for text fields", async () => {

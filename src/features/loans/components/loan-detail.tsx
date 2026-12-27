@@ -100,7 +100,7 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
           <Empty
             description={
               loan.partial
-                ? "This shows once you're online."
+                ? "This shows once everything has loaded."
                 : "Recorded EMI and prepayments will appear here."
             }
             title={loan.partial ? "Not loaded yet" : "No payments yet"}

@@ -1,3 +1,4 @@
+import { SpendingDonut } from "@/features/dashboard/components/spending-donut";
 import {
   formatCurrency,
   formatCompactCurrency,
@@ -15,9 +16,8 @@ export function MonthOverview({
   expense,
   categories,
 }: MonthOverviewProps) {
-  const biggest = categories[0]?.total ?? 0;
   const totals = [
-    { label: "In", value: income, tone: "text-teal-700 dark:text-teal-400" },
+    { label: "In", value: income, tone: "text-positive" },
     { label: "Out", value: expense, tone: "text-foreground" },
     {
       label: "Left",
@@ -50,32 +50,7 @@ export function MonthOverview({
         ))}
       </dl>
       {categories.length > 0 ? (
-        <ul aria-label="Top spending" className="flex flex-col gap-2.5">
-          {categories.map((category) => (
-            <li className="flex items-center gap-3" key={category.name}>
-              <span aria-hidden="true" className="w-6 shrink-0 text-center">
-                {category.icon || "•"}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex justify-between gap-3 text-sm">
-                  <span className="truncate font-medium">{category.name}</span>
-                  <span className="shrink-0 tabular-nums">
-                    {formatCurrency(category.total)}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className="bg-muted mt-1 block h-1.5 overflow-hidden rounded-full"
-                >
-                  <span
-                    className="bg-primary block h-full rounded-full"
-                    style={{ width: `${(category.total / biggest) * 100}%` }}
-                  />
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <SpendingDonut categories={categories} income={income} />
       ) : (
         <p className="text-muted-foreground text-sm">
           No spending recorded this month.

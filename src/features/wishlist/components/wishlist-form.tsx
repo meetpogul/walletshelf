@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -48,6 +49,7 @@ export function WishlistForm({
   submitFormData,
 }: WishlistFormProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -67,7 +69,7 @@ export function WishlistForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       onSubmit={handleSubmit(submitFormData)}
       ref={formRef}
     >
@@ -83,19 +85,32 @@ export function WishlistForm({
           {...register("name")}
         />
       </FormField>
-      <FormField
-        error={errors.amount?.message ?? state.fieldErrors?.amount}
-        htmlFor="wishlist_amount"
-        label="Amount"
-      >
-        <Input
-          id="wishlist_amount"
-          inputMode="decimal"
-          placeholder="75000"
-          {...register("amount")}
-        />
-      </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
+        <FormField
+          error={errors.amount?.message ?? state.fieldErrors?.amount}
+          htmlFor="wishlist_amount"
+          label="Amount"
+        >
+          <Input
+            id="wishlist_amount"
+            inputMode="decimal"
+            placeholder="75000"
+            {...register("amount")}
+          />
+        </FormField>
+        <FormField
+          error={errors.target_date?.message ?? state.fieldErrors?.target_date}
+          htmlFor="target_date"
+          label="Target date"
+        >
+          <FormDateInput
+            control={control}
+            name="target_date"
+            id="target_date"
+          />
+        </FormField>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
         <FormField
           error={errors.priority?.message ?? state.fieldErrors?.priority}
           htmlFor="priority"
@@ -127,13 +142,6 @@ export function WishlistForm({
           </Select>
         </FormField>
       </div>
-      <FormField
-        error={errors.target_date?.message ?? state.fieldErrors?.target_date}
-        htmlFor="target_date"
-        label="Target date"
-      >
-        <Input id="target_date" type="date" {...register("target_date")} />
-      </FormField>
       <FormField
         error={errors.url?.message ?? state.fieldErrors?.url}
         htmlFor="wishlist_url"

@@ -42,15 +42,15 @@ export function SyncStatus() {
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[0.68rem] font-semibold border select-none transition-colors duration-300",
         healthy
-          ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-800 dark:text-emerald-400"
-          : "bg-amber-500/10 border-amber-500/20 text-amber-800 dark:text-amber-400",
+          ? "bg-positive/10 border-positive/20 text-positive"
+          : "bg-warning/10 border-warning/20 text-warning",
       )}
       data-testid="sync-status-badge"
     >
       <span
         className={cn(
           "size-1.5 rounded-full shrink-0",
-          healthy ? "bg-emerald-500" : "bg-amber-500 animate-pulse",
+          healthy ? "bg-positive" : "bg-warning animate-pulse",
         )}
         data-testid="sync-status-dot"
       />

@@ -13,6 +13,7 @@ import { Swipeable } from "@/components/ui/swipeable";
 import { formatCurrency } from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
 
+import { CategoryIcon } from "@/features/categories/components/category-icon";
 import { DeleteTransactionForm } from "./delete-transaction-form";
 
 import type { Transaction } from "@/features/transactions/domain/types";
@@ -27,7 +28,7 @@ export function TransactionRow({
   compact: boolean;
 }) {
   const { type } = transaction;
-  const editHref = `/transactions/${transaction.id}/edit`;
+  const editHref = `/transactions?edit=${transaction.id}`;
   const account = transaction.accounts?.name ?? "Account";
   const title =
     type === "transfer"
@@ -62,9 +63,16 @@ export function TransactionRow({
       >
         <span
           aria-hidden="true"
-          className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-full text-lg"
+          className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-full"
         >
-          {transaction.categories?.icon || <Icon className="size-4" />}
+          {type !== "transfer" && transaction.categories ? (
+            <CategoryIcon
+              icon={transaction.categories.icon}
+              name={transaction.categories.name}
+            />
+          ) : (
+            <Icon className="size-4" />
+          )}
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{title}</span>
@@ -72,7 +80,7 @@ export function TransactionRow({
             {transaction.syncPending ? (
               <span
                 aria-label="Sync Pending"
-                className="flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400"
+                className="flex shrink-0 items-center gap-1 font-medium text-warning"
                 data-testid="sync-pending-badge"
               >
                 <CloudIcon aria-hidden="true" className="size-3" />
@@ -85,7 +93,7 @@ export function TransactionRow({
         <span
           className={cn(
             "shrink-0 text-sm font-bold tabular-nums",
-            type === "income" && "text-teal-700 dark:text-teal-400",
+            type === "income" && "text-positive",
             type === "transfer" && "text-muted-foreground",
           )}
         >
@@ -125,7 +133,7 @@ export function TransactionRow({
           compact ? undefined : (
             <Link
               aria-label="Edit transaction"
-              className="flex size-full items-center justify-center bg-blue-700 text-white"
+              className="flex size-full items-center justify-center bg-primary text-primary-foreground"
               data-testid={`swipe-edit-${transaction.id}`}
               href={editHref}
             >

@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { BUDGET_PERIODS } from "./constants";
 
 export const amountFromForm = z.preprocess((value) => {

@@ -11,6 +11,8 @@ type AmountFieldProps = {
   form: UseFormReturn<TransactionFormValues>;
   error?: string;
   showKeypad: boolean;
+  // No phone keyboard and no toggle: the pad is always there.
+  keypadOnly?: boolean;
   setShowKeypad: (show: boolean) => void;
 };
 
@@ -18,10 +20,11 @@ export function AmountField({
   form,
   error,
   showKeypad,
+  keypadOnly,
   setShowKeypad,
 }: AmountFieldProps) {
   return (
-    <div>
+    <div className="relative">
       <div className="border-border focus-within:border-primary relative flex items-center rounded-2xl border px-3">
         <span
           aria-hidden="true"
@@ -50,8 +53,9 @@ export function AmountField({
         <button
           aria-label={showKeypad ? "Hide number pad" : "Show number pad"}
           className={cn(
-            "text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-xl [@media(hover:hover)_and_(pointer:fine)]:hidden",
+            "text-muted-foreground size-11 shrink-0 items-center justify-center rounded-xl [@media(hover:hover)_and_(pointer:fine)]:hidden",
             showKeypad && "bg-primary/10 text-primary",
+            keypadOnly ? "hidden" : "flex",
           )}
           onClick={() => setShowKeypad(!showKeypad)}
           title={showKeypad ? "Hide numeric keypad" : "Show numeric keypad"}
@@ -61,7 +65,16 @@ export function AmountField({
         </button>
       </div>
       {error ? (
-        <p className="text-destructive mt-1 text-xs" role="alert">
+        <p
+          className={cn(
+            "text-destructive text-xs",
+            // On the pad screen there is no spare line, so it sits in the box.
+            keypadOnly
+              ? "pointer-events-none absolute inset-x-3 bottom-0.5 text-right"
+              : "mt-1",
+          )}
+          role="alert"
+        >
           {error}
         </p>
       ) : null}

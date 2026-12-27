@@ -8,14 +8,14 @@ test.describe("Mobile FAB - Add Transaction", () => {
   test("FAB is visible on dashboard, hidden on desktop breakpoint", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     const fab = page.getByTestId("fab-add-transaction");
     await expect(fab).toBeVisible({ timeout: 10_000 });
   });
 
   test("FAB opens transaction drawer", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -25,7 +25,7 @@ test.describe("Mobile FAB - Add Transaction", () => {
   });
 
   test("FAB opens drawer with drawer elements", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);
@@ -40,7 +40,7 @@ test.describe("Mobile FAB - Add Transaction", () => {
   });
 
   test("drawer closes via backdrop click", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);

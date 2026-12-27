@@ -73,3 +73,98 @@ a file, sometimes a single test, runs out. 42 failures in the first full run.
 
 **Decision:** leave the limit alone. Run spec files with pauses, or with
 Playwright `slowMo`. The real fix is fewer calls per page load (open).
+
+## 2026-12-27: How do users get editable default categories?
+
+**Question:** defaults were shared rows (`user_id` null), which nobody can edit.
+
+**Decision:** every user gets their own copy; the shared rows stay but are
+hidden per user through `category_copies`, and a trigger swaps a shared id for
+the user's copy so entries queued offline still land. Entries are repointed
+once; each move is logged in `category_moves` and
+`supabase/rollback/20261229000000_default_categories.sql` puts them back.
+
+**Evidence (local database):** 4 users; after the move, account balances and
+per-category totals were identical, 0 rows on a shared category; after
+rollback every `category_id` matched the original. The first version lacked
+`grant select` on `category_copies`, so a signed-in user could not have read any
+category: keep that grant, the categories policy reads the table as the user.
+
+**Not done:** not applied to the hosted project. Back it up first.
+
+## 2026-12-27: Popup everywhere, steps only where a form does not fit
+
+**Question:** side cards on some pages, popups on others, and long forms that
+scrolled inside a box or hid their Save button.
+
+**Decision:** every add and edit opens `FormSheet` (bottom sheet on phones,
+popup from 640px). Long forms split into Back/Next screens below 860px tall or
+640px wide (`useFormSteps`); Add Transaction below 760px. Fields are hidden,
+not removed, so Save reads all of them.
+
+**Add Transaction on small screens, as the user chose it:** screen 1 is amount,
+own number pad (`inputMode="none"`, so no phone keyboard), Paid from, date with
+arrows, and only Next. Screen 2 is category with nothing preselected, More
+options (Paid to, note) and Save.
+
+**Trap:** `{onNext ? <Button type="button"> : <Button>}` in one place reuses the
+same DOM button. `trigger()` resolves in a microtask, React redraws it as a
+submit button before the click finishes, and **Next saves the entry**. Expense
+only looked right because a missing category blocked it; income and transfer
+saved at once. Give the two buttons different `key`s. Firing events in jsdom
+does not reproduce it, so the tests check that Next is a new node, and a browser
+test counts the requests.
+
+**Pickers, chosen from drawn samples:** round category icons, "All" opens a
+searchable list on top, accounts are a one-row dropdown. Dropdowns are real
+`<select>` elements styled with `appearance: base-select`; browsers without it
+keep their own list. Chart colours are hue turns of `--primary`, checked with
+the dataviz palette validator (worst neighbouring colour-blind distance 10.0).
+
+## 2026-12-27: What stopped the app working offline?
+
+Measured on a production build with the server stopped, 1,101 transactions.
+
+- **Six of nine pages showed the Dashboard** when not opened online first. Only
+  three pages were saved, as HTML without their lazy scripts. `/precache.json`
+  is a `force-static` route that lists `.next/static` at build time (1.8 MB, 61
+  files), so no extra build step is needed. The service worker saves those files
+  and every app page after a new build, or when a page is missing.
+- **Empty lists loaded forever.** An empty store read as "never downloaded".
+  `_sync_meta.lastSyncedAt` is what tells the two apart. React Query assumes it
+  is online until an `offline` event, so a cold start offline ends in a failed
+  fetch, not a paused one.
+- **Only 1,000 transactions reached the phone**: the database caps one answer at
+  1,000 rows. `readAllRows` pages through; the order needs `id` as a tie-break.
+- **An edit form with its own address cannot be saved ahead.** The list opens
+  `/transactions?edit=id`, served by the saved list page. Other detail pages
+  (`/budgets/[id]` and the like) still need one online visit.
+
+## 2026-12-27: Keeping the free database from pausing
+
+Supabase pauses a free project after 7 days of low activity; its docs say a few
+requests a day are typically enough, with no promise. `vercel.json` calls
+`/api/health/database` daily (three one-row reads). Vercel runs crons only for
+the production deployment, so it starts once `main` has it.
+
+## 2026-12-27: Which change wins when two devices edit the same entry?
+
+Before: whichever synced last. In a two-device run an older offline edit (501)
+replaced a newer online one (502), silently. Chosen by the owner: newest edit
+wins, and say which was skipped.
+
+- Devices send the _age_ of a change (`x-edit-age-ms`), not a timestamp, so a
+  wrong phone clock does not matter. The database stores `edited_at`; a change
+  more than 5s older is refused (`newer_edit`). The margin covers network delay
+  between two quick saves.
+- `updated_at` could not be used: balance and total updates bump it, and it
+  records when a change arrived, not when it was made.
+- A trigger stamps only direct table writes (`request.path = '/<table>'`), so
+  balance shifts do not count as edits. Transactions are written by functions,
+  which check for themselves. The migration lists the app-maintained columns.
+- A deletion is final: deleting also reverses linked loan and debt payments, so
+  restoring the row alone would leave those wrong.
+- Replay moved into a server action (`replayChange`), the one place that can
+  attach the age to every database request.
+
+Verified on two browser profiles: eight conflict cases and the balance matched.

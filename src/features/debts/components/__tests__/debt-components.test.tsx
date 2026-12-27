@@ -319,7 +319,7 @@ describe("debt components", () => {
       />,
     );
     expect(screen.getByLabelText("Repayment amount")).toHaveValue("200");
-    expect(screen.getByLabelText("First repayment")).toHaveValue("2026-07-01");
+    expect(screen.getByLabelText("First repayment")).toHaveValue("01-07-2026");
     expect(screen.getByLabelText("Every (days)")).toHaveValue("15");
   });
 

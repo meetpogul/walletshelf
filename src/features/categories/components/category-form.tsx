@@ -2,8 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormRegisterReturn } from "react-hook-form";
 
+import { CategoryIcon } from "@/features/categories/components/category-icon";
+import {
+  CATEGORY_ICON_KEYS,
+  categoryIconKey,
+} from "@/features/categories/domain/category-icons";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -47,7 +52,7 @@ export function CategoryForm({
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema, undefined, { raw: true }),
     defaultValues: {
-      icon: category?.icon ?? "",
+      icon: category ? categoryIconKey(category.icon, category.name) : "other",
       name: category?.name ?? "",
       type: category?.type ?? "expense",
     },
@@ -60,28 +65,19 @@ export function CategoryForm({
       ref={formRef}
     >
       {category ? <input name="id" type="hidden" value={category.id} /> : null}
-      <div className="grid gap-4 sm:grid-cols-[80px_1fr]">
-        <FormField htmlFor="icon" label="Icon">
-          <Input
-            id="icon"
-            maxLength={2}
-            placeholder="Fd"
-            {...register("icon")}
-          />
-        </FormField>
-        <FormField
-          error={errors.name?.message ?? state.fieldErrors?.name}
-          htmlFor="name"
-          label="Name"
-        >
-          <Input
-            id="name"
-            placeholder="Food & Dining"
-            aria-invalid={!!(errors.name ?? state.fieldErrors?.name)}
-            {...register("name")}
-          />
-        </FormField>
-      </div>
+      <FormField
+        error={errors.name?.message ?? state.fieldErrors?.name}
+        htmlFor="name"
+        label="Name"
+      >
+        <Input
+          id="name"
+          placeholder="Food & Dining"
+          aria-invalid={!!(errors.name ?? state.fieldErrors?.name)}
+          {...register("name")}
+        />
+      </FormField>
+      <IconPicker registration={register("icon")} />
       <FormField
         error={errors.type?.message ?? state.fieldErrors?.type}
         htmlFor="type"
@@ -107,6 +103,30 @@ export function CategoryForm({
             : "Save category"}
       </Button>
     </form>
+  );
+}
+
+function IconPicker({ registration }: { registration: UseFormRegisterReturn }) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className="mb-1.5 text-sm font-medium">Icon</legend>
+      <div className="grid grid-cols-7 gap-1 sm:grid-cols-8 sm:gap-1.5">
+        {CATEGORY_ICON_KEYS.map((key) => (
+          <label className="cursor-pointer" key={key} title={key}>
+            <input
+              {...registration}
+              aria-label={key[0].toUpperCase() + key.slice(1)}
+              className="peer sr-only"
+              type="radio"
+              value={key}
+            />
+            <span className="bg-muted peer-checked:bg-primary/15 peer-checked:ring-primary peer-focus-visible:ring-ring mx-auto flex size-10 items-center justify-center rounded-full peer-checked:ring-2 peer-focus-visible:ring-2">
+              <CategoryIcon icon={key} />
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

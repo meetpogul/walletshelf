@@ -27,7 +27,7 @@ describe("ScheduledEventList", () => {
       <ScheduledEventList events={[pendingEvent]} todayKey="2026-06-06" />,
     );
 
-    expect(screen.getByText(/Due 5 Jun 2026/)).toBeVisible();
+    expect(screen.getByText(/Due 05 Jun 2026/)).toBeVisible();
     expect(screen.getByText("Overdue")).toBeVisible();
     expect(screen.getByRole("button", { name: /confirm/i })).toBeVisible();
     expect(screen.getByRole("button", { name: /skip/i })).toBeVisible();

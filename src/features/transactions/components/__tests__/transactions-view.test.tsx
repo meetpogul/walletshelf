@@ -18,6 +18,9 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
+vi.mock("@/features/accounts/hooks/use-accounts", () => ({
+  useAccounts: () => ({ data: undefined }),
+}));
 vi.mock("@/features/categories/hooks/use-categories", () => ({
   useCategories: () => categoriesQueryMock.result,
 }));
@@ -26,8 +29,16 @@ vi.mock("@/features/transactions/hooks/use-transactions", () => ({
 }));
 
 vi.mock("../transaction-filters", () => ({
-  TransactionFilters: ({ type }: { type?: string }) => (
-    <div>Filters {type ?? "all"}</div>
+  TransactionFilters: ({
+    filters,
+    onChange,
+  }: {
+    filters: { type?: string };
+    onChange: (next: { accountId?: string; type?: string }) => void;
+  }) => (
+    <button onClick={() => onChange({ accountId: "a1", type: "income" })}>
+      Filters {filters.type ?? "all"}
+    </button>
   ),
 }));
 
@@ -64,8 +75,34 @@ describe("TransactionsView", () => {
     render(<TransactionsView />);
 
     expect(screen.getByText("Filters expense")).toBeVisible();
-    expect(screen.getByText("Filters (on)")).toBeVisible();
     expect(screen.getByText("Transactions 1")).toBeVisible();
+  });
+
+  it("puts chosen filters in the address", async () => {
+    const replace = vi.spyOn(window.history, "replaceState");
+    render(<TransactionsView />);
+
+    await userEvent.click(screen.getByRole("button", { name: /Filters/ }));
+
+    expect(replace).toHaveBeenCalledWith(
+      null,
+      "",
+      "/transactions?type=income&account=a1",
+    );
+    replace.mockRestore();
+  });
+
+  it("offers to clear filters that match nothing", async () => {
+    const replace = vi.spyOn(window.history, "replaceState");
+    navigationMock.values.set("type", "transfer");
+    render(<TransactionsView />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
+
+    expect(replace).toHaveBeenCalledWith(null, "", "/transactions");
+    replace.mockRestore();
   });
 
   it("searches by name, category, account or amount", async () => {

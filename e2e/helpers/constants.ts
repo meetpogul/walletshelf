@@ -96,7 +96,7 @@ export const TEST_WISHLIST = {
 };
 
 export const ROUTES = {
-  dashboard: "/",
+  dashboard: "/dashboard",
   login: "/auth/login",
   accounts: "/accounts",
   categories: "/categories",
@@ -112,5 +112,5 @@ export const ROUTES = {
 export const SELECTORS = {
   submitButton: "button[type='submit']",
   successMessage: "text=Saved. || text=Updated. || text=Transaction saved.",
-  errorMessage: "[role='alert'], form > p",
+  errorMessage: "[role='alert']:not(#__next-route-announcer__), form > p",
 };

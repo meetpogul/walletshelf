@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
 
 const navigationMock = vi.hoisted(() => ({
-  pathname: "/",
+  pathname: "/dashboard",
   push: vi.fn(),
   replace: vi.fn(),
   back: vi.fn(),
@@ -42,8 +42,8 @@ function getUiState() {
 
 describe("AppNav", () => {
   beforeEach(() => {
-    navigationMock.pathname = "/";
-    window.history.replaceState({}, "", "/");
+    navigationMock.pathname = "/dashboard";
+    window.history.replaceState({}, "", "/dashboard");
     queryClient = new QueryClient();
     queryClient.setQueryData(APP_UI_QUERY_KEY, initialAppUiState);
   });

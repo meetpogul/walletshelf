@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_PROJECT } from "../../helpers/constants";
 
@@ -8,6 +9,7 @@ test.describe("Projects - Toggle active", () => {
 
   test("archives and resumes a project", async ({ page }) => {
     await page.goto("/planning?section=projects");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByLabel("Name").first().fill(projectName);
     await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
@@ -15,12 +17,13 @@ test.describe("Projects - Toggle active", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Name").first().fill(projectName);
       await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
       await page.getByRole("button", { name: "Save project" }).click();
     }
-    await expect(page.getByText("Project saved.")).toBeVisible({
+    await expect(page.getByText("Project saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 

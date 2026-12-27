@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 
+import { NeedsInternet } from "@/components/ui/needs-internet";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
+import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { useAccountBalances } from "@/features/accounts/hooks/use-account-balances";
 import { AccountBalances } from "@/features/dashboard/components/account-balances";
 import { MonthOverview } from "@/features/dashboard/components/month-overview";
@@ -19,6 +21,10 @@ export function DashboardView() {
   const accounts = useAccountBalances();
   const accountRows = accounts.data ?? [];
   const transactionRows = transactions.data ?? [];
+
+  if (accounts.needsInternet || transactions.needsInternet) {
+    return <NeedsInternet reason="first-load" />;
+  }
 
   // Never show a zero balance or an empty list while the data is on its way.
   if (
@@ -50,6 +56,7 @@ export function DashboardView() {
         </div>
 
         <QuickActions />
+        <PwaInstallPrompt variant="button" />
         <AccountBalances accounts={accountRows} />
 
         <section
@@ -75,7 +82,7 @@ export function DashboardView() {
       </div>
 
       <MonthOverview
-        categories={getCategorySpending(transactionRows)}
+        categories={getCategorySpending(transactionRows, Infinity)}
         expense={summary.monthlyExpense}
         income={summary.monthlyIncome}
       />

@@ -11,7 +11,7 @@ function Select({
     <select
       data-slot="select"
       className={cn(
-        "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/30 flex h-10 w-full rounded-md border px-3 text-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/30 flex h-10 w-full min-w-0 items-center justify-between gap-2 text-left rounded-md border px-3 text-sm outline-none transition-[border-color,box-shadow] focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...props}

@@ -1,16 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { PlusIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { FormDoneContext } from "@/lib/actions/form-done";
 import { useAppUiState } from "@/lib/ui/use-app-ui-state";
+import { announce } from "@/platform/sync/sync-state";
 
-// Below this width the side form is hidden, so the drawer holds the form.
-const NARROW = "(max-width: 1279px)";
-
-type MobileFormDrawerProps = {
+type FormSheetProps = {
   title: string;
   // What the button adds, such as "account".
   noun: string;
@@ -20,24 +20,18 @@ type MobileFormDrawerProps = {
   closeHref?: string;
 };
 
-export function MobileFormDrawer({
+// The one way every page adds or edits: a popup, or a bottom sheet on phones.
+export function FormSheet({
   title,
   noun,
   children,
   modalId,
   closeHref,
-}: MobileFormDrawerProps) {
+}: FormSheetProps) {
   const [internalOpen, setInternalOpen] = React.useState(false);
   const { activeModal, setActiveModal } = useAppUiState();
-  const narrow = React.useSyncExternalStore(
-    subscribeToWidth,
-    isNarrow,
-    () => false,
-  );
-
   const open =
-    (modalId ? activeModal === modalId : internalOpen) ||
-    Boolean(closeHref && narrow);
+    (modalId ? activeModal === modalId : internalOpen) || Boolean(closeHref);
 
   const setOpen = (next: boolean) => {
     if (modalId) {
@@ -53,11 +47,15 @@ export function MobileFormDrawer({
     if (closeHref) window.history.replaceState(null, "", closeHref);
   };
 
+  const done = (message: string) => {
+    handleClose();
+    if (message) announce(message);
+  };
+
   return (
     <>
       <Button
         aria-label={`Add ${noun}`}
-        className="xl:hidden"
         onClick={() => setOpen(true)}
         type="button"
       >
@@ -67,19 +65,36 @@ export function MobileFormDrawer({
         </span>
       </Button>
       <Drawer open={open} onClose={handleClose} title={title}>
-        <div className="pt-2">{children}</div>
+        <FormDoneContext.Provider value={done}>
+          <div className="pt-2">{children}</div>
+        </FormDoneContext.Provider>
       </Drawer>
     </>
   );
 }
 
-function subscribeToWidth(onChange: () => void) {
-  const query = window.matchMedia?.(NARROW);
-  query?.addEventListener("change", onChange);
+// The same sheet for a form that has its own address, over the page behind it.
+export function RouteSheet({
+  title,
+  closeTo,
+  children,
+}: {
+  title: string;
+  closeTo: string;
+  children: React.ReactNode;
+}) {
+  const router = useRouter();
+  const close = () => router.push(closeTo);
+  const done = (message: string) => {
+    if (message) announce(message);
+    close();
+  };
 
-  return () => query?.removeEventListener("change", onChange);
-}
-
-function isNarrow() {
-  return Boolean(window.matchMedia?.(NARROW).matches);
+  return (
+    <Drawer open onClose={close} title={title}>
+      <FormDoneContext.Provider value={done}>
+        <div className="flex flex-col gap-3 pt-2">{children}</div>
+      </FormDoneContext.Provider>
+    </Drawer>
+  );
 }

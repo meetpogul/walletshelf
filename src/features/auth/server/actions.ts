@@ -60,7 +60,7 @@ export async function signInOrSignUpAction(
     await rememberDeviceUser(data.user.id);
   }
 
-  redirect("/");
+  redirect("/dashboard");
 }
 
 // The caller clears the device and then loads the login page.

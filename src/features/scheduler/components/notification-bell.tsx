@@ -26,7 +26,7 @@ export function NotificationBell() {
       <Link href="/advanced-finance?section=schedules">
         <BellIcon />
         {unread > 0 ? (
-          <span className="bg-destructive text-destructive-foreground absolute right-0 top-0 flex min-w-4 -translate-y-0.5 translate-x-0.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
+          <span className="bg-primary text-primary-foreground absolute right-0 top-0 flex min-w-4 -translate-y-0.5 translate-x-0.5 items-center justify-center rounded-full px-1 text-[10px] font-semibold">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_GOAL } from "../../helpers/constants";
-import { fillGoalForm } from "../../helpers/forms";
+import { openAddForm, fillGoalForm } from "../../helpers/forms";
 
 test.describe("Goals - Delete", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -10,6 +10,7 @@ test.describe("Goals - Delete", () => {
     // Deleting asks first.
     page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=goals");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await fillGoalForm(page, {
       name: goalName,
@@ -19,6 +20,7 @@ test.describe("Goals - Delete", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await fillGoalForm(page, {
         name: goalName,
@@ -26,7 +28,7 @@ test.describe("Goals - Delete", () => {
       });
       await page.getByRole("button", { name: "Save goal" }).click();
     }
-    await expect(page.getByText("Goal saved.")).toBeVisible({
+    await expect(page.getByText("Goal saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(goalName).first()).toBeVisible({

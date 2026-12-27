@@ -42,12 +42,12 @@ const bottomNavItems = [
 
 export function LoadingShell({ children }: LoadingShellProps) {
   return (
-    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:pb-8 md:pb-0">
+    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] md:pb-0">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
         <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:gap-4 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Link className="flex items-center gap-3" href="/">
+              <Link className="flex items-center gap-3" href="/dashboard">
                 <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                   <WalletCardsIcon />
                 </div>

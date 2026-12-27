@@ -6,6 +6,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -177,10 +178,10 @@ export function DebtEventPanel({
                 htmlFor={`debt_event_date_${debt.id}`}
                 label="Date"
               >
-                <Input
+                <FormDateInput
+                  control={control}
+                  name="event_date"
                   id={`debt_event_date_${debt.id}`}
-                  type="date"
-                  {...register("event_date")}
                 />
               </FormField>
             </div>

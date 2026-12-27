@@ -90,7 +90,7 @@ export function GoalDetail({ goal }: GoalDetailProps) {
             <Empty
               description={
                 goal.partial
-                  ? "This shows once you're online."
+                  ? "This shows once everything has loaded."
                   : "Income transactions linked to this goal will appear here."
               }
               title={goal.partial ? "Not loaded yet" : "No contributions yet"}
@@ -122,7 +122,7 @@ export function GoalDetail({ goal }: GoalDetailProps) {
             <Empty
               description={
                 goal.partial
-                  ? "This shows once you're online."
+                  ? "This shows once everything has loaded."
                   : "Wishlist items connected to this goal will appear here."
               }
               title={goal.partial ? "Not loaded yet" : "No linked items"}

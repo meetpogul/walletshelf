@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT, TEST_ACCOUNT_2 } from "../../helpers/constants";
 
@@ -7,6 +8,7 @@ test.describe("Accounts - Create", () => {
   test("creates a bank account with balance", async ({ page }) => {
     const name = `${TEST_ACCOUNT.name}-${uid}-balance`;
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -19,6 +21,7 @@ test.describe("Accounts - Create", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -29,7 +32,7 @@ test.describe("Accounts - Create", () => {
         .fill(TEST_ACCOUNT.balance);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(name)).toBeVisible();
@@ -38,6 +41,7 @@ test.describe("Accounts - Create", () => {
   test("creates second account without default badge", async ({ page }) => {
     const name = `${TEST_ACCOUNT_2.name}-${uid}-no-default`;
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -47,6 +51,7 @@ test.describe("Accounts - Create", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -54,13 +59,14 @@ test.describe("Accounts - Create", () => {
       await page.getByLabel("Name").fill(name);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
 
   test("shows validation error on empty name", async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -69,6 +75,7 @@ test.describe("Accounts - Create", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -86,6 +93,7 @@ test.describe("Accounts - Create", () => {
     for (const type of types) {
       const name = `${TEST_ACCOUNT.name}-${uid}-type-${type}`;
       await page.goto("/accounts");
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -96,6 +104,7 @@ test.describe("Accounts - Create", () => {
       await page.waitForTimeout(500);
       if (page.url().includes("?")) {
         await page.reload();
+        await openAddForm(page);
         await page.waitForTimeout(1500);
         await page
           .getByLabel("Name")
@@ -104,7 +113,7 @@ test.describe("Accounts - Create", () => {
         await page.getByLabel("Type", { exact: true }).selectOption(type);
         await page.getByRole("button", { name: "Save account" }).click();
       }
-      await expect(page.getByText("Account saved.")).toBeVisible({
+      await expect(page.getByText("Account saved.").first()).toBeVisible({
         timeout: 10_000,
       });
     }

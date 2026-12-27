@@ -98,6 +98,8 @@ async function sendOnce(queryClient: QueryClient) {
   }
 
   setSyncState({ needsSignIn: false });
+  // The server holds something newer than this device: fetch it now.
+  if (push.skipped) lastPullAt = 0;
   await showAppliedChanges(queryClient);
   // Before the long download, so the pages are kept soon after opening.
   warmOfflinePages();
@@ -158,7 +160,19 @@ function isListQuery([root, detail]: QueryKey) {
   return APPLIED_ROOTS.has(String(root)) && typeof detail !== "string";
 }
 
-// Keeps the main pages available for a later start without a network.
+// The pages kept on the device, so each opens without a network.
+const OFFLINE_PAGES = [
+  "/dashboard",
+  "/transactions",
+  "/accounts",
+  "/budgets",
+  "/categories",
+  "/planning",
+  "/advanced-finance",
+  "/insights",
+  "/settings",
+];
+
 function warmOfflinePages() {
   if (pagesWarmed || typeof navigator === "undefined") return;
 
@@ -168,7 +182,7 @@ function warmOfflinePages() {
   void navigator.serviceWorker?.ready.then((registration) =>
     registration.active?.postMessage({
       type: "WARM_PAGES",
-      urls: ["/", "/transactions", "/accounts"],
+      urls: OFFLINE_PAGES,
     }),
   );
 }

@@ -25,8 +25,8 @@ describe("TransactionList", () => {
   it("groups full transaction rows and shows edit/delete controls", () => {
     render(<TransactionList transactions={groupedTransactions} />);
 
-    expect(screen.getByText("Fri, 8 May")).toBeVisible();
-    expect(screen.getByText("Thu, 7 May")).toBeVisible();
+    expect(screen.getByText("Fri, 08 May 2026")).toBeVisible();
+    expect(screen.getByText("Thu, 07 May 2026")).toBeVisible();
     expect(screen.getByText("Swiggy")).toBeVisible();
     expect(screen.getByText("Salary")).toBeVisible();
     expect(screen.getByText(/May salary/)).toBeVisible();
@@ -74,7 +74,7 @@ describe("TransactionList", () => {
   it("hides date groups and row actions in compact mode", () => {
     render(<TransactionList compact transactions={groupedTransactions} />);
 
-    expect(screen.queryByText("Fri, 8 May")).not.toBeInTheDocument();
+    expect(screen.queryByText("Fri, 08 May 2026")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Edit transaction")).not.toBeInTheDocument();
     expect(
       screen.queryByLabelText("Delete transaction"),

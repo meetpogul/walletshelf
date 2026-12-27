@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { WISHLIST_PRIORITIES } from "./constants";
 
 export const amountFromForm = z.preprocess((value) => {

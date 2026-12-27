@@ -10,6 +10,7 @@ import {
 import { readDataOwner } from "@/platform/indexed-db/device-data";
 import { readDeviceUserId } from "@/platform/supabase/device-user";
 
+import type { SkipReason } from "@/features/transactions/domain/change";
 import type { QueuedMutation } from "@/platform/indexed-db/config";
 
 type EnqueueInput = Omit<
@@ -80,6 +81,20 @@ export async function markFailed(id: string, error: string) {
   await updateMutation(id, { error, status: "failed" });
 }
 
+const SKIP_MESSAGES: Record<SkipReason, string> = {
+  deleted_elsewhere: "Not applied: it has since been deleted.",
+  newer_edit: "Not applied: a newer change to it was already saved.",
+};
+
+// Out of date by the time it arrived. Kept, so the person is told.
+export async function markSkipped(id: string, reason: SkipReason) {
+  await updateMutation(id, {
+    error: SKIP_MESSAGES[reason],
+    skipped: true,
+    status: "failed",
+  });
+}
+
 // Could not be sent this time; it is tried again later.
 export async function markDelayed(id: string, error: string) {
   await updateMutation(id, { error, status: "pending" });
@@ -107,7 +122,7 @@ export async function removeAppliedMutations() {
 
 async function updateMutation(
   id: string,
-  changes: Pick<QueuedMutation, "error" | "status">,
+  changes: Pick<QueuedMutation, "error" | "skipped" | "status">,
 ) {
   const mutation = await readOne("_mutation_queue", id);
 

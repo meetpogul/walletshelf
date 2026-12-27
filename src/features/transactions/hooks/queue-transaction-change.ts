@@ -104,6 +104,8 @@ function queue(
             amount: previous.amount,
             type: previous.type,
             to_account_id: previous.to_account_id ?? null,
+            // Says which entry it was if the change is turned down.
+            name: previous.merchant_name || previous.note || null,
           }
         : null,
       store: "transactions",

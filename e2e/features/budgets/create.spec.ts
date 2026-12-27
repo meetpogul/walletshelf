@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import {
   TEST_ACCOUNT,
@@ -12,6 +13,7 @@ test.describe("Budgets", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -21,6 +23,7 @@ test.describe("Budgets", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -28,11 +31,12 @@ test.describe("Budgets", () => {
       await page.getByLabel("Name").fill(accountName);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     await page.goto("/categories");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -42,6 +46,7 @@ test.describe("Budgets", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -49,13 +54,14 @@ test.describe("Budgets", () => {
       await page.getByLabel("Name").fill(categoryName);
       await page.getByRole("button", { name: "Save category" }).click();
     }
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
 
   test("creates a monthly budget", async ({ page }) => {
     await page.goto("/budgets");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByLabel("Limit").fill(TEST_BUDGET.amount);
     await page.getByLabel("Category").selectOption(categoryName);
@@ -63,18 +69,20 @@ test.describe("Budgets", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Limit").fill(TEST_BUDGET.amount);
       await page.getByLabel("Category").selectOption(categoryName);
       await page.getByRole("button", { name: "Save budget" }).click();
     }
-    await expect(page.getByText("Budget saved.")).toBeVisible({
+    await expect(page.getByText("Budget saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
 
   test("shows validation on zero amount", async ({ page }) => {
     await page.goto("/budgets");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByRole("button", { name: "Save budget" }).click();
     await expect(page.getByText("Enter an amount greater than 0.")).toBeVisible(

@@ -69,6 +69,26 @@ describe("queue manager", () => {
     expect(rows.size).toBe(0);
   });
 
+  it("keeps an out-of-date change, saying why, with nothing to retry", async () => {
+    await queue.enqueueMutation(
+      {
+        action: "createTransactionAction",
+        actionType: "stateful",
+        invalidateKeys: [],
+        payload: {},
+        rollbackData: null,
+        store: "transactions",
+      },
+      "late",
+    );
+
+    await queue.markSkipped("late", "newer_edit");
+
+    const [entry] = await queue.getQueuedMutations();
+    expect(entry).toMatchObject({ status: "failed", skipped: true });
+    expect(entry.error).toMatch(/newer change/);
+  });
+
   it("discards and removes entries, ignoring unknown ids", async () => {
     await queue.enqueueMutation(input, "a");
     await queue.enqueueMutation(input, "b");

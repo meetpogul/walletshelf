@@ -1,6 +1,8 @@
 // Database and framework errors, said in words that tell the person what
 // happened and what to do. Messages written for people pass through unchanged.
 const RULES: Array<[RegExp, string]> = [
+  [/deleted_elsewhere/, "This was deleted on another device."],
+  [/newer_edit/, "This was just changed on another device. Please try again."],
   [
     /duplicate key|already exists/i,
     "You already have one with these details. Change the name and try again.",

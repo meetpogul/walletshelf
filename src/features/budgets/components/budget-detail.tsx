@@ -30,13 +30,13 @@ type BudgetDetailProps = {
 
 const statusClasses: Record<BudgetStatus, string> = {
   safe: "bg-primary/10 text-primary border-primary/20",
-  warning: "bg-amber-500/10 text-amber-700 border-amber-500/20",
+  warning: "bg-warning/10 text-warning border-warning/20",
   alert: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
 const barClasses: Record<BudgetStatus, string> = {
   safe: "bg-primary",
-  warning: "bg-amber-500",
+  warning: "bg-warning",
   alert: "bg-destructive",
 };
 
@@ -156,7 +156,7 @@ export function BudgetDetail({ budget }: BudgetDetailProps) {
           <Empty
             description={
               budget.partial
-                ? "This shows once you're online."
+                ? "This shows once everything has loaded."
                 : "Matching expenses for this budget period will appear here."
             }
             title={budget.partial ? "Not loaded yet" : "No related spending"}

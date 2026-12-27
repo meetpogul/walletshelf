@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test.describe("Navigation (authenticated)", () => {
   const navLinks = [
-    { href: "/", label: "Dashboard" },
+    { href: "/dashboard", label: "Dashboard" },
     { href: "/transactions", label: "Transactions" },
     { href: "/accounts", label: "Accounts" },
     { href: "/budgets", label: "Budgets" },
@@ -14,7 +14,7 @@ test.describe("Navigation (authenticated)", () => {
   for (const { href, label } of navLinks) {
     test(`nav link "${label}" navigates to ${href}`, async ({ page }) => {
       test.setTimeout(30_000);
-      await page.goto("/");
+      await page.goto("/dashboard");
       const link = page.getByRole("link", { name: label, exact: true }).first();
       await link.waitFor({ state: "visible", timeout: 10_000 });
       await link.click();
@@ -32,7 +32,7 @@ test.describe("Route guards (unauthenticated)", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   const protectedRoutes = [
-    "/",
+    "/dashboard",
     "/accounts",
     "/transactions",
     "/budgets",

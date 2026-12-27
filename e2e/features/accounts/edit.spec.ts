@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT } from "../../helpers/constants";
 
@@ -7,6 +8,7 @@ test.describe("Accounts - Edit", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -16,6 +18,7 @@ test.describe("Accounts - Edit", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -23,7 +26,7 @@ test.describe("Accounts - Edit", () => {
       await page.getByLabel("Name").fill(name);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
@@ -36,7 +39,7 @@ test.describe("Accounts - Edit", () => {
 
     await page.getByLabel("Name").fill(`${name}-Updated`);
     await page.getByRole("button", { name: "Update account" }).click();
-    await expect(page.getByText("Account updated.")).toBeVisible({
+    await expect(page.getByText("Account updated.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(`${name}-Updated`)).toBeVisible();

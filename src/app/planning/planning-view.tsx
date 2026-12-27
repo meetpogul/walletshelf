@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MobileFormDrawer } from "@/components/ui/mobile-form-drawer";
+import { FormSheet } from "@/components/ui/form-sheet";
+import { NeedsInternet } from "@/components/ui/needs-internet";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { GoalFormContainer } from "@/features/goals/components/goal-form";
 import { GoalList } from "@/features/goals/components/goal-list";
@@ -56,6 +56,9 @@ export function PlanningView() {
       : activeSection === "wishlist"
         ? wishlist.isLoading && wishlistRows.length === 0
         : projects.isLoading && projectRows.length === 0;
+  const needsInternet = { goals, wishlist, projects }[activeSection]
+    .needsInternet;
+  const ready = !isLoading && !needsInternet;
   const isEditing = Boolean(
     {
       goals: editingGoal,
@@ -77,63 +80,17 @@ export function PlanningView() {
           : "Add project";
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="flex flex-col gap-5">
-        <PageHeader
-          action={
-            <MobileFormDrawer
-              closeHref={
-                isEditing ? `/planning?section=${activeSection}` : undefined
-              }
-              modalId={activeSection}
-              noun={NOUNS[activeSection]}
-              title={title}
-            >
-              <PlanningForm
-                activeSection={activeSection}
-                editingGoal={editingGoal}
-                editingItem={editingItem}
-                editingProject={editingProject}
-                goals={goalRows}
-              />
-            </MobileFormDrawer>
-          }
-          description="Goals, things to buy and project spending."
-          title="Planning"
-        />
-        <div className="bg-muted grid w-full grid-cols-3 gap-1 rounded-lg border p-1 sm:w-fit sm:auto-cols-max sm:grid-flow-col sm:grid-cols-none">
-          {sections.map((section) => (
-            <Link
-              className={cn(
-                "h-10 rounded-md px-3 py-2 text-center text-sm font-medium transition-colors sm:h-9",
-                activeSection === section.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              href={`/planning?section=${section.id}`}
-              key={section.id}
-            >
-              {section.label}
-            </Link>
-          ))}
-        </div>
-        {isLoading ? <PageSkeleton variant="cards" /> : null}
-        {!isLoading && activeSection === "goals" ? (
-          <GoalList goals={goalRows} />
-        ) : null}
-        {!isLoading && activeSection === "wishlist" ? (
-          <WishlistList items={wishlistRows} />
-        ) : null}
-        {!isLoading && activeSection === "projects" ? (
-          <ProjectList projects={projectRows} />
-        ) : null}
-      </section>
-      <aside id="planning-form" className="scroll-mt-24 hidden xl:block">
-        <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
-          <CardHeader>
-            <CardTitle className="text-base">{title}</CardTitle>
-          </CardHeader>
-          <CardContent>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        action={
+          <FormSheet
+            closeHref={
+              isEditing ? `/planning?section=${activeSection}` : undefined
+            }
+            modalId={activeSection}
+            noun={NOUNS[activeSection]}
+            title={title}
+          >
             <PlanningForm
               activeSection={activeSection}
               editingGoal={editingGoal}
@@ -141,9 +98,38 @@ export function PlanningView() {
               editingProject={editingProject}
               goals={goalRows}
             />
-          </CardContent>
-        </Card>
-      </aside>
+          </FormSheet>
+        }
+        description="Goals, things to buy and project spending."
+        title="Planning"
+      />
+      <div className="bg-muted grid w-full grid-cols-3 gap-1 rounded-lg border p-1 sm:w-fit sm:auto-cols-max sm:grid-flow-col sm:grid-cols-none">
+        {sections.map((section) => (
+          <Link
+            className={cn(
+              "h-10 rounded-md px-3 py-2 text-center text-sm font-medium transition-colors sm:h-9",
+              activeSection === section.id
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            href={`/planning?section=${section.id}`}
+            key={section.id}
+          >
+            {section.label}
+          </Link>
+        ))}
+      </div>
+      {isLoading ? <PageSkeleton variant="cards" /> : null}
+      {needsInternet ? <NeedsInternet reason="first-load" /> : null}
+      {ready && activeSection === "goals" ? (
+        <GoalList goals={goalRows} />
+      ) : null}
+      {ready && activeSection === "wishlist" ? (
+        <WishlistList items={wishlistRows} />
+      ) : null}
+      {ready && activeSection === "projects" ? (
+        <ProjectList projects={projectRows} />
+      ) : null}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
@@ -39,6 +40,7 @@ export function GoalForm({
   submitFormData,
 }: GoalFormProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -57,7 +59,7 @@ export function GoalForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       onSubmit={handleSubmit(submitFormData)}
       ref={formRef}
     >
@@ -73,7 +75,7 @@ export function GoalForm({
           {...register("name")}
         />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <FormField
           error={
             errors.target_amount?.message ?? state.fieldErrors?.target_amount
@@ -108,9 +110,9 @@ export function GoalForm({
         htmlFor="deadline"
         label="Deadline"
       >
-        <Input id="deadline" type="date" {...register("deadline")} />
+        <FormDateInput control={control} name="deadline" id="deadline" />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <FormField htmlFor="goal_icon" label="Icon">
           <Input id="goal_icon" placeholder="Optional" {...register("icon")} />
         </FormField>

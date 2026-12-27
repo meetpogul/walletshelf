@@ -69,7 +69,7 @@ export function RecurringRuleList({ rules, todayKey }: RecurringRuleListProps) {
                   </Badge>
                   <Badge>{RECURRING_FREQUENCY_LABELS[rule.frequency]}</Badge>
                   {isDue ? (
-                    <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-700">
+                    <Badge className="border-warning/20 bg-warning/10 text-warning">
                       Due
                     </Badge>
                   ) : null}

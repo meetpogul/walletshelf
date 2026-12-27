@@ -4,7 +4,7 @@ import {
   TEST_CATEGORY,
   TEST_EXPENSE,
 } from "../../helpers/constants";
-import { addTransaction } from "../../helpers/forms";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Dashboard - Sections", () => {
   test.setTimeout(120_000);
@@ -16,6 +16,7 @@ test.describe("Dashboard - Sections", () => {
   test.beforeEach(async ({ page }) => {
     // 1. Create Account
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -25,6 +26,7 @@ test.describe("Dashboard - Sections", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -32,12 +34,13 @@ test.describe("Dashboard - Sections", () => {
       await page.getByLabel("Name").fill(accountName);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     // 2. Create Category
     await page.goto("/categories");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -47,6 +50,7 @@ test.describe("Dashboard - Sections", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -54,7 +58,7 @@ test.describe("Dashboard - Sections", () => {
       await page.getByLabel("Name").fill(categoryName);
       await page.getByRole("button", { name: "Save category" }).click();
     }
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
@@ -70,7 +74,7 @@ test.describe("Dashboard - Sections", () => {
     page,
   }) => {
     // Go to Dashboard
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(1500);
 
     // Verify "Recent transactions" section

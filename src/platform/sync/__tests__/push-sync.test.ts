@@ -6,8 +6,10 @@ import {
   markApplied,
   markDelayed,
   markFailed,
+  markSkipped,
   markSynced,
 } from "../queue-manager";
+import { replayChange } from "../replay-action";
 
 import type { QueuedMutation } from "@/platform/indexed-db/config";
 
@@ -16,14 +18,10 @@ vi.mock("../queue-manager", () => ({
   markApplied: vi.fn(),
   markDelayed: vi.fn(),
   markFailed: vi.fn(),
+  markSkipped: vi.fn(),
   markSynced: vi.fn(),
 }));
-const createAccount = vi.hoisted(() => vi.fn());
-vi.mock("../action-registry", () => ({
-  ACTION_REGISTRY: {
-    createAccountAction: { fn: createAccount, type: "stateful" },
-  },
-}));
+vi.mock("../replay-action", () => ({ replayChange: vi.fn() }));
 
 function entry(id: string, changes: Partial<QueuedMutation> = {}) {
   return {
@@ -31,6 +29,7 @@ function entry(id: string, changes: Partial<QueuedMutation> = {}) {
     action: "createTransactionAction",
     payload: {},
     status: "pending",
+    createdAt: new Date().toISOString(),
     ...changes,
   } as QueuedMutation;
 }
@@ -76,6 +75,7 @@ describe("pushSync", () => {
       status: "done",
       synced: 1,
       failed: 2,
+      skipped: 0,
     });
     const sent = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
     expect(sent.changes.map((change: { id: string }) => change.id)).toEqual([
@@ -114,38 +114,78 @@ describe("pushSync", () => {
     await pushSync();
 
     expect(markDelayed).toHaveBeenCalledWith("a", "later");
-    expect(createAccount).not.toHaveBeenCalled();
+    expect(replayChange).not.toHaveBeenCalled();
   });
 
-  it("replays the other features through their actions", async () => {
+  it("says how long ago each change was made", async () => {
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    vi.mocked(getQueuedMutations).mockResolvedValue([
+      entry("a", { createdAt: hourAgo }),
+      entry("b", { action: "updateAccountAction", createdAt: hourAgo }),
+    ]);
+    reply({
+      results: [{ id: "a", status: "skipped", reason: "newer_edit" }],
+    });
+    vi.mocked(replayChange).mockResolvedValue({
+      status: "skipped",
+      reason: "deleted_elsewhere",
+    });
+
+    await expect(pushSync()).resolves.toMatchObject({ skipped: 2, failed: 0 });
+
+    const sent = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body));
+    expect(sent.changes[0].ageMs).toBeGreaterThanOrEqual(3_600_000);
+    expect(vi.mocked(replayChange).mock.calls[0][2]).toBeGreaterThanOrEqual(
+      3_600_000,
+    );
+    expect(markSkipped).toHaveBeenCalledWith("a", "newer_edit");
+    expect(markSkipped).toHaveBeenCalledWith("b", "deleted_elsewhere");
+  });
+
+  it("removes a replayed change once it is applied", async () => {
     vi.mocked(getQueuedMutations).mockResolvedValue([
       entry("a", { action: "createAccountAction", payload: { name: "Cash" } }),
-      entry("b", { action: "unknownAction" }),
     ]);
-    createAccount.mockResolvedValue({ ok: true, message: "" });
+    vi.mocked(replayChange).mockResolvedValue({ status: "applied" });
 
     await pushSync();
 
-    expect(createAccount).toHaveBeenCalled();
-    expect(markSynced).toHaveBeenCalledWith("a");
-    expect(markFailed).toHaveBeenCalledWith(
-      "b",
-      "Unknown action: unknownAction",
+    expect(replayChange).toHaveBeenCalledWith(
+      "createAccountAction",
+      { name: "Cash" },
+      expect.any(Number),
     );
+    expect(markSynced).toHaveBeenCalledWith("a");
   });
 
   it.each([
-    ["refuses", { ok: false, message: "Name taken" }, "Name taken"],
-    ["throws", new Error("boom"), "boom"],
-  ])("marks a replay that %s as failed", async (_, outcome, message) => {
+    ["is refused", { status: "failed", message: "Name taken" }, "Name taken"],
+    ["cannot be sent", new Error("boom"), "boom"],
+  ] as const)(
+    "marks a replay that %s as failed",
+    async (_, outcome, message) => {
+      vi.mocked(getQueuedMutations).mockResolvedValue([
+        entry("a", { action: "createAccountAction" }),
+      ]);
+      if (outcome instanceof Error) {
+        vi.mocked(replayChange).mockRejectedValue(outcome);
+      } else {
+        vi.mocked(replayChange).mockResolvedValue(outcome);
+      }
+
+      await pushSync();
+
+      expect(markFailed).toHaveBeenCalledWith("a", message);
+    },
+  );
+
+  it("stops replaying when the network fails", async () => {
     vi.mocked(getQueuedMutations).mockResolvedValue([
       entry("a", { action: "createAccountAction" }),
     ]);
-    if (outcome instanceof Error) createAccount.mockRejectedValue(outcome);
-    else createAccount.mockResolvedValue(outcome);
+    vi.mocked(replayChange).mockRejectedValue(new TypeError());
 
-    await pushSync();
-
-    expect(markFailed).toHaveBeenCalledWith("a", message);
+    await expect(pushSync()).resolves.toEqual({ status: "offline" });
+    expect(markFailed).not.toHaveBeenCalled();
   });
 });

@@ -3,6 +3,16 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { DEVICE_USER_COOKIE, DEVICE_USER_COOKIE_OPTIONS } from "./device-user";
 
+// Open to anyone: the landing page, what search engines read, and the daily
+// database check, which has its own guard.
+const PUBLIC_PATHS = new Set([
+  "/",
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image",
+  "/api/health/database",
+]);
+
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request,
@@ -44,6 +54,7 @@ export async function updateSession(request: NextRequest) {
 
   if (
     !user &&
+    !PUBLIC_PATHS.has(request.nextUrl.pathname) &&
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth")
   ) {

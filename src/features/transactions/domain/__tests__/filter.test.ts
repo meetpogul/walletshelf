@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { matchesFilters } from "../filter";
+import { filterHref, matchesFilters } from "../filter";
 
 import type { Transaction } from "../types";
 
@@ -41,5 +41,32 @@ describe("matchesFilters", () => {
     { to: "2026-06-09" },
   ])("drops a row outside %o", (filters) => {
     expect(matchesFilters(row, filters)).toBe(false);
+  });
+});
+
+describe("account filter and address", () => {
+  const transfer = { account_id: "a1", to_account_id: "a2" } as Transaction;
+
+  it("counts a transfer for both of its accounts", () => {
+    expect(matchesFilters(transfer, { accountId: "a1" })).toBe(true);
+    expect(matchesFilters(transfer, { accountId: "a2" })).toBe(true);
+    expect(matchesFilters(transfer, { accountId: "a3" })).toBe(false);
+  });
+
+  it("puts only the filters that are on into the address", () => {
+    expect(filterHref({ type: "all", categoryId: "all" })).toBe(
+      "/transactions",
+    );
+    expect(
+      filterHref({
+        accountId: "a1",
+        categoryId: "c1",
+        from: "2026-01-01",
+        to: "2026-01-31",
+        type: "expense",
+      }),
+    ).toBe(
+      "/transactions?type=expense&category=c1&account=a1&from=2026-01-01&to=2026-01-31",
+    );
   });
 });

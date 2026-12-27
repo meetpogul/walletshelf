@@ -17,24 +17,26 @@ type PullSyncResult =
 // Ask again for the last minute: rows can be committed slightly out of order.
 const CURSOR_OVERLAP_MS = 60_000;
 
+// In the order they are needed: what the forms and the main pages are built
+// from first, then the rest, then the history, which is by far the largest.
 const SYNC_TARGETS = [
   { apiPath: "/api/accounts", store: "accounts" },
   { apiPath: "/api/categories", store: "categories" },
-  { apiPath: "/api/transactions", store: "transactions" },
-  { apiPath: "/api/budgets", store: "budgets" },
-  { apiPath: "/api/goals", store: "goals" },
-  { apiPath: "/api/projects", store: "projects" },
-  { apiPath: "/api/wishlist", store: "wishlist" },
+  { apiPath: "/api/profiles", store: "profiles" },
   { apiPath: "/api/loans", store: "loans" },
   { apiPath: "/api/loans/raw", store: "loan_rows" },
   { apiPath: "/api/debts", store: "debts" },
   { apiPath: "/api/subscriptions", store: "subscriptions" },
+  { apiPath: "/api/budgets", store: "budgets" },
+  { apiPath: "/api/goals", store: "goals" },
+  { apiPath: "/api/projects", store: "projects" },
+  { apiPath: "/api/wishlist", store: "wishlist" },
   { apiPath: "/api/schedules", store: "recurring_rules" },
   { apiPath: "/api/scheduler", store: "scheduled_events" },
   { apiPath: "/api/notifications", store: "notifications" },
   { apiPath: "/api/device-tokens", store: "device_tokens" },
   { apiPath: "/api/insights/settings", store: "notification_settings" },
-  { apiPath: "/api/profiles", store: "profiles" },
+  { apiPath: "/api/transactions", store: "transactions" },
 ] as const satisfies ReadonlyArray<{ apiPath: string; store: StoreName }>;
 
 // How many downloads run at once after the first.

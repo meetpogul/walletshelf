@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT, TEST_INCOME } from "../../helpers/constants";
-import { addTransaction } from "../../helpers/forms";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Transactions - Create", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -8,6 +8,7 @@ test.describe("Transactions - Create", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -17,6 +18,7 @@ test.describe("Transactions - Create", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page
         .getByLabel("Name")
@@ -24,7 +26,7 @@ test.describe("Transactions - Create", () => {
       await page.getByLabel("Name").fill(accountName);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
@@ -46,7 +48,7 @@ test.describe("Transactions - Create", () => {
   });
 
   test("shows validation error on zero amount", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.getByRole("button", { name: "Add expense" }).click();
     const drawer = page.getByRole("dialog", { name: "Add Transaction" });
     await drawer.getByLabel("Amount").fill("0");

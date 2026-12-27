@@ -26,6 +26,8 @@ type Options = {
   categories: Category[];
   transaction?: Transaction;
   initialType?: TransactionType;
+  // Leave the category for the person to choose instead of guessing one.
+  askCategory?: boolean;
 };
 
 // Form state for adding or editing an entry, with sensible preselections so the
@@ -35,6 +37,7 @@ export function useTransactionForm({
   categories,
   transaction,
   initialType = "expense",
+  askCategory = false,
 }: Options) {
   const defaultAccountId =
     accounts.find((a) => a.is_default)?.id ?? accounts[0]?.id ?? "";
@@ -77,6 +80,10 @@ export function useTransactionForm({
 
     const current = getValues("category_id");
     if (visibleCategories.some((c) => c.id === current)) return;
+    if (askCategory) {
+      if (current) setValue("category_id", "");
+      return;
+    }
 
     const usualName =
       type === "income"
@@ -85,7 +92,14 @@ export function useTransactionForm({
     const usual = visibleCategories.find((c) => c.name === usualName);
     const fallback = type === "income" ? "" : visibleCategories[0]?.id;
     setValue("category_id", usual?.id ?? fallback ?? "");
-  }, [getValues, setValue, type, values.categoryId, visibleCategories]);
+  }, [
+    askCategory,
+    getValues,
+    setValue,
+    type,
+    values.categoryId,
+    visibleCategories,
+  ]);
 
   React.useEffect(() => {
     if (type !== "transfer") return;

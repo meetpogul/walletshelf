@@ -199,7 +199,7 @@ describe("insights components", () => {
 
     render(<NotificationsList alerts={[alert]} />);
     expect(screen.getByText("Budget needs attention")).toBeVisible();
-    expect(screen.getByText("warning")).toBeVisible();
+    expect(screen.getByText("Check")).toBeVisible();
   });
 
   it("renders minimal trend bars and empty trend state", () => {

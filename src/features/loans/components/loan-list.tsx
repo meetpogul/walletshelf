@@ -70,7 +70,7 @@ export function LoanList({ loans }: LoanListProps) {
                   {LOAN_STATUS_LABELS[loan.progress.status]}
                 </Badge>
                 {loan.low_balance_alert ? (
-                  <Badge className="border-amber-500/20 bg-amber-500/10 text-amber-700">
+                  <Badge className="border-warning/20 bg-warning/10 text-warning">
                     Low balance
                   </Badge>
                 ) : null}

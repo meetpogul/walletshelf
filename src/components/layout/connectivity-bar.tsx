@@ -28,6 +28,7 @@ export function ConnectivityBar() {
   const [showFailed, setShowFailed] = useState(false);
 
   const failed = outbox.filter((mutation) => mutation.status === "failed");
+  const skipped = failed.filter((mutation) => mutation.skipped).length;
   const waiting = outbox.filter(
     (mutation) => mutation.status !== "failed" && mutation.status !== "applied",
   ).length;
@@ -58,7 +59,7 @@ export function ConnectivityBar() {
       : needsSignIn
         ? "Sign in again to sync your changes."
         : failed.length
-          ? `${count(failed.length)} could not be saved.`
+          ? problems(failed.length - skipped, skipped)
           : loadMessage
             ? loadMessage
             : syncing
@@ -69,9 +70,7 @@ export function ConnectivityBar() {
     <div
       className={cn(
         "border-border bg-background/95 text-foreground fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] flex flex-col gap-2 rounded-md border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur md:bottom-3 md:left-auto md:right-3 md:w-96",
-        warning &&
-          !notice &&
-          "border-amber-600/50 text-amber-800 dark:text-amber-300",
+        warning && !notice && "border-warning/50 text-warning",
       )}
     >
       <div className="flex items-center justify-center gap-2">
@@ -126,7 +125,7 @@ export function ConnectivityBar() {
       </div>
 
       {showFailed && failed.length ? (
-        <ul className="divide-border max-h-52 divide-y overflow-y-auto">
+        <ul className="divide-border max-h-[50svh] divide-y overflow-y-auto">
           {failed.map((mutation) => (
             <li className="flex items-center gap-2 py-2" key={mutation.id}>
               <span className="min-w-0 flex-1">
@@ -135,26 +134,39 @@ export function ConnectivityBar() {
                   {mutation.error}
                 </span>
               </span>
-              <Button
-                onClick={() => void retryFailedMutation(mutation.id)}
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                Retry
-              </Button>
-              <Button
-                onClick={() => {
-                  if (window.confirm("Discard this unsaved change?")) {
-                    void discardMutation(mutation.id);
-                  }
-                }}
-                size="sm"
-                type="button"
-                variant="ghost"
-              >
-                Discard
-              </Button>
+              {mutation.skipped ? (
+                <Button
+                  onClick={() => void discardMutation(mutation.id)}
+                  size="sm"
+                  type="button"
+                  variant="outline"
+                >
+                  OK
+                </Button>
+              ) : (
+                <>
+                  <Button
+                    onClick={() => void retryFailedMutation(mutation.id)}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                  >
+                    Retry
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      if (window.confirm("Discard this unsaved change?")) {
+                        void discardMutation(mutation.id);
+                      }
+                    }}
+                    size="sm"
+                    type="button"
+                    variant="ghost"
+                  >
+                    Discard
+                  </Button>
+                </>
+              )}
             </li>
           ))}
         </ul>
@@ -193,12 +205,27 @@ function count(changes: number) {
   return changes === 1 ? "1 change" : `${changes} changes`;
 }
 
-function describe({ action, payload, store }: QueuedMutation) {
+function problems(unsaved: number, skipped: number) {
+  const parts = [
+    unsaved ? `${count(unsaved)} could not be saved` : null,
+    skipped ? `${count(skipped)} skipped as out of date` : null,
+  ];
+
+  return `${parts.filter(Boolean).join(", ")}.`;
+}
+
+function describe({ action, payload, rollbackData, store }: QueuedMutation) {
   if (store !== "transactions") {
-    return `${store.replaceAll("_", " ")} change`;
+    const kind = store.replaceAll("_", " ");
+    const name = payload.name || payload.title;
+    return name ? `${name} (${kind})` : `${kind} change`;
   }
+
   if (action === "deleteTransactionAction") {
-    return "Delete a transaction";
+    const removed = rollbackData as Record<string, unknown> | null;
+    return removed
+      ? `Delete ${removed.name || removed.type} ${formatCurrency(Number(removed.amount) || 0)}`
+      : "Delete a transaction";
   }
 
   const name = payload.merchant_name || payload.note || payload.type;

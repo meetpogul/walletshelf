@@ -19,19 +19,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/components/ui/mobile-form-drawer", () => ({
-  MobileFormDrawer: ({
-    children,
-    title,
-    trigger,
-  }: {
-    children: ReactNode;
-    title: string;
-    trigger: ReactNode;
-  }) => (
+vi.mock("@/components/ui/form-sheet", () => ({
+  FormSheet: ({ children, title }: { children: ReactNode; title: string }) => (
     <div>
       <span>{title}</span>
-      {trigger}
       {children}
     </div>
   ),
@@ -97,7 +88,7 @@ describe("CategoriesView", () => {
     render(<CategoriesView />);
 
     expect(screen.getByText("No categories yet")).toBeVisible();
-    expect(screen.getAllByText("Add category")).toHaveLength(2);
+    expect(screen.getByText("Add category")).toBeVisible();
   });
 
   it("renders system and custom categories", () => {
@@ -115,7 +106,7 @@ describe("CategoriesView", () => {
       "/categories?edit=category-user",
     );
     expect(screen.getByLabelText("Delete Side Hustle")).toBeVisible();
-    expect(screen.getAllByText("Edit category")).toHaveLength(2);
-    expect(screen.getAllByText("Form Side Hustle")).toHaveLength(2);
+    expect(screen.getByText("Edit category")).toBeVisible();
+    expect(screen.getByText("Form Side Hustle")).toBeVisible();
   });
 });

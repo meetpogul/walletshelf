@@ -54,6 +54,8 @@ export type QueuedMutation = {
   store: string;
   rollbackData: unknown;
   status: "pending" | "failed" | "applied" | "syncing";
+  // A "failed" change that was only out of date: nothing to retry.
+  skipped?: boolean;
   userId?: string;
   createdAt: string;
   lastAttemptAt: string | null;

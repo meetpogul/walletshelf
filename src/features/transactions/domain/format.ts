@@ -11,16 +11,8 @@ export const compactCurrencyFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 1,
 });
 
-const dateFormatter = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
-
 const weekdayFormatter = new Intl.DateTimeFormat("en-IN", {
   weekday: "short",
-  day: "numeric",
-  month: "short",
 });
 
 export function formatCurrency(value: number) {
@@ -31,15 +23,22 @@ export function formatCompactCurrency(value: number) {
   return compactCurrencyFormatter.format(value);
 }
 
+// Fixed names: some locales write "Sept".
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+// For dates that are only read: "2026-12-06" (or a timestamp) as "06 Dec 2026".
+// Fields that take a date use DD-MM-YYYY instead.
 export function formatDate(value: string) {
-  return dateFormatter.format(new Date(`${value}T00:00:00`));
+  const [year, month, day] = value.slice(0, 10).split("-");
+
+  return day ? `${day} ${MONTHS[Number(month) - 1]} ${year}` : value;
 }
 
 export function formatTransactionGroupDate(value: string) {
   if (value === todayInputValue()) return "Today";
   if (value === yesterdayInputValue()) return "Yesterday";
 
-  return weekdayFormatter.format(new Date(`${value}T00:00:00`));
+  return `${weekdayFormatter.format(new Date(`${value}T00:00:00`))}, ${formatDate(value)}`;
 }
 
 // The calendar day where the user is. (toISOString gives the day in UTC, which

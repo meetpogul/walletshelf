@@ -36,7 +36,8 @@ describe("home sections", () => {
 
     expect(screen.getByText("₹450")).toBeVisible();
     expect(screen.getByTitle("₹2,50,000")).not.toHaveTextContent("₹2,50,000");
-    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // Two categories and what is left.
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
   it("says when nothing was spent and marks overspending", () => {

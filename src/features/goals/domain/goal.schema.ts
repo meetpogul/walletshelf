@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 export const amountFromForm = z.preprocess((value) => {
   if (typeof value !== "string") {
     return value;

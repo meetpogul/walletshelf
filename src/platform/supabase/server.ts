@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { randomUUID } from "node:crypto";
 
+import { editAwareFetch } from "./edit-context";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // Simple dynamic mock DB store on global
@@ -89,6 +91,11 @@ class MockQueryBuilder {
 
   limit(count: number) {
     this.data = this.data.slice(0, count);
+    return this;
+  }
+
+  range(from: number, to: number) {
+    this.data = this.data.slice(from, to + 1);
     return this;
   }
 
@@ -245,7 +252,7 @@ const mockAuth = {
     error: null,
   }),
   signOut: async () => ({ error: null }),
-  signInWithOAuth: async () => ({ data: { url: "/" }, error: null }),
+  signInWithOAuth: async () => ({ data: { url: "/dashboard" }, error: null }),
 };
 
 function createMockSupabaseClient() {
@@ -270,6 +277,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: editAwareFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();

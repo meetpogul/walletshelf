@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { ENTRY_TYPES } from "@/features/transactions/domain/constants";
 
 import {

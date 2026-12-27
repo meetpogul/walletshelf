@@ -18,19 +18,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/components/ui/mobile-form-drawer", () => ({
-  MobileFormDrawer: ({
-    children,
-    title,
-    trigger,
-  }: {
-    children: ReactNode;
-    title: string;
-    trigger: ReactNode;
-  }) => (
+vi.mock("@/components/ui/form-sheet", () => ({
+  FormSheet: ({ children, title }: { children: ReactNode; title: string }) => (
     <div>
       <span>{title}</span>
-      {trigger}
       {children}
     </div>
   ),
@@ -102,8 +93,8 @@ describe("BudgetsView", () => {
     render(<BudgetsView />);
 
     expect(screen.getByText("Budgets 0")).toBeVisible();
-    expect(screen.getAllByText("Add budget")).toHaveLength(2);
-    expect(screen.getAllByText("Form create")).toHaveLength(2);
+    expect(screen.getByText("Add budget")).toBeVisible();
+    expect(screen.getByText("Form create")).toBeVisible();
   });
 
   it("falls back to empty arrays before query data exists", () => {
@@ -119,7 +110,7 @@ describe("BudgetsView", () => {
     render(<BudgetsView />);
 
     expect(screen.getByText("Budgets 0")).toBeVisible();
-    expect(screen.getAllByText("Form create")).toHaveLength(2);
+    expect(screen.getByText("Form create")).toBeVisible();
   });
 
   it("renders edit state from cached budgets", () => {
@@ -129,7 +120,7 @@ describe("BudgetsView", () => {
     render(<BudgetsView />);
 
     expect(screen.getByText("Budgets 1")).toBeVisible();
-    expect(screen.getAllByText("Edit budget")).toHaveLength(2);
-    expect(screen.getAllByText("Form budget-1")).toHaveLength(2);
+    expect(screen.getByText("Edit budget")).toBeVisible();
+    expect(screen.getByText("Form budget-1")).toBeVisible();
   });
 });

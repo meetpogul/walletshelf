@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { CheckIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { useFormSteps } from "@/components/ui/form-steps";
 import { evaluateExpression, Keypad } from "@/components/ui/keypad";
 import { formatCurrency } from "@/features/transactions/domain/format";
 import {
@@ -18,6 +19,7 @@ import {
   OFFLINE_ACTION_QUEUED_MESSAGE,
 } from "@/lib/actions/state";
 import { triggerHaptic } from "@/lib/haptics";
+import { useMediaQuery } from "@/lib/ui/use-media-query";
 import { cn } from "@/lib/utils";
 
 import { AmountField } from "./amount-field";
@@ -32,6 +34,10 @@ import type {
   TransactionType,
 } from "@/features/transactions/domain/types";
 import type { ActionState } from "@/lib/actions/state";
+
+// Field names on each screen of a small display.
+const FIRST_SCREEN = ["amount", "account_id", "date"] as const;
+const STEP_FIELDS = [[...FIRST_SCREEN], ["category_id", "to_account_id"]];
 
 type TransactionFormProps = {
   accounts: Account[];
@@ -59,24 +65,61 @@ export function TransactionFormContainer({
   const [state, formAction, isPending] = React.useActionState(
     async (_previous: ActionState, formData: FormData) => {
       const result = await queueTransactionSave(formData, transaction);
-      if (result.ok) onSaved?.();
+      if (result.ok) {
+        // The pad is ready again for the next entry.
+        if (!transaction) setShowKeypad(true);
+        onSaved?.();
+      }
 
       return result;
     },
     emptyActionState,
   );
+  // Small screens take a new entry in two screens, and ask for the category.
+  const small = useMediaQuery("(max-width: 639px), (max-height: 759px)");
   const { form, values, visibleCategories, resetForNextEntry } =
-    useTransactionForm({ accounts, categories, transaction, initialType });
+    useTransactionForm({
+      accounts,
+      categories,
+      transaction,
+      initialType,
+      askCategory: small && !transaction,
+    });
   const { type } = values;
+  const steps = useFormSteps({
+    fields: STEP_FIELDS,
+    errors: Object.keys({ ...state.fieldErrors, ...form.formState.errors }),
+    validate: () => form.trigger([...FIRST_SCREEN]),
+    stepped: small && !transaction,
+  });
+  const onDetails = steps.stepped && steps.step === 1;
+  const onAmount = steps.stepped && steps.step === 0;
+  // In two screens the pad is the only way to type the amount.
+  const padShown = steps.stepped ? onAmount : showKeypad;
+  const resetSteps = steps.reset;
 
   React.useEffect(() => {
     // Once per save: later data refreshes must not clear what is being typed.
     if (state.ok && handledState.current !== state) {
       handledState.current = state;
       triggerHaptic(20);
-      if (!transaction) resetForNextEntry();
+      if (!transaction) {
+        resetForNextEntry();
+        resetSteps();
+      }
     }
-  }, [resetForNextEntry, state, transaction]);
+  }, [resetForNextEntry, resetSteps, state, transaction]);
+
+  // A problem in a field the pad is covering has to be seen.
+  const fieldError =
+    state.fieldErrors?.account_id ||
+    state.fieldErrors?.to_account_id ||
+    state.fieldErrors?.category_id ||
+    state.fieldErrors?.date;
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (fieldError) setShowKeypad(false);
+  }, [fieldError, state]);
 
   const submitFormData = (amount: string) => {
     // A double or triple tap on Save must add only one entry.
@@ -111,11 +154,24 @@ export function TransactionFormContainer({
   return (
     <form
       className="flex flex-col gap-2.5"
-      onSubmit={(event) =>
+      onKeyDown={(event) => {
+        // Enter moves on from the first screen; it never saves from there.
+        if (onAmount && event.key === "Enter") {
+          if ((event.target as HTMLElement).tagName !== "INPUT") return;
+          event.preventDefault();
+          void steps.next();
+        }
+      }}
+      onSubmit={(event) => {
+        if (onAmount) {
+          event.preventDefault();
+          void steps.next();
+          return;
+        }
         void form.handleSubmit((data) => submitFormData(String(data.amount)))(
           event,
-        )
-      }
+        );
+      }}
       ref={formRef}
     >
       {transaction ? (
@@ -123,7 +179,13 @@ export function TransactionFormContainer({
       ) : null}
       <input type="hidden" {...form.register("type")} />
 
-      <div className="bg-muted flex shrink-0 rounded-xl p-1 select-none">
+      {/* The second screen needs the room, and the type is already chosen. */}
+      <div
+        className={cn(
+          "bg-muted shrink-0 rounded-xl p-1 select-none",
+          onDetails ? "hidden" : "flex",
+        )}
+      >
         {TRANSACTION_TYPES.map((item) => (
           <button
             aria-pressed={type === item}
@@ -147,52 +209,101 @@ export function TransactionFormContainer({
         ))}
       </div>
 
-      <AmountField
-        error={errors.amount}
-        form={form}
-        setShowKeypad={setShowKeypad}
-        showKeypad={showKeypad}
-      />
+      {onDetails ? (
+        <button
+          className="border-border flex min-h-14 shrink-0 items-center gap-3 rounded-2xl border px-3 text-left"
+          onClick={steps.back}
+          type="button"
+        >
+          <ArrowLeftIcon aria-hidden="true" className="size-5 shrink-0" />
+          <span className="min-w-0 flex-1 truncate font-mono text-2xl font-bold tabular-nums">
+            {formatCurrency(amountNumber)}
+          </span>
+          <span className="text-muted-foreground shrink-0 text-sm">
+            {TRANSACTION_TYPE_LABELS[type]}
+          </span>
+          <span className="text-primary shrink-0 text-sm font-semibold">
+            Change
+          </span>
+        </button>
+      ) : null}
 
-      <TransactionFormFields
-        accounts={accounts}
-        categories={visibleCategories}
-        detailsOpen={Boolean(
-          transaction?.note ||
-          transaction?.project_id ||
-          transaction?.savings_goal_id,
-        )}
-        errors={errors}
-        form={form}
-        goals={goals}
-        onTyping={() => setShowKeypad(false)}
-        projects={projects}
-        values={values}
-      />
+      {/* Screens are hidden, not removed, so Save reads every field. */}
+      <div className={cn(onDetails && "hidden")}>
+        <AmountField
+          error={errors.amount}
+          form={form}
+          keypadOnly={steps.stepped}
+          setShowKeypad={setShowKeypad}
+          showKeypad={padShown}
+        />
+      </div>
+
+      <div className="flex flex-col gap-2.5" data-testid="transaction-fields">
+        <TransactionFormFields
+          accounts={accounts}
+          categories={visibleCategories}
+          categoryLimit={steps.stepped ? 12 : 8}
+          screen={steps.stepped ? steps.step : undefined}
+          detailsOpen={Boolean(
+            transaction?.note ||
+            transaction?.project_id ||
+            transaction?.savings_goal_id,
+          )}
+          errors={errors}
+          form={form}
+          goals={goals}
+          onTyping={() => setShowKeypad(false)}
+          projects={projects}
+          values={values}
+        />
+      </div>
 
       {/* Stays in reach at the bottom while the fields above scroll. */}
       <div className="bg-background sticky bottom-[var(--form-footer-offset,0px)] z-10 flex flex-col gap-2 pt-2">
-        {showKeypad ? (
+        {padShown && !onDetails ? (
           <Keypad
-            className="[@media(hover:hover)_and_(pointer:fine)]:hidden"
+            className={
+              steps.stepped
+                ? undefined
+                : "[@media(hover:hover)_and_(pointer:fine)]:hidden"
+            }
             onChange={(amount) =>
               form.setValue("amount", amount, {
                 shouldDirty: true,
                 shouldValidate: form.formState.isSubmitted,
               })
             }
-            onDone={() => setShowKeypad(false)}
+            onDone={() =>
+              steps.stepped ? void steps.next() : setShowKeypad(false)
+            }
             value={values.amount}
           />
         ) : null}
         <ActionStatus state={visibleState} />
-        <Button
-          className="h-12 rounded-xl text-base font-semibold"
-          disabled={isPending || accounts.length === 0 || needsSecondAccount}
-        >
-          <CheckIcon data-icon="inline-start" />
-          {isPending ? "Saving..." : saveLabel}
-        </Button>
+        {onAmount ? (
+          // Keyed apart from Save: sharing one button would let the click on
+          // Next go on to submit the form.
+          <Button
+            key="next"
+            className="h-12 rounded-xl text-base font-semibold"
+            disabled={accounts.length === 0 || needsSecondAccount}
+            onClick={() => void steps.next()}
+            type="button"
+          >
+            Next
+            <ArrowRightIcon data-icon="inline-end" />
+          </Button>
+        ) : (
+          <Button
+            key="save"
+            className="h-12 rounded-xl text-base font-semibold"
+            disabled={isPending || accounts.length === 0 || needsSecondAccount}
+          >
+            <CheckIcon data-icon="inline-start" />
+            {isPending ? "Saving..." : saveLabel}
+          </Button>
+        )}
       </div>
     </form>
   );

@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_CATEGORY, TEST_CATEGORY_BOTH } from "../../helpers/constants";
 
@@ -7,9 +8,10 @@ test.describe("Categories - Create", () => {
   test("creates an expense category", async ({ page }) => {
     const name = `${TEST_CATEGORY.name}-${uid}`;
     await page.goto("/categories");
+    await openAddForm(page);
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Save category" }).click();
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(name)).toBeVisible();
@@ -18,10 +20,11 @@ test.describe("Categories - Create", () => {
   test("creates a both type category", async ({ page }) => {
     const name = `${TEST_CATEGORY_BOTH.name}-${uid}`;
     await page.goto("/categories");
+    await openAddForm(page);
     await page.getByLabel("Name").fill(name);
     await page.getByLabel("Type", { exact: true }).selectOption("both");
     await page.getByRole("button", { name: "Save category" }).click();
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(name)).toBeVisible();
@@ -29,6 +32,7 @@ test.describe("Categories - Create", () => {
 
   test("shows validation error on empty name", async ({ page }) => {
     await page.goto("/categories");
+    await openAddForm(page);
     await page.getByRole("button", { name: "Save category" }).click();
     await expect(page.getByText("Category name is required.")).toBeVisible({
       timeout: 10_000,

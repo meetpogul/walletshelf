@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { createLoan, financeCard } from "../../helpers/advanced-finance";
 import { TEST_ACCOUNT, TEST_LOAN } from "../../helpers/constants";
-import { createAccount } from "../../helpers/forms";
+import { createAccount, toLastStep } from "../../helpers/forms";
 
 test.describe.serial("Loan lifecycle", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -31,15 +31,13 @@ test.describe.serial("Loan lifecycle", () => {
     await financeCard(page, loanName)
       .getByRole("link", { name: "Edit loan" })
       .click();
-    await expect(
-      page.getByRole("button", { name: "Update loan" }),
-    ).toBeVisible();
     // The form opens filled with the entry being edited.
     await expect(page.getByLabel("Loan name")).not.toHaveValue("");
     await page.getByLabel("Loan name").fill(updatedName);
+    await toLastStep(page);
     await page.getByRole("button", { name: "Update loan" }).click();
 
-    await expect(page.getByText("Loan updated.")).toBeVisible();
+    await expect(page.getByText("Loan updated.").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: updatedName, exact: true }),
     ).toBeVisible();
@@ -59,7 +57,7 @@ test.describe.serial("Loan lifecycle", () => {
     await page.getByLabel("Account").selectOption({ label: accountName });
     await page.getByRole("button", { name: "Record payment" }).click();
 
-    await expect(page.getByText("Payment recorded.")).toBeVisible();
+    await expect(page.getByText("Payment recorded.").first()).toBeVisible();
   });
 
   test("archives a loan into history and resumes it", async ({ page }) => {

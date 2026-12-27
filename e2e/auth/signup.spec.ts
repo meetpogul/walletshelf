@@ -40,7 +40,7 @@ test.describe("Auth - Sign up", () => {
       console.log("Error message: ", errorMessageText);
     }
 
-    const isAtDashboard = page.url().endsWith("/");
+    const isAtDashboard = page.url().endsWith("/dashboard");
     const hasConfirmationMessage = await page
       .getByText(/Account created|Check your email/i)
       .isVisible();

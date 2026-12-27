@@ -5,6 +5,7 @@ import {
   TEST_BUDGET,
 } from "../../helpers/constants";
 import {
+  openAddForm,
   createAccount,
   createCategory,
   createBudget,
@@ -38,12 +39,13 @@ test.describe("Budgets - Edit", () => {
 
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Limit").fill(newAmount);
       await page.getByRole("button", { name: "Update budget" }).click();
     }
 
-    await expect(page.getByText("Budget updated.")).toBeVisible({
+    await expect(page.getByText("Budget updated.").first()).toBeVisible({
       timeout: 10_000,
     });
   });

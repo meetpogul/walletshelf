@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_WISHLIST } from "../../helpers/constants";
 
@@ -9,6 +10,7 @@ test.describe("Wishlist - Delete", () => {
     // Deleting asks first.
     page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=wishlist");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByRole("textbox", { name: "Item" }).fill(itemName);
     await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
@@ -17,13 +19,14 @@ test.describe("Wishlist - Delete", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByRole("textbox", { name: "Item" }).fill(itemName);
       await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
       await page.getByLabel("Priority").selectOption(TEST_WISHLIST.priority);
       await page.getByRole("button", { name: "Save item" }).click();
     }
-    await expect(page.getByText("Wishlist item saved.")).toBeVisible({
+    await expect(page.getByText("Wishlist item saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(itemName).first()).toBeVisible({

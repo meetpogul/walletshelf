@@ -8,7 +8,9 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { useOnline } from "@/lib/ui/use-online";
 import {
+  getSyncMeta,
   readAll,
   readOne,
   upsertMany,
@@ -64,15 +66,21 @@ export function useIndexedListQuery<TStore extends StoreName>({
   useEffect(() => {
     let active = true;
 
-    readAll(store)
-      .then((cached) => {
+    // An empty list that was downloaded is a real answer; one that never was
+    // is not. Only the download record can tell them apart.
+    Promise.all([
+      readAll(store),
+      getSyncMeta(store).catch(() => ({ lastSyncedAt: null })),
+    ])
+      .then(([cached, meta]) => {
         if (!active) {
           return;
         }
 
-        setCachedData(cached.length > 0 ? cached : undefined);
+        const known = cached.length > 0 || Boolean(meta.lastSyncedAt);
+        setCachedData(known ? cached : undefined);
 
-        if (cached.length > 0) {
+        if (known) {
           showWhileLoading(queryClient, stableQueryKey, cached);
         }
         setHydrated(true);
@@ -101,8 +109,20 @@ export function useIndexedListQuery<TStore extends StoreName>({
     },
   });
 
-  // Until the device copy has been read it is too early to call anything empty.
-  return !hydrated && !result.data ? { ...result, isLoading: true } : result;
+  const online = useOnline();
+  // Nothing was ever saved here and there is no way to fetch it now.
+  const needsInternet = hydrated && !online && result.data === undefined;
+
+  return {
+    ...result,
+    // Until the device copy has been read it is too early to call anything empty.
+    isLoading: needsInternet
+      ? false
+      : !hydrated && !result.data
+        ? true
+        : result.isLoading,
+    needsInternet,
+  };
 }
 
 export function useIndexedOneQuery<TStore extends StoreName>({

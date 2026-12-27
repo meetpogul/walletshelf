@@ -48,7 +48,7 @@ describe("Account Validation", () => {
       expect(result.state.fieldErrors).toEqual({
         name: "Account name is required.",
         type: "Choose a valid account type.",
-        balance: "Invalid input: expected number, received NaN",
+        balance: "Enter a number for balance.",
       });
     }
   });

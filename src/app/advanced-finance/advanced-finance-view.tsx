@@ -6,8 +6,8 @@ import { useMemo } from "react";
 
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MobileFormDrawer } from "@/components/ui/mobile-form-drawer";
+import { FormSheet } from "@/components/ui/form-sheet";
+import { NeedsInternet } from "@/components/ui/needs-internet";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { useAccounts } from "@/features/accounts/hooks/use-accounts";
 import { useCategories } from "@/features/categories/hooks/use-categories";
@@ -122,6 +122,13 @@ export function AdvancedFinanceView() {
         : activeSection === "subscriptions"
           ? subscriptions.isLoading && subscriptionRows.length === 0
           : schedules.isLoading && scheduleRows.length === 0;
+  const needsInternet = {
+    loans,
+    debts,
+    subscriptions,
+    schedules,
+  }[activeSection].needsInternet;
+  const ready = !isLoading && !needsInternet;
   const isEditing = Boolean(
     {
       debts: editingDebt,
@@ -148,121 +155,19 @@ export function AdvancedFinanceView() {
             : "Add schedule";
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-      <section className="flex flex-col gap-5">
-        <PageHeader
-          action={
-            <MobileFormDrawer
-              closeHref={
-                isEditing
-                  ? `/advanced-finance?section=${activeSection}`
-                  : undefined
-              }
-              modalId={activeSection}
-              noun={NOUNS[activeSection]}
-              title={title}
-            >
-              <AdvancedFinanceForm
-                accounts={accountRows}
-                activeSection={activeSection}
-                categories={categoryRows}
-                editingDebt={editingDebt}
-                editingLoan={editingLoan}
-                editingSchedule={editingSchedule}
-                editingSubscription={editingSubscription}
-              />
-            </MobileFormDrawer>
-          }
-          description="Loans, debts, subscriptions and bills in one place."
-          title="Advanced finance"
-        />
-        <div className="bg-muted flex w-full gap-1 rounded-lg border p-1 sm:w-fit">
-          {sections.map((section) => (
-            <Link
-              className={cn(
-                "h-10 flex-auto rounded-md px-1.5 py-2 text-center text-[0.8rem] font-medium whitespace-nowrap transition-colors sm:h-9 sm:px-3 sm:text-sm",
-                activeSection === section.id
-                  ? "bg-background text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              href={`/advanced-finance?section=${section.id}`}
-              key={section.id}
-            >
-              {section.label}
-            </Link>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
-          {[
-            { history: false, label: "Active" },
-            { history: true, label: "History" },
-          ].map((view) => (
-            <Button
-              asChild
-              key={view.label}
-              size="sm"
-              variant={historyView === view.history ? "secondary" : "ghost"}
-            >
-              <Link
-                href={`/advanced-finance?section=${activeSection}${view.history ? "&view=history" : ""}`}
-              >
-                {view.label}
-              </Link>
-            </Button>
-          ))}
-        </div>
-        {isLoading ? <PageSkeleton variant="cards" /> : null}
-        {!isLoading && activeSection === "loans" ? (
-          <LoanList loans={visibleLoans} />
-        ) : null}
-        {!isLoading && activeSection === "debts" ? (
-          <DebtList accounts={accountRows} debts={visibleDebts} />
-        ) : null}
-        {!isLoading && activeSection === "subscriptions" ? (
-          <SubscriptionList
-            accounts={accountRows}
-            subscriptions={visibleSubscriptions}
-          />
-        ) : null}
-        {!isLoading && activeSection === "schedules" ? (
-          <div className="flex flex-col gap-6">
-            <NotificationCenter notifications={notificationRows} />
-            {eventRows.length > 0 ? (
-              <section className="flex flex-col gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">Needs attention</h2>
-                  <p className="text-muted-foreground text-sm">
-                    Confirm, skip, or reschedule pending financial events.
-                  </p>
-                </div>
-                <ScheduledEventList
-                  accounts={accountRows}
-                  categories={categoryRows}
-                  events={eventRows}
-                />
-              </section>
-            ) : null}
-            <section className="flex flex-col gap-3">
-              <div>
-                <h2 className="text-base font-semibold">Bills and reminders</h2>
-                <p className="text-muted-foreground text-sm">
-                  Rent, salary and anything else that repeats.
-                </p>
-              </div>
-              <RecurringRuleList rules={visibleSchedules} />
-            </section>
-          </div>
-        ) : null}
-      </section>
-      <aside
-        id="advanced-finance-form"
-        className="scroll-mt-24 hidden xl:block"
-      >
-        <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
-          <CardHeader>
-            <CardTitle className="text-base">{title}</CardTitle>
-          </CardHeader>
-          <CardContent>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        action={
+          <FormSheet
+            closeHref={
+              isEditing
+                ? `/advanced-finance?section=${activeSection}`
+                : undefined
+            }
+            modalId={activeSection}
+            noun={NOUNS[activeSection]}
+            title={title}
+          >
             <AdvancedFinanceForm
               accounts={accountRows}
               activeSection={activeSection}
@@ -272,9 +177,89 @@ export function AdvancedFinanceView() {
               editingSchedule={editingSchedule}
               editingSubscription={editingSubscription}
             />
-          </CardContent>
-        </Card>
-      </aside>
+          </FormSheet>
+        }
+        description="Loans, debts, subscriptions and bills in one place."
+        title="Advanced finance"
+      />
+      <div className="bg-muted flex w-full gap-1 rounded-lg border p-1 sm:w-fit">
+        {sections.map((section) => (
+          <Link
+            className={cn(
+              "h-10 flex-auto rounded-md px-1.5 py-2 text-center text-[0.8rem] font-medium whitespace-nowrap transition-colors sm:h-9 sm:px-3 sm:text-sm",
+              activeSection === section.id
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            href={`/advanced-finance?section=${section.id}`}
+            key={section.id}
+          >
+            {section.label}
+          </Link>
+        ))}
+      </div>
+      <div className="flex items-center gap-1">
+        {[
+          { history: false, label: "Active" },
+          { history: true, label: "History" },
+        ].map((view) => (
+          <Button
+            asChild
+            key={view.label}
+            size="sm"
+            variant={historyView === view.history ? "secondary" : "ghost"}
+          >
+            <Link
+              href={`/advanced-finance?section=${activeSection}${view.history ? "&view=history" : ""}`}
+            >
+              {view.label}
+            </Link>
+          </Button>
+        ))}
+      </div>
+      {isLoading ? <PageSkeleton variant="cards" /> : null}
+      {needsInternet ? <NeedsInternet reason="first-load" /> : null}
+      {ready && activeSection === "loans" ? (
+        <LoanList loans={visibleLoans} />
+      ) : null}
+      {ready && activeSection === "debts" ? (
+        <DebtList accounts={accountRows} debts={visibleDebts} />
+      ) : null}
+      {ready && activeSection === "subscriptions" ? (
+        <SubscriptionList
+          accounts={accountRows}
+          subscriptions={visibleSubscriptions}
+        />
+      ) : null}
+      {ready && activeSection === "schedules" ? (
+        <div className="flex flex-col gap-6">
+          <NotificationCenter notifications={notificationRows} />
+          {eventRows.length > 0 ? (
+            <section className="flex flex-col gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Needs attention</h2>
+                <p className="text-muted-foreground text-sm">
+                  Confirm, skip, or reschedule pending financial events.
+                </p>
+              </div>
+              <ScheduledEventList
+                accounts={accountRows}
+                categories={categoryRows}
+                events={eventRows}
+              />
+            </section>
+          ) : null}
+          <section className="flex flex-col gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Bills and reminders</h2>
+              <p className="text-muted-foreground text-sm">
+                Rent, salary and anything else that repeats.
+              </p>
+            </div>
+            <RecurringRuleList rules={visibleSchedules} />
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

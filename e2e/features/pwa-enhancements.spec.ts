@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { TEST_ACCOUNT } from "../helpers/constants";
-import { createAccount } from "../helpers/forms";
+import { choose, createAccount } from "../helpers/forms";
 
 declare global {
   interface Window {
@@ -9,18 +9,17 @@ declare global {
 }
 
 async function waitForTransactionDefaults(page: Page) {
-  await expect(page.locator('input[name="account_id"]:checked')).toHaveCount(
-    1,
-    {
-      timeout: 15_000,
-    },
-  );
-  await expect(page.locator('input[name="category_id"]:checked')).toHaveCount(
-    1,
-    {
-      timeout: 15_000,
-    },
-  );
+  await expect(page.locator('select[name="account_id"]')).not.toHaveValue("", {
+    timeout: 15_000,
+  });
+}
+
+// The category and the merchant are not preset or on show in the add form.
+async function fillExpense(page: Page, amount: string, merchant: string) {
+  await page.getByLabel("Amount").fill(amount);
+  await choose(page.getByRole("group", { name: "Category" }), "Food & Dining");
+  await page.getByText("More options").click();
+  await page.getByLabel("Merchant").fill(merchant);
 }
 
 async function setOffline(page: Page, offline: boolean) {
@@ -85,7 +84,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       test.setTimeout(120_000);
 
       // 1. Navigate to Transactions
-      await page.goto("/");
+      await page.goto("/dashboard");
       await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
@@ -93,8 +92,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       await setOffline(page, true);
 
       // 3. Create Transaction Offline
-      await page.getByLabel("Amount").fill("1500");
-      await page.getByLabel("Merchant").fill(merchant);
+      await fillExpense(page, "1500", merchant);
       await page.getByRole("button", { name: /^Save expense/ }).click();
 
       // 4. Verify transaction immediately appears in the list with a "Sync Pending" badge or dashed border
@@ -133,7 +131,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       const editHref = await editButton.getAttribute("href");
       expect(editHref).toBeTruthy();
       await page.goto(editHref!);
-      await expect(page).toHaveURL(/\/transactions\/[^/]+\/edit$/);
+      await expect(page).toHaveURL(/\/transactions\?edit=[^&]+$/);
       const amountInput = page.getByLabel("Amount").first();
       await expect(amountInput).toBeVisible({ timeout: 10_000 });
       await waitForTransactionDefaults(page);
@@ -222,13 +220,12 @@ test.describe("Mobile-First PWA Enhancements", () => {
     test("vibrates on successful transaction submission, swipe, toggles, and install prompt", async ({
       page,
     }) => {
-      await page.goto("/");
+      await page.goto("/dashboard");
       await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
       // 1. Transaction creation (saving) should trigger vibration
-      await page.getByLabel("Amount").fill("888");
-      await page.getByLabel("Merchant").fill(`Haptic-Merchant-${uid}`);
+      await fillExpense(page, "888", `Haptic-Merchant-${uid}`);
       await page.getByRole("button", { name: /^Save expense/ }).click();
 
       // Wait for success toast / save message
@@ -338,7 +335,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
         delete nav.vibrate;
       });
 
-      await page.goto("/");
+      await page.goto("/dashboard");
       await page.getByRole("button", { name: "Add expense" }).click();
       await waitForTransactionDefaults(page);
 
@@ -349,8 +346,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
       });
 
       // Try interactions
-      await page.getByLabel("Amount").fill("777");
-      await page.getByLabel("Merchant").fill(`Haptic-Silent-Merchant-${uid}`);
+      await fillExpense(page, "777", `Haptic-Silent-Merchant-${uid}`);
       await page
         .getByRole("button", { name: /^Save expense/ })
         .click()
@@ -379,7 +375,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
     test("proper bottom padding is applied to key views", async ({ page }) => {
-      const keyPages = ["/", "/transactions", "/accounts", "/budgets"];
+      const keyPages = ["/dashboard", "/transactions", "/accounts", "/budgets"];
 
       for (const path of keyPages) {
         await page.goto(path);

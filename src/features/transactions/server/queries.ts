@@ -2,6 +2,7 @@ import "server-only";
 
 import { cache } from "react";
 
+import { readAllRows } from "@/lib/api/all-rows";
 import { createClient } from "@/platform/supabase/server";
 
 import type { Transaction } from "../domain/types";
@@ -20,45 +21,57 @@ export const getTransactions = cache(
       since?: string | null;
     },
   ) => {
-    let query = supabase
-      .from("transactions")
-      .select("*, accounts(id,name,type), categories(id,name,icon,type,color)")
-      .order("date", { ascending: false })
-      .order("created_at", { ascending: false });
+    const buildQuery = () => {
+      let query = supabase
+        .from("transactions")
+        .select(
+          "*, accounts(id,name,type), categories(id,name,icon,type,color)",
+        )
+        .order("date", { ascending: false })
+        .order("created_at", { ascending: false })
+        // Settles ties, so that pages never repeat or skip a row.
+        .order("id", { ascending: false });
 
-    if (filters?.since) {
-      query = query.gt("updated_at", filters.since);
-    } else {
-      query = query.is("deleted_at", null);
-    }
+      if (filters?.since) {
+        query = query.gt("updated_at", filters.since);
+      } else {
+        query = query.is("deleted_at", null);
+      }
 
-    if (filters?.type && filters.type !== "all") {
-      query = query.eq("type", filters.type);
-    }
+      if (filters?.type && filters.type !== "all") {
+        query = query.eq("type", filters.type);
+      }
 
-    if (filters?.categoryId && filters.categoryId !== "all") {
-      query = query.eq("category_id", filters.categoryId);
-    }
+      if (filters?.categoryId && filters.categoryId !== "all") {
+        query = query.eq("category_id", filters.categoryId);
+      }
 
-    if (filters?.from) {
-      query = query.gte("date", filters.from);
-    }
+      if (filters?.from) {
+        query = query.gte("date", filters.from);
+      }
 
-    if (filters?.to) {
-      query = query.lte("date", filters.to);
-    }
+      if (filters?.to) {
+        query = query.lte("date", filters.to);
+      }
+
+      return query;
+    };
 
     if (filters?.limit) {
-      query = query.limit(filters.limit);
+      const { data, error } = await buildQuery().limit(filters.limit);
+
+      if (error) {
+        throw new Error(error.message);
+      }
+
+      return (data ?? []).map(normalizeTransaction);
     }
 
-    const { data, error } = await query;
+    const rows = await readAllRows<Record<string, unknown>>((from, to) =>
+      buildQuery().range(from, to),
+    );
 
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return (data ?? []).map(normalizeTransaction);
+    return rows.map(normalizeTransaction);
   },
 );
 

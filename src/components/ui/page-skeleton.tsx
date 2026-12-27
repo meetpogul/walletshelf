@@ -68,19 +68,14 @@ function DashboardSkeleton() {
 
 function ListSkeleton() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="flex flex-col gap-5">
-        <HeaderWithActionSkeleton />
-        <FilterBarSkeleton />
-        <div className="grid gap-3">
-          {repeat(7).map((key) => (
-            <ListRowSkeleton key={key} />
-          ))}
-        </div>
-      </section>
-      <aside className="hidden xl:block">
-        <FormCardSkeleton />
-      </aside>
+    <div className="flex flex-col gap-5">
+      <HeaderWithActionSkeleton />
+      <FilterBarSkeleton />
+      <div className="grid gap-3">
+        {repeat(7).map((key) => (
+          <ListRowSkeleton key={key} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -139,42 +134,32 @@ function SettingsSkeleton() {
 
 function TabbedSkeleton() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
-      <section className="flex flex-col gap-5">
-        <HeaderWithActionSkeleton />
-        <div className="bg-muted grid w-full grid-cols-3 gap-1 rounded-lg border p-1 sm:w-80">
-          {repeat(3).map((key) => (
-            <Skeleton className="h-9 rounded-md bg-background/70" key={key} />
-          ))}
-        </div>
-        <div className="grid gap-3">
-          {repeat(5).map((key) => (
-            <ListRowSkeleton key={key} />
-          ))}
-        </div>
-      </section>
-      <aside className="hidden xl:block">
-        <FormCardSkeleton />
-      </aside>
+    <div className="flex flex-col gap-5">
+      <HeaderWithActionSkeleton />
+      <div className="bg-muted grid w-full grid-cols-3 gap-1 rounded-lg border p-1 sm:w-80">
+        {repeat(3).map((key) => (
+          <Skeleton className="h-9 rounded-md bg-background/70" key={key} />
+        ))}
+      </div>
+      <div className="grid gap-3">
+        {repeat(5).map((key) => (
+          <ListRowSkeleton key={key} />
+        ))}
+      </div>
     </div>
   );
 }
 
 function CardsSkeleton() {
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <section className="flex flex-col gap-5">
-        <HeaderWithActionSkeleton />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {repeat(6).map((key) => (
-            <MetricCardSkeleton key={key} />
-          ))}
-        </div>
-        <RowsCardSkeleton rows={4} />
-      </section>
-      <aside className="hidden xl:block">
-        <FormCardSkeleton />
-      </aside>
+    <div className="flex flex-col gap-5">
+      <HeaderWithActionSkeleton />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {repeat(6).map((key) => (
+          <MetricCardSkeleton key={key} />
+        ))}
+      </div>
+      <RowsCardSkeleton rows={4} />
     </div>
   );
 }
@@ -272,7 +257,7 @@ function RowsCardSkeleton({ rows }: { rows: number }) {
 
 function FormCardSkeleton() {
   return (
-    <Card className="shadow-lg shadow-black/5 xl:sticky xl:top-36">
+    <Card className="shadow-lg shadow-black/5">
       <CardHeader>
         <Skeleton className="h-5 w-36" />
       </CardHeader>

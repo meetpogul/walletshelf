@@ -6,13 +6,13 @@ test.describe("Mobile Dashboard Accounts Carousel", () => {
   });
 
   test("accounts carousel is visible on mobile dashboard", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const carousel = page.getByTestId("mobile-accounts-carousel");
     await expect(carousel).toBeVisible({ timeout: 10_000 });
   });
 
   test("carousel contains account cards", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     const carousel = page.getByTestId("mobile-accounts-carousel");
     await expect(
       carousel.getByTestId("mobile-account-card").first(),

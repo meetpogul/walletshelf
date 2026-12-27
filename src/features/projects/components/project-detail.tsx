@@ -105,7 +105,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           <Empty
             description={
               project.partial
-                ? "This shows once you're online."
+                ? "This shows once everything has loaded."
                 : "Expenses linked to this project will appear here."
             }
             title={project.partial ? "Not loaded yet" : "No project spending"}

@@ -5,7 +5,7 @@ import {
   TEST_BUDGET,
   TEST_EXPENSE,
 } from "../../helpers/constants";
-import { addTransaction } from "../../helpers/forms";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Budget Detail", () => {
   test.setTimeout(120_000);
@@ -17,6 +17,7 @@ test.describe("Budget Detail", () => {
   test.beforeEach(async ({ page }) => {
     // 1. Create account
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -26,16 +27,18 @@ test.describe("Budget Detail", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Name").fill(accountName);
       await page.getByRole("button", { name: "Save account" }).click();
     }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     // 2. Create category
     await page.goto("/categories");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
@@ -45,16 +48,18 @@ test.describe("Budget Detail", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Name").fill(categoryName);
       await page.getByRole("button", { name: "Save category" }).click();
     }
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     // 3. Create budget
     await page.goto("/budgets");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByLabel("Limit").fill(TEST_BUDGET.amount);
     await page.getByLabel("Category").selectOption(categoryName);
@@ -62,12 +67,13 @@ test.describe("Budget Detail", () => {
     await page.waitForTimeout(500);
     if (page.url().includes("?")) {
       await page.reload();
+      await openAddForm(page);
       await page.waitForTimeout(1500);
       await page.getByLabel("Limit").fill(TEST_BUDGET.amount);
       await page.getByLabel("Category").selectOption(categoryName);
       await page.getByRole("button", { name: "Save budget" }).click();
     }
-    await expect(page.getByText("Budget saved.")).toBeVisible({
+    await expect(page.getByText("Budget saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
@@ -107,7 +113,7 @@ test.describe("Budget Detail", () => {
     await expect(page.getByText(merchant)).toBeVisible();
 
     // verify metric values (Used, Remaining, Limit)
-    await expect(page.getByText(/1,500|1500/)).toBeVisible();
+    await expect(page.getByText(/1,500|1500/).first()).toBeVisible();
     await expect(page.getByText(/8,500|8500/)).toBeVisible();
     await expect(page.getByText(/10,000|10000/)).toBeVisible();
   });
