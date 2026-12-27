@@ -5,7 +5,8 @@ import { createClient } from "@/platform/supabase/server";
 // Supabase pauses a free project after a week with little database activity,
 // and says a few requests a day are typically enough. vercel.json calls this
 // once a day. It reads with no sign-in, so no one's rows come back.
-const TABLES = ["categories", "accounts", "transactions"] as const;
+// The one table an anonymous visitor may read.
+const TABLE = "categories";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,8 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createClient();
-  const results = await Promise.all(
-    TABLES.map((table) => supabase.from(table).select("id").limit(1)),
-  );
-  const ok = results.every((result) => !result.error);
+  const { error } = await supabase.from(TABLE).select("id").limit(1);
+  const ok = !error;
 
   return NextResponse.json(
     { ok },

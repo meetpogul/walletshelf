@@ -31,7 +31,8 @@ export class SupabaseSubscriptionRepository implements SubscriptionRepository {
   async setActive(subscriptionId: string, isActive: boolean) {
     const { error } = await this.supabase
       .from("subscriptions")
-      .update({ is_active: isActive })
+      // The schedule runs only when both agree.
+      .update({ is_active: isActive, status: isActive ? "active" : "paused" })
       .eq("id", subscriptionId);
 
     if (error) {

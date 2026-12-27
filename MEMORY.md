@@ -71,8 +71,11 @@ makes 23 to 32 `/api` calls (many twice: the sync download plus the page's own
 query); clicking through all 8 pages makes only 13. Specs reload constantly, so
 a file, sometimes a single test, runs out. 42 failures in the first full run.
 
-**Decision:** leave the limit alone. Run spec files with pauses, or with
-Playwright `slowMo`. The real fix is fewer calls per page load (open).
+Measured again 2026-12-27: one save costs 1 read, one full page reload 22, so
+a person moving between screens stays far below the limit.
+
+**Decision:** leave the limit alone. Run spec files with pauses, or one test at a
+time. Fewer calls per page load would still help (open).
 
 ## 2026-12-27: How do users get editable default categories?
 
@@ -168,3 +171,78 @@ wins, and say which was skipped.
   attach the age to every database request.
 
 Verified on two browser profiles: eight conflict cases and the balance matched.
+
+## 2026-12-27: Password reset and account deletion
+
+- The reset email links to `/auth/update-password?token_hash=…`
+  (`supabase/templates/recovery.html`, pasted into the dashboard by hand). The
+  token is verified only when the new password is submitted, so a mail scanner
+  opening the link cannot use it up, and it works in any browser. Supabase's
+  default template sends `?code=`, which works only in the asking browser.
+- `delete_my_account()` removes transactions and recurring rules first: their
+  account link is `on delete restrict`, so deleting the sign-in alone fails for
+  anyone with data. Trialled with a rollback on accounts holding 360 and 1,166
+  rows: none left, no orphans.
+
+## 2026-12-27: Why did an offline save end on the "You are offline" page?
+
+**Evidence:** after sign-in the service worker needs 3 to 10 seconds to save the
+9 pages (4 saved at +3s, all 9 at +10s, on a local server). Going offline inside
+that window abandoned the save, and the page asked for it only once per app
+start, so an app left open never retried. Leaving an edit form offline then
+loaded a page that was not on the device.
+
+**Decision:** ask again whenever the network returns (`savePagesAgain`), and let
+`offline.html` reload itself on reconnect. The first seconds after a first
+sign-in still need a network.
+
+## 2026-12-27: Could a new project be built from the migrations?
+
+**Evidence:** not at first, in two ways. On an empty database the baseline failed
+with `column l.deleted_at does not exist`, because a test database patched by
+hand had hidden it. And once it did build, no migration granted the API roles
+any right on the original tables: Supabase is changing new projects to grant
+nothing by default, so every read would have been refused. Comparing columns,
+policies and functions (561, no difference) did not catch that. Rebuilt with the
+default grants revoked first, all 16 migrations apply and `authenticated` and
+`service_role` hold the same rights as on the tested database.
+
+**Decision:** grants are written out in a migration. A new table needs its own
+`grant`. Re-check from empty, comparing rights too, after any migration change.
+
+## 2026-12-27: Why are untouched fields left out of an edit?
+
+**Evidence:** editing an account wrote back the balance the form had loaded, so
+"add 100 offline, then rename the account" undid the 100. Loans (balance owed,
+next date, instalment) and goals (saved amount) had the same shape.
+
+**Decision:** the edit form sends what it was filled with (`loaded_*`), and a
+field sent unchanged is not written. Not a difference added to the balance: a
+resent difference would be applied twice.
+
+## 2026-12-27: What must a public repository not carry?
+
+**Evidence:** tracked in git were a dev server log, the Supabase CLI state folder
+(project address and database host, no password), a test login in a phase note
+and machine paths in docs. CI would have uploaded the Playwright report, whose
+traces hold the typed password and session cookies, to anyone who can see the
+repository.
+
+**Decision:** untrack the log and CLI state, replace the values with placeholders,
+do not upload the report, and blank the login in the test output CI posts. Older
+commits still hold the old values: changing the password matters more than
+rewriting history.
+
+## 2026-12-27: Where do scheduled payments run?
+
+**Question:** the only job that made entries due was a Supabase Edge Function,
+needing its own deploy, secrets and Vault setup. Can it run with the app?
+
+**Evidence:** yes. A Vercel cron calls a route that runs the app's own scheduler
+with the service role key. Against the local database one run handled 30 due
+schedules and posted one automatic payment once; a second run changed nothing.
+Doing this showed the app's auto-post read the oldest 100 events of any status,
+so with history nothing new would ever have posted.
+
+**Decision:** `/api/cron/finance-schedules`, daily. The Edge Function stays only
+for phone push alerts, which the route does not send.

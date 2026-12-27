@@ -68,6 +68,10 @@ test.describe.serial("Loan lifecycle", () => {
     await financeCard(page, loanName)
       .getByRole("button", { name: "Archive loan" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: loanName, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=loans&view=history");
     await expect(
       page.getByRole("heading", { name: loanName, exact: true }),
@@ -76,6 +80,10 @@ test.describe.serial("Loan lifecycle", () => {
     await financeCard(page, loanName)
       .getByRole("button", { name: "Resume loan" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: loanName, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=loans");
     await expect(
       page.getByRole("heading", { name: loanName, exact: true }),

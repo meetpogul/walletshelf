@@ -1,0 +1,135 @@
+# Setup
+
+## 1. What you need
+
+| Tool                          | For                               |
+| ----------------------------- | --------------------------------- |
+| Node.js (version in `.nvmrc`) | Running the app                   |
+| pnpm                          | Packages (do not use npm or yarn) |
+| Docker                        | Only for a local Supabase         |
+| A Supabase project            | Only if you do not run it locally |
+
+## 2. Get the code
+
+```bash
+pnpm install
+cp .env.example .env.local
+```
+
+## 3. Environment variables
+
+| Variable                                        | Needed             | What it is                                              |
+| ----------------------------------------------- | ------------------ | ------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`                      | Yes                | Supabase API address                                    |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`          | Yes                | Publishable (anon) key. Never the service role key      |
+| `NEXT_PUBLIC_SITE_URL`                          | For deploys        | Real address, used in emails, sitemap and link previews |
+| `CRON_SECRET`                                   | Scheduled payments | Long random value Vercel sends with its daily calls     |
+| `SUPABASE_SERVICE_ROLE_KEY`                     | Scheduled payments | Secret. Reads every user's data, server only            |
+| `E2E_TEST_USER_EMAIL`, `E2E_TEST_USER_PASSWORD` | Browser tests      | A throwaway account                                     |
+| `NEXT_PUBLIC_FIREBASE_*`                        | Push notifications | Firebase web app config                                 |
+| `FIREBASE_*`                                    | Push notifications | Server credentials, set as Supabase secrets             |
+| `CAP_SERVER_URL`                                | Android wrapper    | Address the wrapper loads                               |
+
+## 4. Database
+
+The files in `supabase/migrations` build the whole database, on an empty one too.
+
+**Local** (needs Docker; migrations are applied on first start):
+
+```bash
+pnpm dlx supabase@latest start
+pnpm dlx supabase@latest status   # copy the API URL and publishable key into .env.local
+```
+
+**Hosted project:**
+
+```bash
+pnpm dlx supabase@latest login
+pnpm dlx supabase@latest link --project-ref <your-project-ref>
+pnpm dlx supabase@latest db push --dry-run
+pnpm dlx supabase@latest db push
+```
+
+Read the dry run first. Take a backup before pushing to a database that already
+holds data.
+
+## 5. Run
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:3000`, then create an account.
+
+The service worker runs in production builds only. To try offline use:
+
+```bash
+pnpm build
+pnpm start
+```
+
+Open the app, sign in, wait about ten seconds while it saves its pages, then turn
+the network off.
+
+## 6. Tests
+
+| Command               | Does                     |
+| --------------------- | ------------------------ |
+| `pnpm lint`           | ESLint                   |
+| `pnpm typecheck`      | TypeScript               |
+| `pnpm test:run`       | Unit tests               |
+| `pnpm check:coverage` | Unit tests with coverage |
+
+Browser tests create records, so point them at a local or test project only.
+
+1. `pnpm exec playwright install chromium`
+2. Create a throwaway account in the app and put it in `.env.local` as
+   `E2E_TEST_USER_EMAIL` and `E2E_TEST_USER_PASSWORD`.
+3. `pnpm build`
+4. `pnpm test:e2e` (Windows; elsewhere `bash e2e/scripts/run.sh`)
+5. `pnpm test:e2e:sw` for the offline tests
+
+One account may make 120 reads a minute. A spec file that reloads pages many
+times can reach that; run it on its own, or one test at a time with `-g`.
+
+## 7. Deploy
+
+1. Push the migrations (section 4).
+2. Set the variables in your host, including `NEXT_PUBLIC_SITE_URL`.
+3. In Supabase, under Authentication:
+   - set the Site URL to the real address;
+   - add `<address>/auth/update-password` and `<address>/auth/callback` to the
+     redirect URLs;
+   - paste `supabase/templates/recovery.html` into the "Reset password" email;
+   - connect your own email sender (SMTP).
+4. Decide whether new accounts must confirm their email (Authentication ->
+   Providers -> Email -> Confirm email). Leaving it on needs the email sender.
+5. Set `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` for Production. Without
+   them no recurring payment, renewal, instalment or repayment ever becomes due.
+
+`vercel.json` schedules two daily calls; Vercel runs them on production only:
+
+| Path                          | When (IST)  | What it does                                     |
+| ----------------------------- | ----------- | ------------------------------------------------ |
+| `/api/health/database`        | about 08:30 | Keeps a free Supabase project from pausing       |
+| `/api/cron/finance-schedules` | about 00:30 | Creates what is due and posts automatic payments |
+
+To check the second one after deploying, run it once from Vercel (Settings, Cron
+Jobs, Run) and read the function log.
+
+## 8. Optional parts
+
+| Part                        | Where to look                                                        |
+| --------------------------- | -------------------------------------------------------------------- |
+| Sign in with Google         | [docs/sso-setup.md](docs/sso-setup.md)                               |
+| Push notifications          | [docs/firebase-fcm-setup.md](docs/firebase-fcm-setup.md)             |
+| Android wrapper (Capacitor) | `pnpm cap:build`, `pnpm cap:android`. Not being worked on at present |
+
+## 9. If something is wrong
+
+| You see                               | Check                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| "Continue with Google" fails          | The Google provider is not set up in Supabase                           |
+| The password reset link does not work | The redirect URLs and the email template (section 7); a link works once |
+| "You are offline" on a page           | The app was not yet saved: go online, open it, wait a few seconds       |
+| "Too many requests"                   | The limit of 120 reads a minute; wait a minute                          |

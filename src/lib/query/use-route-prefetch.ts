@@ -8,6 +8,11 @@ import { fetchJson } from "./use-indexed-query";
 
 const STALE_THRESHOLD = 60_000; // 1 minute
 
+// Cache names that differ from their address.
+const API_PATHS: Record<string, string> = {
+  "scheduled-events": "/api/scheduler",
+};
+
 /**
  * Returns a function that prefetches the React Query data for a given route.
  * Call it on pointer-enter (desktop) or intersection (mobile).
@@ -37,7 +42,7 @@ export function usePrefetchRoute() {
 
         queryClient.prefetchQuery({
           queryKey: key,
-          queryFn: () => fetchJson(`/api/${key[0]}`),
+          queryFn: () => fetchJson(API_PATHS[key[0]] ?? `/api/${key[0]}`),
           staleTime: STALE_THRESHOLD,
         });
       }

@@ -12,7 +12,8 @@ export const amountFromForm = z.preprocess((value) => {
     return value;
   }
 
-  return Number(value.replace(/,/g, ""));
+  // Money has two decimals; the database would round the entry but not the sum.
+  return Math.round(Number(value.replace(/,/g, "")) * 100) / 100;
 }, z.number().finite());
 
 /**

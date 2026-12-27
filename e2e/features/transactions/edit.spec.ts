@@ -5,7 +5,6 @@ import {
   TEST_EXPENSE,
 } from "../../helpers/constants";
 import {
-  openAddForm,
   createAccount,
   createCategory,
   createTransaction,
@@ -47,18 +46,10 @@ test.describe("Transactions - Edit", () => {
     await page.getByRole("button", { name: /save|update/i }).click();
     await page.waitForTimeout(500);
 
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Amount").fill(newAmount);
-      await page.getByRole("button", { name: /save|update/i }).click();
-    }
-
-    await expect(page.getByText("Saved.", { exact: true }).first()).toBeVisible(
-      {
-        timeout: 10_000,
-      },
-    );
+    await expect(
+      page.getByText("Changes saved.", { exact: true }).first(),
+    ).toBeVisible({
+      timeout: 10_000,
+    });
   });
 });

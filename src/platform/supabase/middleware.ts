@@ -10,7 +10,11 @@ const PUBLIC_PATHS = new Set([
   "/robots.txt",
   "/sitemap.xml",
   "/opengraph-image",
+  "/privacy",
+  "/terms",
   "/api/health/database",
+  // Vercel's daily job has no sign-in; the route checks CRON_SECRET itself.
+  "/api/cron/finance-schedules",
 ]);
 
 export async function updateSession(request: NextRequest) {

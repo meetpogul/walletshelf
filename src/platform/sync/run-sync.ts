@@ -173,6 +173,12 @@ const OFFLINE_PAGES = [
   "/settings",
 ];
 
+// A save cut short by a lost network is not finished, and the app may stay open
+// for days: ask again when the network returns.
+export function savePagesAgain() {
+  pagesWarmed = false;
+}
+
 function warmOfflinePages() {
   if (pagesWarmed || typeof navigator === "undefined") return;
 

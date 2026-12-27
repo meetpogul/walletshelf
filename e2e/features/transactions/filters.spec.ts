@@ -21,17 +21,6 @@ test.describe("Transactions - Filters", () => {
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(accountName);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(accountName);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
     await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -45,17 +34,6 @@ test.describe("Transactions - Filters", () => {
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(categoryName1);
     await page.getByRole("button", { name: "Save category" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(categoryName1);
-      await page.getByRole("button", { name: "Save category" }).click();
-    }
     await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -66,14 +44,6 @@ test.describe("Transactions - Filters", () => {
     await page.waitForTimeout(1500);
     await page.getByLabel("Name").fill(categoryName2);
     await page.getByRole("button", { name: "Save category" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").fill(categoryName2);
-      await page.getByRole("button", { name: "Save category" }).click();
-    }
     await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -108,7 +78,9 @@ test.describe("Transactions - Filters", () => {
     await expect(page.getByText(merchant).first()).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText(merchant2)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText(merchant2).first()).toBeVisible({
+      timeout: 10_000,
+    });
   });
 
   test("filters by category", async ({ page }) => {
@@ -121,7 +93,7 @@ test.describe("Transactions - Filters", () => {
     await expect(page.getByText(merchant).first()).toBeVisible({
       timeout: 10_000,
     });
-    await expect(page.getByText(merchant2)).not.toBeVisible();
+    await expect(page.getByText(merchant2)).toHaveCount(0);
   });
 
   test("filters by date range", async ({ page }) => {
@@ -132,7 +104,9 @@ test.describe("Transactions - Filters", () => {
     await sheet.getByLabel("To date").fill("30-06-2026");
     await sheet.getByRole("button", { name: "Show results" }).click();
 
-    await expect(page.getByText(merchant2)).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByText(merchant, { exact: true })).not.toBeVisible();
+    await expect(page.getByText(merchant2).first()).toBeVisible({
+      timeout: 10_000,
+    });
+    await expect(page.getByText(merchant, { exact: true })).toHaveCount(0);
   });
 });

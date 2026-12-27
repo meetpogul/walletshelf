@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import {
   actionError,
@@ -64,6 +66,7 @@ export async function confirmScheduledEventAction(
         : "Scheduled event posted.",
     );
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not confirm event.",
     );
@@ -97,6 +100,7 @@ export async function skipScheduledEventAction(
         : "Scheduled event skipped.",
     );
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not skip event.",
     );
@@ -131,6 +135,7 @@ export async function rescheduleScheduledEventAction(
         : "Scheduled event rescheduled.",
     );
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not reschedule event.",
     );
@@ -160,6 +165,7 @@ export async function registerDeviceTokenAction(
 
     return actionSuccess("Device registered for notifications.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not register device.",
     );
@@ -225,6 +231,7 @@ export async function generateDueScheduledEventsAction(
       `Generated ${result.created} scheduled event${result.created === 1 ? "" : "s"}.`,
     );
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error
         ? error.message
@@ -256,6 +263,7 @@ export async function autoPostDueScheduledEventsAction(
       `Posted ${result.posted} scheduled event${result.posted === 1 ? "" : "s"}.`,
     );
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error
         ? error.message

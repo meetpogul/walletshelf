@@ -145,3 +145,20 @@ describe("AuthFormContainer", () => {
     expect(signInWithGoogleMock).toHaveBeenCalled();
   });
 });
+
+describe("forgotten password", () => {
+  it("is offered when signing in, not when creating an account", async () => {
+    resetActionState();
+    render(<AuthFormContainer />);
+
+    expect(
+      screen.getByRole("link", { name: "Forgot password?" }),
+    ).toHaveAttribute("href", "/auth/forgot-password");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Create account", pressed: false }),
+    );
+
+    expect(screen.queryByRole("link", { name: "Forgot password?" })).toBeNull();
+  });
+});

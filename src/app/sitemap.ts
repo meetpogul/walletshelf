@@ -6,5 +6,7 @@ export const dynamic = "force-static";
 
 // Only the pages anyone can read without signing in.
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: `${siteUrl()}/` }];
+  return ["/", "/privacy", "/terms"].map((path) => ({
+    url: `${siteUrl()}${path}`,
+  }));
 }

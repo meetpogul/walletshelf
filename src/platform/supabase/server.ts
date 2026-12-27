@@ -220,7 +220,7 @@ const mockAuth = {
     data: {
       user: {
         id: "offline-user-id",
-        email: "meet.pogul.test@gmail.com",
+        email: "offline@example.com",
         user_metadata: { full_name: "Test User" },
       },
     },
@@ -231,7 +231,7 @@ const mockAuth = {
       session: {
         user: {
           id: "offline-user-id",
-          email: "meet.pogul.test@gmail.com",
+          email: "offline@example.com",
         },
       },
     },

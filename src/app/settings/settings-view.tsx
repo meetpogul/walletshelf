@@ -14,6 +14,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { PushNotificationControl } from "@/components/ui/push-notification-control";
 import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
+import { YourDataCard } from "@/features/auth/components/your-data-card";
+import { FeedbackCard } from "@/features/feedback/components/feedback-card";
 import { DeviceManagement } from "@/features/scheduler/components/device-management";
 import { fetchJson } from "@/lib/query/use-indexed-query";
 
@@ -87,6 +89,8 @@ export function SettingsView() {
           </form>
         </CardContent>
       </Card>
+      <FeedbackCard />
+      <YourDataCard />
     </div>
   );
 }

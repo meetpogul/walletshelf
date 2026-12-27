@@ -6,7 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { addNetworkListener, getNetworkStatus } from "@/lib/native";
 
 import { OUTBOX_CHANGED_EVENT } from "./queue-manager";
-import { runSync } from "./run-sync";
+import { runSync, savePagesAgain } from "./run-sync";
 import {
   getServerSyncState,
   getSyncState,
@@ -60,6 +60,7 @@ export function useSync() {
 
       setIsOnline(connected);
       if (connected) {
+        savePagesAgain();
         void sync(true);
       }
     }).then((remove) => {

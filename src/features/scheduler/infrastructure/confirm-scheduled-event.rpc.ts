@@ -10,6 +10,8 @@ export async function confirmScheduledEventRpc(
     eventId: string;
     note: string | null;
     postedDate: string;
+    /** The owner, when the daily job posts with no one signed in. */
+    userId?: string;
   },
 ) {
   const { data, error } = await supabase.rpc(
@@ -22,7 +24,7 @@ export async function confirmScheduledEventRpc(
       p_event_id: input.eventId,
       p_note: input.note,
       p_posted_date: input.postedDate,
-      p_user_id: null,
+      p_user_id: input.userId ?? null,
     },
   );
 

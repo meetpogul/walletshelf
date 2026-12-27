@@ -1,175 +1,73 @@
 # Expense Manager
 
-Modern Next.js App Router expense manager with an offline-first PWA foundation
-and pragmatic feature/domain architecture.
+A personal money tracker that keeps working without a network. Add income,
+expenses and transfers in a few taps; entries made offline are saved on the
+device and sync when you are back online, across all your devices.
 
-## Stack
+| Document               | What is in it                                              |
+| ---------------------- | ---------------------------------------------------------- |
+| [SETUP.md](SETUP.md)   | Run it locally, set up the database, deploy, run the tests |
+| [PRD.md](PRD.md)       | Who it is for, what it does and the rules it follows       |
+| [TODO.md](TODO.md)     | Open items, known limits and later plans                   |
+| [MEMORY.md](MEMORY.md) | Why things are built the way they are                      |
 
-- **Framework**: Next.js 16 with App Router
-- **Language**: TypeScript
-- **Package Manager**: pnpm
-- **Native Wrapper**: Capacitor (Android/iOS integration)
-- **PWA Capabilities**: Service worker, offline manifest, and custom notification handlers
-- **Styling**: Tailwind CSS v4 and shadcn/ui source components
-- **Global State**: Zustand
-- **Database**: Offline-first IndexedDB (`idb`) & Supabase backend auth/data synchronization
-- **Forms**: React Hook Form with Zod validation
-- **Testing**: Vitest, React Testing Library, and Playwright (E2E)
-- **Code Quality**: ESLint, Prettier, Husky, and lint-staged
+## What it does
 
-## Folder Structure
+| Area        | Features                                                                                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| Everyday    | Accounts and wallets, income, expense and transfer entries, your own categories, filters, monthly overview       |
+| Planning    | Budgets, savings goals, projects, wishlist                                                                       |
+| Commitments | Loans and EMIs, money lent or borrowed, subscriptions, recurring payments and reminders                          |
+| Offline     | Installable web app, offline entry, automatic sync; when two devices change the same entry, the newest edit wins |
+| Your data   | Download as CSV or JSON, delete your account, reset a password by email                                          |
 
-```text
-.
-|-- public/
-|   |-- icons/
-|   |   |-- icon-180.png
-|   |   |-- icon-192.png
-|   |   |-- icon-384.png
-|   |   `-- icon-512.png
-|   |-- manifest.json
-|   |-- offline.html
-|   `-- sw.js
-|-- src/
-|   |-- app/
-|   |   |-- favicon.ico
-|   |   |-- globals.css
-|   |   |-- layout.tsx
-|   |   `-- page.tsx
-|   |-- components/
-|   |   |-- layout/
-|   |   |-- service-worker-registration.tsx
-|   |   `-- ui/
-|   |-- features/
-|   |   |-- auth/
-|   |   |   |-- components/
-|   |   |   `-- server/
-|   |   `-- finance/
-|   |       |-- components/
-|   |       |-- domain/
-|   |       `-- server/
-|   |-- lib/
-|   |   |-- db/
-|   |   |   |-- config.ts
-|   |   |   |-- crud.ts
-|   |   |   `-- index.ts
-|   |   |-- pwa/
-|   |   |   |-- index.ts
-|   |   |   |-- install.ts
-|   |   |   `-- register.ts
-|   |   |-- notifications/
-|   |   |   |-- index.ts
-|   |   |   |-- permissions.ts
-|   |   |   |-- show.ts
-|   |   |   `-- types.ts
-|   |   |-- theme/
-|   |   |   `-- tokens.ts
-|   |   `-- utils/
-|   |       |-- cn.ts
-|   |       `-- index.ts
-|   `-- store/
-|       |-- counter-store.ts
-|       `-- index.ts
-|-- test/
-|   `-- setup.ts
-|-- .env.example
-|-- .husky/
-|   `-- pre-commit
-|-- .prettierignore
-|-- .prettierrc
-|-- components.json
-|-- eslint.config.mjs
-|-- next.config.ts
-|-- package.json
-|-- postcss.config.mjs
-`-- tsconfig.json
-```
+## Built with
 
-## Getting Started
+| Part           | Choice                                          |
+| -------------- | ----------------------------------------------- |
+| App            | Next.js 16 (App Router), React 19, TypeScript   |
+| Interface      | Tailwind CSS 4, Radix primitives, Lucide icons  |
+| Data on screen | TanStack Query, React Hook Form, Zod            |
+| Server         | Supabase: Postgres, Auth and row-level security |
+| Offline        | IndexedDB, a hand-written service worker        |
+| Tests          | Vitest, Testing Library, Playwright             |
 
-### 1. Prerequisites
+## Project layout
 
-- **Node.js**: Verify version in `.nvmrc`.
-- **pnpm**: Ensure `pnpm` is installed globally (`npm i -g pnpm`).
+| Folder                  | Holds                                                   |
+| ----------------------- | ------------------------------------------------------- |
+| `src/app`               | Pages and API routes                                    |
+| `src/features/<name>`   | One folder per feature: components, rules, server code  |
+| `src/components`        | Shared layout and UI pieces                             |
+| `src/platform`          | Supabase, IndexedDB, sync and install support           |
+| `src/lib`, `src/shared` | Small shared helpers                                    |
+| `public/sw.js`          | The service worker                                      |
+| `supabase`              | Database migrations, email template, scheduled function |
+| `e2e`                   | Browser tests                                           |
 
-### 2. Environment Setup
-
-Copy the example environment file to `.env.local` and configure your credentials:
-
-```bash
-cp .env.example .env.local
-```
-
-### 3. Git Safeguards (Do Not Commit)
-
-To keep credentials and logs secure, the following files are excluded from Git via `.gitignore`:
-
-- **Local Env Files**: `.env.local`, `.env` (contains API keys/secrets)
-- **Service Account Keys**: Firebase service account JSON files (`*-firebase-adminsdk-*.json`)
-- **App Credentials**: Native config files (`google-services.json`, `GoogleService-Info.plist`, or `firebase.js`)
-- **Logs & Temp Scripts**: Dev log files (`*.log`) and scratch testing files (e.g., `test-insert.ts`)
-
-Always verify your `git status` before committing to avoid pushing credentials.
-
-### 4. Running the Development Server
+## Quick start
 
 ```bash
 pnpm install
+cp .env.example .env.local   # fill in the Supabase address and publishable key
 pnpm dev
 ```
 
-Open `http://localhost:3000` to preview.
+The database has to be set up first: see [SETUP.md](SETUP.md).
 
-## Production PWA Check
+## Security
 
-The service worker only registers in production to keep development predictable.
+Every table is protected by row-level security, so an account can only reach its
+own rows. Keep the Supabase service role key and Firebase private key out of the
+browser and out of Git. If you find a security problem, please report it
+privately through the repository's Security tab instead of a public issue.
 
-```bash
-pnpm build
-pnpm start
-```
+## Licence
 
-Load the app once, then test offline mode from browser dev tools. Navigations use
-a network-first strategy with an offline fallback, static assets use cache-first,
-and other same-origin GET requests use stale-while-revalidate.
+Copyright © 2026 meetpogul.
 
-## PWA Helpers
+[GNU Affero General Public License v3.0](LICENSE). You may use, study, change and
+share this code. If you share a changed copy, or let people use it over a
+network, you must publish your source under the same licence.
 
-Use `src/lib/pwa` for install prompt and service worker utilities. Use
-`src/lib/notifications` for typed notification permission checks and local
-notification display. Notification permission is never requested automatically;
-call `requestNotificationPermission()` only from a user action such as a button.
-
-## Common Commands
-
-- **Development**: `pnpm dev` - Start Next.js dev server.
-- **Production Build**: `pnpm build` - Compile production bundle.
-- **Start Production**: `pnpm start` - Run the production-built application.
-- **Testing**:
-  - `pnpm test` - Run unit tests (interactive watch mode).
-  - `pnpm test:run` - Run unit/integration tests once.
-  - `pnpm test:e2e` - Run Playwright end-to-end tests.
-  - `pnpm test:e2e:ui` - Open Playwright interactive E2E UI.
-- **Code Quality**:
-  - `pnpm lint` - Run ESLint checks.
-  - `pnpm typecheck` - Run TypeScript compiler checks.
-  - `pnpm format` - Auto-format the codebase with Prettier.
-  - `pnpm check` - Sequentially run linting, type-checking, and tests.
-- **Mobile Wrappers**:
-  - `pnpm cap:build` - Sync the web build files to Capacitor native wrappers.
-  - `pnpm cap:android` - Open the project in Android Studio.
-
-## UI System
-
-Tailwind tokens live in `src/app/globals.css`. shadcn/ui is configured in
-`components.json`, with reusable primitives in `src/components/ui`. Brand or
-white-label customization can be done by overriding CSS variables, for example
-with the included `.theme-brand` class.
-
-## Feature Architecture
-
-Reusable platform code stays shared under `src/lib` and `src/components`.
-Business rules, schemas, feature queries, mutations, server actions, and
-feature-specific UI live under `src/features/<feature>`. Keep new domains small:
-extract shared helpers only when multiple domains need the same concept for the
-same reason.
+Third-party files keep their own licences.

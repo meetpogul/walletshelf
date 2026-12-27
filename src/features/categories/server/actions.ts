@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { SupabaseCategoryRepository } from "@/features/categories/infrastructure/supabase-category.repository";
 import { actionError } from "@/lib/actions/state";
@@ -30,6 +32,7 @@ export async function createCategoryAction(
 
     return { ok: true, message: "Category saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -59,6 +62,7 @@ export async function updateCategoryAction(
 
     return { ok: true, message: "Category updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

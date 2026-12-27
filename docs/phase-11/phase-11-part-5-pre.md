@@ -6,7 +6,7 @@ This document outlines the architecture of the **GitHub Actions Continuous Integ
 
 ## 1. GitHub Actions CI Pipeline Architecture
 
-Our Continuous Integration workflow is defined in **[`.github/workflows/ci.yml`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/.github/workflows/ci.yml)**. It enforces code quality gates, runs checks concurrently, and uploads diagnostic test reports to Pull Requests (PRs).
+Our Continuous Integration workflow is defined in **[`.github/workflows/ci.yml`](/.github/workflows/ci.yml)**. It enforces code quality gates, runs checks concurrently, and uploads diagnostic test reports to Pull Requests (PRs).
 
 ### Pipeline Workflow Chart
 
@@ -67,8 +67,8 @@ Create a local **`.secrets`** file:
 NEXT_PUBLIC_SUPABASE_URL="https://your-project-id.supabase.co"
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="your-pub-key"
 SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
-E2E_TEST_USER_EMAIL="test@example.com"
-E2E_TEST_USER_PASSWORD="SecureTestPassword123"
+E2E_TEST_USER_EMAIL="you@example.com"
+E2E_TEST_USER_PASSWORD="your-test-password"
 ```
 
 ### C. Execution Commands

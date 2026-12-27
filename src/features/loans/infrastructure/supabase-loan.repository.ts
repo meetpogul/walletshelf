@@ -25,10 +25,14 @@ export class SupabaseLoanRepository
     }
   }
 
-  async update(loanId: string, input: LoanInput) {
+  async update(
+    loanId: string,
+    input: LoanInput,
+    untouched: readonly string[] = [],
+  ) {
     const { error } = await this.supabase
       .from("loans")
-      .update(rowFromLoanInput(input))
+      .update(changesFromLoanInput(input, untouched))
       .eq("id", loanId);
 
     if (error) {
@@ -98,6 +102,15 @@ export class SupabaseLoanRepository
 
     if (error) throw new Error(error.message);
   }
+}
+
+// An edit leaves alone what was not changed, and never restates the first date.
+function changesFromLoanInput(input: LoanInput, untouched: readonly string[]) {
+  return Object.fromEntries(
+    Object.entries(rowFromLoanInput(input)).filter(
+      ([column]) => column !== "first_emi_date" && !untouched.includes(column),
+    ),
+  );
 }
 
 function rowFromLoanInput(input: LoanInput & { userId?: string }) {

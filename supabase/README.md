@@ -28,7 +28,7 @@ Install/use the Supabase CLI through pnpm and pull the current live schema:
 
 ```powershell
 pnpm dlx supabase@latest login
-pnpm dlx supabase@latest link --project-ref gfcjvmrwqkecfrksbhzu
+pnpm dlx supabase@latest link --project-ref your-project-ref
 pnpm dlx supabase@latest db pull phase_10_remote_baseline
 ```
 
@@ -58,24 +58,32 @@ Get-ChildItem supabase/migrations/*.sql |
 Do not commit database passwords, service-role keys, or downloaded service
 account JSON files.
 
-## Scheduler And FCM Secrets
+## Scheduled payments
 
-Deploy `process-finance-schedules`, then configure secrets in Supabase:
+The app runs these itself: Vercel calls `/api/cron/finance-schedules` once a day
+(see [SETUP.md](../SETUP.md), Deploy). Nothing has to be set up in Supabase.
+
+## Phone alerts (optional)
+
+The Vercel job does not send phone push alerts. The
+`process-finance-schedules` function does, so set it up only if you want them.
+It does the same daily work first, and running both is safe: nothing is created
+or posted twice. It runs with the service role key, so it refuses any call
+without the `x-cron-secret` header.
 
 ```powershell
-pnpm dlx supabase@latest secrets set `
-  CRON_SECRET="<random-secret>" `
-  FIREBASE_PROJECT_ID="msp-expense-manager" `
-  FIREBASE_CLIENT_EMAIL="<service-account-email>" `
-  FIREBASE_PRIVATE_KEY="<private-key>"
+pnpm dlx supabase@latest functions deploy process-finance-schedules
 ```
 
-Store `project_url` and the same secret as `finance_cron_secret` in Supabase
-Vault, then run:
+```powershell
+pnpm dlx supabase@latest secrets set CRON_SECRET="<long-random-value>" FIREBASE_PROJECT_ID="<firebase-project-id>" FIREBASE_CLIENT_EMAIL="<service-account-email>" FIREBASE_PRIVATE_KEY="<private-key>"
+```
+
+Then, in the SQL editor, store the same value and the project address in Vault
+and schedule the job (02:30 UTC, 08:00 IST):
 
 ```sql
+select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+select vault.create_secret('<the same long random value>', 'finance_cron_secret');
 select public.configure_finance_scheduler();
 ```
-
-The job runs at 02:30 UTC (08:00 IST). Firebase credentials belong in Edge
-Function secrets, not in this repository or browser environment variables.

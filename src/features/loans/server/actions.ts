@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
@@ -11,6 +13,9 @@ import {
 import { CreateLoanUseCase } from "../application/use-cases/create-loan.use-case";
 import { RecordLoanPaymentUseCase } from "../application/use-cases/record-loan-payment.use-case";
 import { SetLoanActiveUseCase } from "../application/use-cases/set-loan-active.use-case";
+import { untouchedFields } from "@/shared/domain/untouched-fields";
+
+import { LOAN_MOVING_FIELDS } from "../application/ports";
 import { UpdateLoanUseCase } from "../application/use-cases/update-loan.use-case";
 import { SupabaseLoanRepository } from "../infrastructure/supabase-loan.repository";
 import {
@@ -40,6 +45,7 @@ export async function createLoanAction(
 
     return actionSuccess("Loan saved.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -66,11 +72,13 @@ export async function updateLoanAction(
     await new UpdateLoanUseCase(new SupabaseLoanRepository(supabase)).execute(
       id,
       parsed.data,
+      untouchedFields(formData, LOAN_MOVING_FIELDS),
     );
     revalidateLoanPaths(id);
 
     return actionSuccess("Loan updated.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );
@@ -117,6 +125,7 @@ export async function recordLoanPaymentAction(
 
     return actionSuccess("Payment recorded.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not record payment.",
     );

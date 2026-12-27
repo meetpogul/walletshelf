@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ArrowRightIcon } from "lucide-react";
+import Link from "next/link";
 
 import {
   signInOrSignUpAction,
@@ -12,6 +13,8 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { emptyActionState } from "@/lib/actions/state";
 import { cn } from "@/lib/utils";
+import { MIN_PASSWORD_LENGTH } from "@/features/auth/domain/constants";
+import { AuthMessage } from "@/features/auth/components/auth-message";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 
 import type { ActionState } from "@/lib/actions/state";
@@ -103,25 +106,22 @@ export function AuthForm({ action, pending, state }: AuthFormProps) {
         <Input
           autoComplete={mode === "signin" ? "current-password" : "new-password"}
           id="password"
-          minLength={6}
+          minLength={MIN_PASSWORD_LENGTH}
           name="password"
           placeholder="At least 6 characters"
           required
           type="password"
         />
       </FormField>
-      {state.message ? (
-        <p
-          className={cn(
-            "rounded-md border px-3 py-2 text-sm",
-            state.ok
-              ? "border-primary/20 bg-primary/5 text-primary"
-              : "border-destructive/20 bg-destructive/5 text-destructive",
-          )}
+      {mode === "signin" ? (
+        <Link
+          className="text-primary -mt-3 flex min-h-9 items-center self-end text-sm font-medium"
+          href="/auth/forgot-password"
         >
-          {state.message}
-        </p>
+          Forgot password?
+        </Link>
       ) : null}
+      <AuthMessage state={state} />
       <Button className="h-11" disabled={pending}>
         {pending
           ? "Working..."

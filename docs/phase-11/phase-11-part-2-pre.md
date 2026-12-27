@@ -39,7 +39,7 @@ expense-manager/ (Root)
 
 ### B. Workspace Setup Files
 
-1. **[`pnpm-workspace.yaml`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/pnpm-workspace.yaml)**:
+1. **[`pnpm-workspace.yaml`](/pnpm-workspace.yaml)**:
 
    ```yaml
    packages:
@@ -47,7 +47,7 @@ expense-manager/ (Root)
      - "packages/*"
    ```
 
-2. **Root [`package.json`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/package.json)**:
+2. **Root [`package.json`](/package.json)**:
    Contains scripts that orchestrate operations across workspaces using pnpm filters:
 
    ```json
@@ -124,7 +124,7 @@ Rather than compiling Next.js statically (`output: "export"`) and copy-pasting b
 
 ### B. Isolated Mobile Workspace Configuration
 
-1. **[`/packages/mobile/package.json`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/packages/mobile/package.json)**:
+1. **[`/packages/mobile/package.json`](/packages/mobile/package.json)**:
 
    ```json
    {
@@ -142,7 +142,7 @@ Rather than compiling Next.js statically (`output: "export"`) and copy-pasting b
    }
    ```
 
-2. **[`/packages/mobile/capacitor.config.ts`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/packages/mobile/capacitor.config.ts)**:
+2. **[`/packages/mobile/capacitor.config.ts`](/packages/mobile/capacitor.config.ts)**:
 
    ```ts
    import type { CapacitorConfig } from "@capacitor/cli";

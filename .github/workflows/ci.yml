@@ -255,7 +255,6 @@ jobs:
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_TEST_USER_EMAIL: ${{ secrets.E2E_TEST_USER_EMAIL }}
       E2E_TEST_USER_PASSWORD: ${{ secrets.E2E_TEST_USER_PASSWORD }}
 
@@ -294,6 +293,12 @@ jobs:
           fi
           exit "$status"
 
+      # Reports and comments on a public repository can be read by anyone.
+      - name: Remove the test login from the output
+        if: always()
+        run: |
+          node -e 'const fs = require("fs"), f = "reports/e2e-output.txt"; if (!fs.existsSync(f)) process.exit(0); let s = fs.readFileSync(f, "utf8"); for (const v of [process.env.E2E_TEST_USER_PASSWORD, process.env.E2E_TEST_USER_EMAIL]) if (v) s = s.split(v).join("***"); fs.writeFileSync(f, s);'
+
       - name: Upload E2E Summary
         uses: actions/upload-artifact@v4
         if: always()
@@ -301,14 +306,6 @@ jobs:
           name: ci-report-e2e
           path: reports/e2e-*.txt
           if-no-files-found: warn
-
-      - name: Upload Playwright Report
-        uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
 
   quality-comment:
     name: Quality PR Comment

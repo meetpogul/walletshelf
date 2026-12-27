@@ -18,20 +18,6 @@ test.describe("Accounts - Create", () => {
       .getByLabel("Balance", { exact: true })
       .fill(TEST_ACCOUNT.balance);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(name);
-      await page
-        .getByLabel("Balance", { exact: true })
-        .fill(TEST_ACCOUNT.balance);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
     await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -48,17 +34,6 @@ test.describe("Accounts - Create", () => {
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(name);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(name);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
     await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -72,16 +47,6 @@ test.describe("Accounts - Create", () => {
       .getByLabel("Name")
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
     await expect(page.getByText("Account name is required.")).toBeVisible({
       timeout: 10_000,
     });
@@ -101,18 +66,6 @@ test.describe("Accounts - Create", () => {
       await page.getByLabel("Name").fill(name);
       await page.getByLabel("Type", { exact: true }).selectOption(type);
       await page.getByRole("button", { name: "Save account" }).click();
-      await page.waitForTimeout(500);
-      if (page.url().includes("?")) {
-        await page.reload();
-        await openAddForm(page);
-        await page.waitForTimeout(1500);
-        await page
-          .getByLabel("Name")
-          .waitFor({ state: "attached", timeout: 10_000 });
-        await page.getByLabel("Name").fill(name);
-        await page.getByLabel("Type", { exact: true }).selectOption(type);
-        await page.getByRole("button", { name: "Save account" }).click();
-      }
       await expect(page.getByText("Account saved.").first()).toBeVisible({
         timeout: 10_000,
       });

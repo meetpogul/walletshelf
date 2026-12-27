@@ -1,13 +1,18 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import "server-only";
 
-import { ConfirmScheduledEventUseCase } from "../application/use-cases/confirm-scheduled-event.use-case";
 import { GenerateScheduledEventUseCase } from "../application/use-cases/generate-scheduled-event.use-case";
 import {
   nextRuleStateAfterEvent,
   overdueNotificationCopy,
 } from "../domain/schedule";
+import { confirmScheduledEventRpc } from "../infrastructure/confirm-scheduled-event.rpc";
 import { SupabaseSchedulerRepository } from "../infrastructure/supabase-scheduler.repository";
-import { getDueSchedulerRules, getScheduledEvents } from "./queries";
+import {
+  getDueAutoPostEvents,
+  getDueSchedulerRules,
+  getScheduledEvents,
+} from "./queries";
 
 import type { createClient } from "@/platform/supabase/server";
 
@@ -23,7 +28,9 @@ export async function generateDueScheduledEvents(
   let created = 0;
   let duplicate = 0;
 
-  for (const rule of rules) {
+  const failures: Array<{ ruleId: string; message: string }> = [];
+
+  const generate = async (rule: (typeof rules)[number]) => {
     let cursor = rule.next_due_date;
     let isActive = rule.is_active;
     let occurrences = 0;
@@ -56,11 +63,21 @@ export async function generateDueScheduledEvents(
       isActive,
       nextDueDate: cursor,
     });
+  };
+
+  // One schedule that cannot run must not stop everyone else's.
+  for (const rule of rules) {
+    try {
+      await generate(rule);
+    } catch (error) {
+      failures.push({ message: errorMessage(error), ruleId: rule.id });
+    }
   }
 
   return {
     created,
     duplicate,
+    failures,
     scanned: rules.length,
   };
 }
@@ -115,53 +132,36 @@ export async function autoPostDueScheduledEvents(
   supabase: SupabaseClient,
   dueOn = todayKey(),
 ) {
-  const repository = new SupabaseSchedulerRepository(supabase);
-  const useCase = new ConfirmScheduledEventUseCase(repository);
-  const events = await getScheduledEvents(supabase, {
-    dueOn,
-    limit: 100,
-    statuses: ["pending", "overdue", "rescheduled"],
-  });
+  const events = await getDueAutoPostEvents(supabase, dueOn);
   let posted = 0;
-  let skipped = 0;
   const failures: Array<{ eventId: string; message: string }> = [];
 
   for (const event of events) {
-    const { rule } = await repository.getScheduledEventWithRule(event.id);
-
-    if (rule.ledger_action !== "auto_post") {
-      skipped += 1;
-      continue;
-    }
-
     try {
-      const result = await useCase.execute({
+      const result = await confirmScheduledEventRpc(supabase, {
         actualAmount: null,
-        id: event.id,
+        applyPenalty: false,
+        eventId: event.id,
         note: "Auto-posted by scheduler.",
         postedDate: event.due_date,
+        userId: event.user_id,
       });
 
       if (result.status === "confirmed") {
         posted += 1;
       }
     } catch (error) {
-      failures.push({
-        eventId: event.id,
-        message:
-          error instanceof Error ? error.message : "Could not auto-post.",
-      });
+      failures.push({ eventId: event.id, message: errorMessage(error) });
     }
   }
 
-  return {
-    failures,
-    posted,
-    scanned: events.length,
-    skipped,
-  };
+  return { failures, posted, scanned: events.length };
+}
+
+function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : "Unknown error.";
 }
 
 export function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return indiaDateKey();
 }

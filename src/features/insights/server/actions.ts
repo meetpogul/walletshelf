@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { UpdateNotificationSettingsUseCase } from "@/features/insights/application/use-cases/update-notification-settings.use-case";
 import { validateNotificationSettingsForm } from "@/features/insights/domain/validation";
@@ -30,6 +32,7 @@ export async function updateNotificationSettingsAction(
 
     return { ok: true, message: "Notification settings updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update settings.",
     );

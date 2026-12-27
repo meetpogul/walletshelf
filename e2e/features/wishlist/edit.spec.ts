@@ -14,16 +14,6 @@ test.describe("Wishlist - Edit", () => {
     await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
     await page.getByLabel("Priority").selectOption(TEST_WISHLIST.priority);
     await page.getByRole("button", { name: "Save item" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByRole("textbox", { name: "Item" }).fill(itemName);
-      await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
-      await page.getByLabel("Priority").selectOption(TEST_WISHLIST.priority);
-      await page.getByRole("button", { name: "Save item" }).click();
-    }
     await expect(page.getByText("Wishlist item saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -35,14 +25,6 @@ test.describe("Wishlist - Edit", () => {
     const updatedName = `${itemName}-Updated`;
     await page.getByRole("textbox", { name: "Item" }).fill(updatedName);
     await page.getByRole("button", { name: "Update item" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByRole("textbox", { name: "Item" }).fill(updatedName);
-      await page.getByRole("button", { name: "Update item" }).click();
-    }
 
     await expect(page.getByText("Wishlist item updated.").first()).toBeVisible({
       timeout: 10_000,

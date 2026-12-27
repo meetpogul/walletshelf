@@ -11,7 +11,7 @@ import { createClient } from "@/platform/supabase/server";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const next = safeRelativePath(url.searchParams.get("next"));
+  const next = sameSiteUrl(url.searchParams.get("next"), url.origin);
   const errorParam = url.searchParams.get("error_description");
 
   // Handle OAuth errors (e.g. user denied access)
@@ -29,7 +29,7 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      return NextResponse.redirect(new URL(next, url.origin));
+      return NextResponse.redirect(next);
     }
   }
 
@@ -38,10 +38,12 @@ export async function GET(request: Request) {
   );
 }
 
-function safeRelativePath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) {
-    return "/dashboard";
-  }
+// Where to go after sign-in, never off this site. Checking the text is not
+// enough: browsers read "/\\host" and "/<tab>/host" as another site.
+function sameSiteUrl(value: string | null, origin: string) {
+  const home = new URL("/dashboard", origin);
+  if (!value) return home;
 
-  return value;
+  const target = new URL(value, origin);
+  return target.origin === origin ? target : home;
 }

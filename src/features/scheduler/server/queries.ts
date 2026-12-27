@@ -1,3 +1,4 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import "server-only";
 
 import { createClient } from "@/platform/supabase/server";
@@ -200,5 +201,33 @@ export async function getScheduledEvents(
 }
 
 function todayKey() {
-  return new Date().toISOString().slice(0, 10);
+  return indiaDateKey();
+}
+
+/** Events the app should post by itself: due, still open, schedule not deleted. */
+export async function getDueAutoPostEvents(
+  supabase: SupabaseClient,
+  dueOn: string,
+) {
+  const { data, error } = await supabase
+    .from("scheduled_events")
+    .select(
+      "id,user_id,due_date,recurring_rules!inner(ledger_action,is_deleted)",
+    )
+    .in("status", ["pending", "overdue", "rescheduled"])
+    .lte("due_date", dueOn)
+    .eq("recurring_rules.ledger_action", "auto_post")
+    .eq("recurring_rules.is_deleted", false)
+    .order("due_date", { ascending: true })
+    .limit(1000);
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data ?? []) as Array<{
+    due_date: string;
+    id: string;
+    user_id: string;
+  }>;
 }

@@ -13,15 +13,6 @@ test.describe("Projects - Edit", () => {
     await page.getByLabel("Name").first().fill(projectName);
     await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
     await page.getByRole("button", { name: "Save project" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(projectName);
-      await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
-      await page.getByRole("button", { name: "Save project" }).click();
-    }
     await expect(page.getByText("Project saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -33,14 +24,6 @@ test.describe("Projects - Edit", () => {
     const updatedName = `${projectName}-Updated`;
     await page.getByLabel("Name").first().fill(updatedName);
     await page.getByRole("button", { name: "Update project" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(updatedName);
-      await page.getByRole("button", { name: "Update project" }).click();
-    }
 
     await expect(page.getByText("Project updated.").first()).toBeVisible({
       timeout: 10_000,

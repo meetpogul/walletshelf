@@ -29,6 +29,10 @@ describe("search settings", () => {
       rules: { userAgent: "*", allow: "/", disallow: "/api/" },
       sitemap: "https://money.example/sitemap.xml",
     });
-    expect(sitemap()).toEqual([{ url: "https://money.example/" }]);
+    expect(sitemap().map((page) => page.url)).toEqual([
+      "https://money.example/",
+      "https://money.example/privacy",
+      "https://money.example/terms",
+    ]);
   });
 });

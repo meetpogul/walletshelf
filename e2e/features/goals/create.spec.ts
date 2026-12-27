@@ -16,18 +16,6 @@ test.describe("Goals - Create", () => {
       currentAmount: TEST_GOAL.currentAmount,
     });
     await page.getByRole("button", { name: "Save goal" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await fillGoalForm(page, {
-        name: goalName,
-        targetAmount: TEST_GOAL.targetAmount,
-        currentAmount: TEST_GOAL.currentAmount,
-      });
-      await page.getByRole("button", { name: "Save goal" }).click();
-    }
   }
 
   test("creates a goal and shows it in the list", async ({ page }) => {

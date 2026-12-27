@@ -104,12 +104,9 @@ test.describe.serial("Finance schedules", () => {
     await openAddForm(page);
     await page.getByLabel("Name").fill(`E2E-TEST-Invalid-${uid}`);
     await page.getByLabel("Amount (INR)").fill("0");
-    // The amount is on the first screen, so Next is where it is refused.
-    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("button", { name: "Save schedule" }).click();
 
-    await expect(
-      page.getByText("Enter an amount greater than 0."),
-    ).toBeVisible();
+    await expect(page.getByText("Amount must be more than 0.")).toBeVisible();
   });
 
   test("redirects the retired recurring route into Finance schedules", async ({

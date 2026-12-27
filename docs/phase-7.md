@@ -5,7 +5,7 @@
 >
 > **Effort:** 1–2 weeks · **Risk:** Medium · **Depends on:** Phase 6
 >
-> **Ref:** [Architecture](file:///C:/Users/meets/.gemini/antigravity/brain/273120fe-1a1a-4e3b-aef7-117e6863d326/architecture.md)
+> **Ref:** [Architecture](local-file)
 
 ---
 
@@ -85,7 +85,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-#### [MODIFY] [layout.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/layout.tsx)
+#### [MODIFY] [layout.tsx](/src/app/layout.tsx)
 
 Wrap children: `<QueryProvider>{children}</QueryProvider>`
 
@@ -93,7 +93,7 @@ Wrap children: `<QueryProvider>{children}</QueryProvider>`
 
 ### Step 3 — IndexedDB Domain Schema (45 min)
 
-#### [MODIFY] [config.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/platform/indexed-db/config.ts)
+#### [MODIFY] [config.ts](/src/platform/indexed-db/config.ts)
 
 Replace placeholder. Row types import from existing `features/*/domain/types.ts`:
 
@@ -152,7 +152,7 @@ export type SyncMeta = {
 };
 ```
 
-#### [MODIFY] [crud.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/platform/indexed-db/crud.ts)
+#### [MODIFY] [crud.ts](/src/platform/indexed-db/crud.ts)
 
 Replace placeholder CRUD with generic typed helpers:
 

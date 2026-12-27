@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pullSync } from "../pull-sync";
 import { pushSync } from "../push-sync";
 import { getQueuedMutations, removeAppliedMutations } from "../queue-manager";
-import { runSync } from "../run-sync";
+import { runSync, savePagesAgain } from "../run-sync";
 import { getSyncState } from "../sync-state";
 
 vi.mock("../pull-sync", () => ({ pullSync: vi.fn() }));
@@ -36,6 +36,29 @@ describe("runSync", () => {
       stores: ["goals"],
     });
     vi.mocked(getQueuedMutations).mockResolvedValue([]);
+  });
+
+  it("asks for the pages to be saved again after the network returns", async () => {
+    const postMessage = vi.fn();
+    vi.stubGlobal("navigator", {
+      onLine: true,
+      serviceWorker: {
+        ready: Promise.resolve({ active: { postMessage } }),
+      },
+    });
+
+    savePagesAgain();
+    await runSync(client as never, true);
+    await runSync(client as never, true);
+    expect(postMessage).toHaveBeenCalledTimes(1);
+
+    savePagesAgain();
+    await runSync(client as never, true);
+    expect(postMessage).toHaveBeenCalledTimes(2);
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: "WARM_PAGES" }),
+    );
+    vi.unstubAllGlobals();
   });
 
   it("downloads and refreshes only what changed", async () => {

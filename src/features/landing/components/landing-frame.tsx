@@ -80,6 +80,14 @@ export function LandingFooter() {
       </div>
       <p className="border-border text-muted-foreground border-t px-4 py-5 text-center text-xs">
         © {new Date().getFullYear()} Expense Manager. All rights reserved.
+        <span className="mt-1 flex justify-center gap-4">
+          <Link className="hover:text-foreground py-2" href="/privacy">
+            Privacy
+          </Link>
+          <Link className="hover:text-foreground py-2" href="/terms">
+            Terms
+          </Link>
+        </span>
       </p>
     </footer>
   );

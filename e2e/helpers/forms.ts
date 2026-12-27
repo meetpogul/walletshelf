@@ -38,15 +38,6 @@ async function retryFill(
   await action();
   const submitBtn = page.getByRole("button", { name: /save|record/i }).last();
   await submitBtn.click({ force: true });
-  await page.waitForTimeout(500);
-  if (page.url().includes("?")) {
-    await page.reload();
-    await page.waitForTimeout(2000);
-    await openAddForm(page);
-    await action();
-    const btn = page.getByRole("button", { name: /save|record/i }).last();
-    await btn.click({ force: true });
-  }
   await expect(page.getByText(successPattern).first()).toBeVisible({
     timeout: 10_000,
   });
@@ -147,6 +138,8 @@ export async function choose(group: Locator, name: string) {
     .page()
     .getByRole("dialog", { name: /^Choose / })
     .getByRole("button", { name, exact: true })
+    // Tests in one file share names, so an earlier one may have left a twin.
+    .first()
     .click();
 }
 

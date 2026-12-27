@@ -1,3 +1,4 @@
+import { openAddForm } from "../helpers/forms";
 import { expect, test } from "@playwright/test";
 
 test.describe("Responsive layout", () => {
@@ -24,6 +25,13 @@ test.describe("Responsive layout", () => {
   });
 
   test("create transaction form fits mobile viewport", async ({ page }) => {
+    // The form asks for an account first, so there has to be one.
+    await page.goto("/accounts");
+    await openAddForm(page);
+    await page.getByLabel("Name").fill(`E2E-TEST-Account-${Date.now()}`);
+    await page.getByRole("button", { name: "Save account" }).click();
+    await expect(page.getByText("Account saved.").first()).toBeVisible();
+
     await page.setViewportSize({ width: 375, height: 667 });
     await page.goto("/transactions");
     await page.waitForTimeout(2000);

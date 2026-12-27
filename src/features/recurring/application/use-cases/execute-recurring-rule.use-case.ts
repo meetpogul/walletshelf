@@ -1,3 +1,4 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import { transactionEffect } from "@/features/transactions/domain/balance";
 
@@ -18,7 +19,7 @@ export class ExecuteRecurringRuleUseCase {
 
   async execute(
     ruleId: string,
-    todayKey = new Date().toISOString().slice(0, 10),
+    todayKey = indiaDateKey(),
   ): Promise<RecurringExecutionResult> {
     const rule = await this.repository.getExecutionRule(ruleId);
 

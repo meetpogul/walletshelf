@@ -14,15 +14,6 @@ test.describe("Wishlist - Create", () => {
     await page.getByLabel("Name").first().fill(goalName);
     await page.getByLabel("Target").fill(TEST_GOAL.targetAmount);
     await page.getByRole("button", { name: "Save goal" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(goalName);
-      await page.getByLabel("Target").fill(TEST_GOAL.targetAmount);
-      await page.getByRole("button", { name: "Save goal" }).click();
-    }
     await expect(page.getByText("Goal saved.").first()).toBeVisible({
       timeout: 10_000,
     });
@@ -38,16 +29,6 @@ test.describe("Wishlist - Create", () => {
     await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
     await page.getByLabel("Priority").selectOption(TEST_WISHLIST.priority);
     await page.getByRole("button", { name: "Save item" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByRole("textbox", { name: "Item" }).fill(itemName);
-      await page.getByLabel("Amount").fill(TEST_WISHLIST.amount);
-      await page.getByLabel("Priority").selectOption(TEST_WISHLIST.priority);
-      await page.getByRole("button", { name: "Save item" }).click();
-    }
 
     await expect(page.getByText("Wishlist item saved.").first()).toBeVisible({
       timeout: 10_000,

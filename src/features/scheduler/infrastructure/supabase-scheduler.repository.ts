@@ -51,6 +51,20 @@ export class SupabaseSchedulerRepository implements SchedulerRepository {
       .select("*")
       .maybeSingle();
 
+    // A rescheduled event can already sit on this date.
+    if (error?.code === "23505") {
+      const moved = await this.supabase
+        .from("scheduled_events")
+        .select("*")
+        .eq("recurring_rule_id", input.recurringRuleId)
+        .eq("due_date", input.dueDate)
+        .single();
+
+      if (moved.data) {
+        return { created: false, event: scheduledEventFromRow(moved.data) };
+      }
+    }
+
     if (error) {
       throw new Error(error.message);
     }

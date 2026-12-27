@@ -10,14 +10,14 @@ These documents serve as the technical blueprint for both human developers and a
 
 ## Document Structure
 
-| File                                                                                                                                          | Title                    | Core Requirements Covered                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| [`00_INDEX.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/00_INDEX.md)                       | Document Index           | Navigation, overview, and directory mapping.                                                             |
-| [`phase-11-part-1-pre.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/phase-11-part-1-pre.md) | Auth UX & UI Performance | Forgot/change password, password eye toggle, mobile UI/UX, and multi-click prevention.                   |
-| [`phase-11-part-2-pre.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/phase-11-part-2-pre.md) | Capacitor & Caching      | iOS safe areas, WebViews, SW caching strategy (precache all UI/JS), and git/pnpm dependency sync.        |
-| [`phase-11-part-3-pre.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/phase-11-part-3-pre.md) | Security & DDD           | Row Level Security (RLS) audits, API validation, rate limiting, and practical DDD refactoring.           |
-| [`phase-11-part-4-pre.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/phase-11-part-4-pre.md) | Robust Testing           | Unit test suite Expansion, E2E Playwright offline sync validations, and CI-friendly test configurations. |
-| [`phase-11-part-5-pre.md`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/docs/phase-11/phase-11-part-5-pre.md) | CI/CD & Local Mocking    | GitHub Actions pipelines, quality comments, and local workflow simulation using `act`.                   |
+| File                                                              | Title                    | Core Requirements Covered                                                                                |
+| ----------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| [`00_INDEX.md`](/docs/phase-11/00_INDEX.md)                       | Document Index           | Navigation, overview, and directory mapping.                                                             |
+| [`phase-11-part-1-pre.md`](/docs/phase-11/phase-11-part-1-pre.md) | Auth UX & UI Performance | Forgot/change password, password eye toggle, mobile UI/UX, and multi-click prevention.                   |
+| [`phase-11-part-2-pre.md`](/docs/phase-11/phase-11-part-2-pre.md) | Capacitor & Caching      | iOS safe areas, WebViews, SW caching strategy (precache all UI/JS), and git/pnpm dependency sync.        |
+| [`phase-11-part-3-pre.md`](/docs/phase-11/phase-11-part-3-pre.md) | Security & DDD           | Row Level Security (RLS) audits, API validation, rate limiting, and practical DDD refactoring.           |
+| [`phase-11-part-4-pre.md`](/docs/phase-11/phase-11-part-4-pre.md) | Robust Testing           | Unit test suite Expansion, E2E Playwright offline sync validations, and CI-friendly test configurations. |
+| [`phase-11-part-5-pre.md`](/docs/phase-11/phase-11-part-5-pre.md) | CI/CD & Local Mocking    | GitHub Actions pipelines, quality comments, and local workflow simulation using `act`.                   |
 
 ---
 

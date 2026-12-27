@@ -38,11 +38,11 @@ describe("database health", () => {
     vi.unstubAllEnvs();
   });
 
-  it("reads a few tables", async () => {
+  it("reads the one public table", async () => {
     const response = await call();
 
     expect(response.status).toBe(200);
-    expect(database.reads).toEqual(["categories", "accounts", "transactions"]);
+    expect(database.reads).toEqual(["categories"]);
   });
 
   it("reports a database that does not answer", async () => {

@@ -148,6 +148,10 @@ async function replayAction(
   } catch (error) {
     // fetch() reports an unreachable server as a TypeError.
     if (error instanceof TypeError) return "offline";
+    // An expired sign-in is redirected. The change stays queued for later.
+    if (error instanceof Error && error.message === "NEXT_REDIRECT") {
+      return "signed-out";
+    }
 
     await markFailed(
       mutation.id,

@@ -4,7 +4,7 @@
 
 Implement mobile-first PWA enhancements for the Next.js Expense Manager, focusing on an offline optimistic UI that shows pending transactions with a sync-pending badge, adding haptic feedback for key touch interactions, and resolving layout overlap issues with the bottom navigation bar.
 
-Working directory: d:/Meet/Learning/Web/Websites/Full Website React/expense-manager
+Working directory: <project-folder>
 Integrity mode: development
 
 ## Requirements

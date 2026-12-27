@@ -66,13 +66,17 @@
     <main>
       <h1>You are offline.</h1>
       <p>
-        This page has not been saved on your device yet. Reconnect and try
-        again, or open the home screen.
+        This page has not been saved on your device yet. It reloads by itself
+        when you are back online, or you can open the home screen.
       </p>
       <nav>
         <a href="">Try again</a>
         <a href="/dashboard">Go to home</a>
       </nav>
     </main>
+    <script>
+      // Back online: load the page asked for, so waiting entries are sent.
+      window.addEventListener("online", () => location.reload());
+    </script>
   </body>
 </html>

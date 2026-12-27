@@ -15,17 +15,6 @@ test.describe("Goals - Toggle achieved", () => {
       targetAmount: TEST_GOAL.targetAmount,
     });
     await page.getByRole("button", { name: "Save goal" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await fillGoalForm(page, {
-        name: goalName,
-        targetAmount: TEST_GOAL.targetAmount,
-      });
-      await page.getByRole("button", { name: "Save goal" }).click();
-    }
     await expect(page.getByText("Goal saved.").first()).toBeVisible({
       timeout: 10_000,
     });

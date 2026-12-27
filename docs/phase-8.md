@@ -6,7 +6,7 @@
 >
 > **Effort:** 2–4 weeks · **Risk:** High · **Depends on:** Phase 7
 >
-> **Ref:** [Architecture](file:///C:/Users/meets/.gemini/antigravity/brain/273120fe-1a1a-4e3b-aef7-117e6863d326/architecture.md)
+> **Ref:** [Architecture](local-file)
 
 ---
 
@@ -133,20 +133,20 @@ CREATE INDEX IF NOT EXISTS idx_notification_settings_updated_at ON notification_
 
 After migration, add the new fields to the TypeScript types that are missing them:
 
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/categories/domain/types.ts): Add `updated_at: string`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/goals/domain/types.ts): Add `deleted_at: string | null`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/projects/domain/types.ts): Add `deleted_at: string | null`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/wishlist/domain/types.ts): Add `deleted_at: string | null`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/loans/domain/types.ts): Add `deleted_at: string | null` to `Loan` and `updated_at`, `deleted_at` to `LoanPayment`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/debts/domain/types.ts): Add `deleted_at: string | null`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/subscriptions/domain/types.ts): Add `deleted_at: string | null`
-- [types.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/recurring/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/categories/domain/types.ts): Add `updated_at: string`
+- [types.ts](/src/features/goals/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/projects/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/wishlist/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/loans/domain/types.ts): Add `deleted_at: string | null` to `Loan` and `updated_at`, `deleted_at` to `LoanPayment`
+- [types.ts](/src/features/debts/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/subscriptions/domain/types.ts): Add `deleted_at: string | null`
+- [types.ts](/src/features/recurring/domain/types.ts): Add `deleted_at: string | null`
 
 ---
 
 ## Step 1 — Mutation Queue Store (30 min)
 
-#### [MODIFY] [config.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/platform/indexed-db/config.ts)
+#### [MODIFY] [config.ts](/src/platform/indexed-db/config.ts)
 
 Add `_mutation_queue` store. Bump `DB_VERSION` to `3`:
 
@@ -440,7 +440,7 @@ export function ConnectivityBar() {
 > Positioned above the mobile bottom nav (which has `pb-[safe-area]`).
 > On desktop it sits at the bottom.
 
-#### [MODIFY] [app-shell.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/layout/app-shell.tsx)
+#### [MODIFY] [app-shell.tsx](/src/components/layout/app-shell.tsx)
 
 Add `<ConnectivityBar />`.
 
@@ -541,7 +541,7 @@ Decision depends on how much refactoring we want per form.
 
 ## Step 9 — Upgrade Service Worker (20 min)
 
-#### [MODIFY] [sw.js](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/public/sw.js)
+#### [MODIFY] [sw.js](/public/sw.js)
 
 Three changes:
 

@@ -123,10 +123,10 @@ test.describe("Mobile-First PWA Enhancements", () => {
       });
 
       // Preload the edit screen online, then perform the update offline.
-      await transactionRow.hover();
+      // A row on the home screen opens the entry when tapped.
       const editButton = transactionRow
-        .locator('a[aria-label="Edit transaction"]:visible')
-        .last();
+        .locator('a[href^="/transactions?edit="]')
+        .first();
       await expect(editButton).toBeVisible();
       const editHref = await editButton.getAttribute("href");
       expect(editHref).toBeTruthy();
@@ -135,17 +135,32 @@ test.describe("Mobile-First PWA Enhancements", () => {
       const amountInput = page.getByLabel("Amount").first();
       await expect(amountInput).toBeVisible({ timeout: 10_000 });
       await waitForTransactionDefaults(page);
+      // Saving leaves for the list, which must be on the device by now.
+      await expect
+        .poll(
+          () =>
+            page.evaluate(async () =>
+              Boolean(
+                await caches.match("/transactions", { ignoreVary: true }),
+              ),
+            ),
+          { timeout: 30_000 },
+        )
+        .toBe(true);
       await setOffline(page, true);
       await amountInput.fill("999");
       await page.getByRole("button", { name: "Update transaction" }).click();
+      // Offline, the list is loaded from the device, so the banner is what
+      // says the change was kept.
+      await expect(page).toHaveURL(/\/transactions$/);
+      await expect(
+        page.getByText("1 change saved on this device."),
+      ).toBeVisible();
       await expect
         .poll(() => readMutationQueue(page), { timeout: 10_000 })
         .toContainEqual(
           expect.objectContaining({ action: "updateTransactionAction" }),
         );
-      await expect(
-        page.getByText("Saved offline. It will sync when you're back online."),
-      ).toBeVisible();
 
       await setOffline(page, false);
       await expect
@@ -239,7 +254,14 @@ test.describe("Mobile-First PWA Enhancements", () => {
       let vibrations = await page.evaluate(() => window.__vibrations || []);
       expect(vibrations.length).toBeGreaterThanOrEqual(1);
 
-      // 2. Swipe transaction row to reveal actions should trigger vibration
+      // 2. Swipe transaction row to reveal actions should trigger vibration.
+      // Rows can be swiped in the full list; following the link keeps the
+      // recorded vibrations, which a fresh load would lose.
+      await page
+        .getByRole("link", { name: "Transactions", exact: true })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/\/transactions/);
       await page.setViewportSize({ width: 375, height: 812 });
       const row = page
         .locator("[data-testid='transaction-row'], li")

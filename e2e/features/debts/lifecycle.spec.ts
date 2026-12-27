@@ -69,6 +69,10 @@ test.describe.serial("Debt lifecycle", () => {
     await financeCard(page, personName)
       .getByRole("button", { name: "Archive debt" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: personName, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=debts&view=history");
 
     await expect(

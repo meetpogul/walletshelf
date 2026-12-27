@@ -13,15 +13,6 @@ test.describe("Projects - Create", () => {
     await page.getByLabel("Name").first().fill(projectName);
     await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
     await page.getByRole("button", { name: "Save project" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(projectName);
-      await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
-      await page.getByRole("button", { name: "Save project" }).click();
-    }
   }
 
   test("creates a project and shows it in the list", async ({ page }) => {

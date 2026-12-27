@@ -55,6 +55,17 @@ describe("accounts server actions", () => {
     vi.clearAllMocks();
   });
 
+  it("lets an expired sign-in reach the login page", async () => {
+    const redirect = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/auth/login;307;",
+    });
+    mockCreate.mockRejectedValueOnce(redirect);
+
+    await expect(
+      createAccountAction(initialState, form(validFields)),
+    ).rejects.toBe(redirect);
+  });
+
   describe("createAccountAction", () => {
     it("returns field errors on validation failure", async () => {
       const result = await createAccountAction(initialState, form({}));
@@ -105,7 +116,7 @@ describe("accounts server actions", () => {
       );
       expect(result.ok).toBe(true);
       expect(result.message).toBe("Account updated.");
-      expect(mockUpdate).toHaveBeenCalledWith("acct-1", expect.any(Object));
+      expect(mockUpdate).toHaveBeenCalledWith("acct-1", expect.any(Object), []);
     });
 
     it("catches database error", async () => {

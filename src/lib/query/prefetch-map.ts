@@ -4,7 +4,7 @@
  * viewport intersection on mobile).
  */
 export const ROUTE_PREFETCH_MAP: Record<string, string[][]> = {
-  "/dashboard": [["dashboard"], ["accounts"], ["transactions"]],
+  "/dashboard": [["accounts"], ["transactions"]],
   "/transactions": [["transactions"], ["categories"], ["accounts"]],
   "/accounts": [["accounts"]],
   "/budgets": [["budgets"]],

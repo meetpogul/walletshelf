@@ -1,3 +1,4 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import "server-only";
 
 import { getBudgets } from "@/features/budgets/server/queries";
@@ -152,7 +153,7 @@ function getDailyExpense(
   transactions: Awaited<ReturnType<typeof getTransactions>>,
   now: Date,
 ) {
-  const dayKey = now.toISOString().slice(0, 10);
+  const dayKey = indiaDateKey(now);
 
   return transactions
     .filter(
@@ -173,7 +174,7 @@ function getDueRecurringRules(
 ) {
   const maxDate = new Date(now);
   maxDate.setDate(maxDate.getDate() + reminderDays);
-  const maxKey = maxDate.toISOString().slice(0, 10);
+  const maxKey = indiaDateKey(maxDate);
 
   return rules.filter((rule) => rule.is_active && rule.next_due_date <= maxKey);
 }

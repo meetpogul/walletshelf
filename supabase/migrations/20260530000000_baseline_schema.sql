@@ -452,6 +452,11 @@ create index if not exists idx_subscriptions_user_id
 create index if not exists idx_recurring_rules_user_due
   on public.recurring_rules (user_id, next_due_date);
 
+-- The views below filter on deleted_at, which later migrations also add.
+-- Without these two columns an empty database cannot be built.
+alter table public.loans add column if not exists deleted_at timestamptz;
+alter table public.loan_payments add column if not exists deleted_at timestamptz;
+
 drop view if exists public.loan_analytics;
 create view public.loan_analytics
 with (security_invoker = true)

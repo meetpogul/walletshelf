@@ -28,9 +28,21 @@ import {
 } from "@/features/transactions/domain/format";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { announce } from "@/platform/sync/sync-state";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Debt } from "@/features/debts/domain/types";
+
+// Settling a debt takes its card out of the list, so the confirmation is shown
+// app-wide rather than inside the card.
+async function recordAndAnnounce(
+  ...args: Parameters<typeof recordDebtEventAction>
+) {
+  const result = await recordDebtEventAction(...args);
+  if (result.ok) announce(result.message);
+
+  return result;
+}
 
 export function DebtEventPanel({
   accounts,
@@ -41,7 +53,7 @@ export function DebtEventPanel({
 }) {
   const events = useDebtEvents(debt.id);
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
-    recordDebtEventAction,
+    recordAndAnnounce,
     {
       actionName: "recordDebtEventAction",
       invalidateKeys: [
@@ -235,7 +247,7 @@ export function DebtEventPanel({
                 {...register("notes")}
               />
             </FormField>
-            <ActionStatus state={state} />
+            {state.ok ? null : <ActionStatus state={state} />}
             <Button disabled={isPending}>
               <CheckIcon data-icon="inline-start" />
               {isPending ? "Saving..." : "Record event"}

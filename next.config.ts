@@ -20,13 +20,15 @@ const securityHeaders = [
     key: "Content-Security-Policy",
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+      // eval is only needed by the development server.
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
       `connect-src 'self' ${supabaseUrl} https://accounts.google.com https://github.com https://*.googleapis.com https://*.firebaseio.com`,
       "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "frame-src https://accounts.google.com",
       "frame-ancestors 'none'",
+      "base-uri 'self'",
     ].join("; "),
   },
 ];
@@ -38,7 +40,8 @@ const nextConfig: NextConfig = {
   pageExtensions: ["tsx", "ts", "jsx", "js"],
   poweredByHeader: false,
   reactStrictMode: true,
-  allowedDevOrigins: ["192.168.175.1", "172.16.0.2", "192.168.29.115"],
+  // For testing from a phone: comma-separated addresses of this computer.
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(",") ?? [],
   turbopack: {},
   async headers() {
     if (isExport) return [];

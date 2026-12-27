@@ -5,7 +5,7 @@
 >
 > **Effort:** 3–5 weeks · **Risk:** Medium · **Depends on:** Phase 8
 >
-> **Ref:** [Architecture](file:///C:/Users/meets/.gemini/antigravity/brain/273120fe-1a1a-4e3b-aef7-117e6863d326/architecture.md)
+> **Ref:** [Architecture](local-file)
 
 ---
 
@@ -27,15 +27,15 @@
 
 ### Current State
 
-[query-provider.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/providers/query-provider.tsx): `staleTime: 30_000`, `gcTime: 1h`, `retry: 1`
+[query-provider.tsx](/src/providers/query-provider.tsx): `staleTime: 30_000`, `gcTime: 1h`, `retry: 1`
 
-[use-indexed-query.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/lib/query/use-indexed-query.ts): Reads from IndexedDB as `initialData`, then fetches API and writes back. No deduplication, no prefetching, no optimistic updates.
+[use-indexed-query.ts](/src/lib/query/use-indexed-query.ts): Reads from IndexedDB as `initialData`, then fetches API and writes back. No deduplication, no prefetching, no optimistic updates.
 
 ### Changes
 
 #### 1a. Smart staleTime by query type
 
-#### [MODIFY] [query-provider.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/providers/query-provider.tsx)
+#### [MODIFY] [query-provider.tsx](/src/providers/query-provider.tsx)
 
 ```tsx
 const queryClientConfig: QueryClientConfig = {
@@ -67,7 +67,7 @@ Already handled by React Query (same `queryKey` = single flight). No code needed
 
 #### 1d. Route prefetching
 
-#### [MODIFY] [app-nav.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/layout/app-nav.tsx)
+#### [MODIFY] [app-nav.tsx](/src/components/layout/app-nav.tsx)
 
 Prefetch queries when the user hovers a nav link (desktop) or on viewport
 intersection (mobile):
@@ -132,7 +132,7 @@ export function usePrefetchRoute() {
 
 #### 1e. Optimistic updates for create/edit
 
-#### [MODIFY] [use-indexed-query.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/lib/query/use-indexed-query.ts)
+#### [MODIFY] [use-indexed-query.ts](/src/lib/query/use-indexed-query.ts)
 
 Add `useOptimisticAppend` and `useOptimisticUpdate` helpers:
 
@@ -160,7 +160,7 @@ export function useOptimisticAppend<TStore extends StoreName>(
 
 ### Current State
 
-[page-skeleton.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/ui/page-skeleton.tsx) has `variant="list" | "detail" | "form" | "dashboard"`. All views use `<PageSkeleton>` as a single block.
+[page-skeleton.tsx](/src/components/ui/page-skeleton.tsx) has `variant="list" | "detail" | "form" | "dashboard"`. All views use `<PageSkeleton>` as a single block.
 
 ### Changes
 
@@ -188,7 +188,7 @@ if (accountsLoading) return <StatGridSkeleton count={3} />;
 
 #### 2c. Shimmer animation
 
-#### [MODIFY] [skeleton.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/ui/skeleton.tsx)
+#### [MODIFY] [skeleton.tsx](/src/components/ui/skeleton.tsx)
 
 Add a shimmer gradient animation:
 
@@ -260,7 +260,7 @@ export function useViewTransitionRouter() {
 
 #### [NEW] CSS view transition rules
 
-#### [MODIFY] [globals.css](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/globals.css)
+#### [MODIFY] [globals.css](/src/app/globals.css)
 
 ```css
 /* Page-level crossfade */
@@ -325,7 +325,7 @@ export function NavProgress() {
 
 #### 3c. Link prefetch on all nav items
 
-#### [MODIFY] [app-nav.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/layout/app-nav.tsx)
+#### [MODIFY] [app-nav.tsx](/src/components/layout/app-nav.tsx)
 
 ```tsx
 <Link href={item.href} prefetch={true}>
@@ -353,7 +353,7 @@ debt, toggle budget, etc.) are vulnerable.
 
 #### 4a. Add pending state to OfflineActionForm
 
-#### [MODIFY] [offline-action-form.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/ui/offline-action-form.tsx)
+#### [MODIFY] [offline-action-form.tsx](/src/components/ui/offline-action-form.tsx)
 
 ```tsx
 export function OfflineActionForm({ ... }: OfflineActionFormProps) {
@@ -487,7 +487,7 @@ export function checkRateLimit(userId: string): {
 }
 ```
 
-#### [MODIFY] [json.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/lib/api/json.ts)
+#### [MODIFY] [json.ts](/src/lib/api/json.ts)
 
 Add rate limiting to the shared `supabaseJson` helper:
 
@@ -517,7 +517,7 @@ export async function supabaseJson<TData>(
 
 #### 5b. Security headers
 
-#### [MODIFY] [next.config.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/next.config.ts)
+#### [MODIFY] [next.config.ts](/next.config.ts)
 
 ```ts
 const securityHeaders = [
@@ -598,7 +598,7 @@ ORDER BY tablename;
 
 ### Current State
 
-[actions.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/server/actions.ts): Only `signInWithPassword` and `signUp` (email/password).
+[actions.ts](/src/features/auth/server/actions.ts): Only `signInWithPassword` and `signUp` (email/password).
 
 No OAuth callback route. No social login buttons.
 
@@ -634,7 +634,7 @@ export async function GET(request: Request) {
 
 #### 6b. OAuth sign-in actions
 
-#### [MODIFY] [actions.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/server/actions.ts)
+#### [MODIFY] [actions.ts](/src/features/auth/server/actions.ts)
 
 ```ts
 export async function signInWithGoogleAction() {
@@ -673,7 +673,7 @@ export async function signInWithGitHubAction() {
 
 #### 6c. Social login buttons
 
-#### [MODIFY] [auth-form.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/components/auth-form.tsx)
+#### [MODIFY] [auth-form.tsx](/src/features/auth/components/auth-form.tsx)
 
 Add SSO buttons above the email form:
 

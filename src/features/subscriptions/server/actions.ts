@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
@@ -31,6 +33,7 @@ export async function createSubscriptionAction(
 
     return actionSuccess("Subscription saved.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -61,6 +64,7 @@ export async function updateSubscriptionAction(
 
     return actionSuccess("Subscription updated.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

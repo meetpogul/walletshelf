@@ -179,6 +179,17 @@ describe("pushSync", () => {
     },
   );
 
+  it("keeps a change queued when the sign-in has expired", async () => {
+    vi.mocked(getQueuedMutations).mockResolvedValue([
+      entry("a", { action: "createAccountAction" }),
+    ]);
+    vi.mocked(replayChange).mockRejectedValue(new Error("NEXT_REDIRECT"));
+
+    await expect(pushSync()).resolves.toEqual({ status: "signed-out" });
+    expect(markFailed).not.toHaveBeenCalled();
+    expect(markSynced).not.toHaveBeenCalled();
+  });
+
   it("stops replaying when the network fails", async () => {
     vi.mocked(getQueuedMutations).mockResolvedValue([
       entry("a", { action: "createAccountAction" }),

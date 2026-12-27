@@ -20,6 +20,8 @@ describe("signed-out visitors", () => {
     "/robots.txt",
     "/sitemap.xml",
     "/opengraph-image",
+    "/privacy",
+    "/terms",
     "/auth/login",
     "/api/health/database",
   ])("can open %s", async (path) => {

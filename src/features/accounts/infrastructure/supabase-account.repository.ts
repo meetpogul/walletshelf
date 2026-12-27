@@ -20,11 +20,17 @@ export class SupabaseAccountRepository implements AccountRepository {
     }
   }
 
-  async update(accountId: string, input: AccountInput) {
+  async update(
+    accountId: string,
+    input: AccountInput,
+    untouched: readonly "balance"[] = [],
+  ) {
     const { error } = await this.supabase
       .from("accounts")
       .update({
-        balance: input.balance,
+        // Entries move the balance. Writing back an untouched one would undo
+        // those saved since the form was filled in.
+        ...(untouched.includes("balance") ? {} : { balance: input.balance }),
         name: input.name,
         type: input.type,
       })

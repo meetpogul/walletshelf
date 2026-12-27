@@ -1,9 +1,12 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { SupabaseAccountRepository } from "@/features/accounts/infrastructure/supabase-account.repository";
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
+import { untouchedFields } from "@/shared/domain/untouched-fields";
 
 import { validateAccountForm } from "../domain/validation";
 
@@ -30,6 +33,7 @@ export async function createAccountAction(
 
     return { ok: true, message: "Account saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -53,12 +57,17 @@ export async function updateAccountAction(
 
   try {
     const { supabase } = await getSupabaseAndUser();
-    await new SupabaseAccountRepository(supabase).update(id, parsed.data);
+    await new SupabaseAccountRepository(supabase).update(
+      id,
+      parsed.data,
+      untouchedFields(formData, ["balance"]),
+    );
 
     revalidateFinancePaths();
 
     return { ok: true, message: "Account updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

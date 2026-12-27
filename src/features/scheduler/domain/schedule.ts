@@ -1,3 +1,4 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import {
   advanceRecurringDueDate,
   isRecurringRuleActiveAfterAdvance,
@@ -17,7 +18,7 @@ export function scheduledEventIdempotencyKey(ruleId: string, dueDate: string) {
 
 export function isScheduledEventOverdue(
   event: { due_date: string; status: ScheduledEventStatus },
-  todayKey = new Date().toISOString().slice(0, 10),
+  todayKey = indiaDateKey(),
 ) {
   return event.status === "pending" && event.due_date < todayKey;
 }

@@ -22,6 +22,7 @@ import {
   parseAmount,
   addMonthsClamped,
 } from "@/features/loans/components/loan-form-defaults";
+import { EditedLoan, sameTerms } from "@/features/loans/components/edited-loan";
 import {
   loanFormSchema,
   type LoanFormValues,
@@ -120,7 +121,9 @@ export function LoanForm({
       tenureMonths: Math.trunc(parseAmount(tenure)),
     });
 
-    if (emi !== null) {
+    // Opening an edit form must not recalculate an instalment a payment set.
+    const kept = loan && sameTerms(loan, principal, interestRate, tenure);
+    if (emi !== null && !kept) {
       setValue("emi_amount", String(emi), { shouldValidate: true });
     }
 
@@ -131,6 +134,7 @@ export function LoanForm({
     informalMode,
     interestRate,
     interestType,
+    loan,
     loanKind,
     principal,
     setValue,
@@ -161,7 +165,7 @@ export function LoanForm({
       noValidate
       ref={formRef}
     >
-      {loan ? <input name="id" type="hidden" value={loan.id} /> : null}
+      {loan ? <EditedLoan loan={loan} /> : null}
       <input type="hidden" {...register("emi_day")} />
       <input type="hidden" {...register("end_date")} />
       <div className={steps.panel(0)}>

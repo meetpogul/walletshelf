@@ -1,9 +1,22 @@
 import type { LoanInput, LoanPaymentInput } from "../domain/loan.schema";
 import type { Loan } from "../domain/types";
 
+// What payments move, so an edit only writes these when they were changed.
+export const LOAN_MOVING_FIELDS = [
+  "outstanding_amount",
+  "next_emi_date",
+  "emi_amount",
+  "tenure_months",
+] as const;
+export type LoanMovingField = (typeof LOAN_MOVING_FIELDS)[number];
+
 export type LoanRepository = {
   create(input: LoanInput & { userId: string }): Promise<void>;
-  update(loanId: string, input: LoanInput): Promise<void>;
+  update(
+    loanId: string,
+    input: LoanInput,
+    untouched?: readonly LoanMovingField[],
+  ): Promise<void>;
   setActive(loanId: string, isActive: boolean): Promise<void>;
 };
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { LoadedValues } from "@/components/ui/loaded-values";
 import {
   goalFormSchema,
   type GoalFormValues,
@@ -63,7 +64,12 @@ export function GoalForm({
       onSubmit={handleSubmit(submitFormData)}
       ref={formRef}
     >
-      {goal ? <input name="id" type="hidden" value={goal.id} /> : null}
+      {goal ? (
+        <>
+          <input name="id" type="hidden" value={goal.id} />
+          <LoadedValues values={{ current_amount: goal.current_amount }} />
+        </>
+      ) : null}
       <FormField
         error={errors.name?.message ?? state.fieldErrors?.name}
         htmlFor="goal_name"

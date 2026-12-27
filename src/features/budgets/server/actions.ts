@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
 import { SupabaseBudgetRepository } from "@/features/budgets/infrastructure/supabase-budget.repository";
 import { actionError } from "@/lib/actions/state";
@@ -30,6 +32,7 @@ export async function createBudgetAction(
 
     return { ok: true, message: "Budget saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -59,6 +62,7 @@ export async function updateBudgetAction(
 
     return { ok: true, message: "Budget updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

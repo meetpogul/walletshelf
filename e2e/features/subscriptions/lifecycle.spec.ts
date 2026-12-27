@@ -46,6 +46,10 @@ test.describe.serial("Subscription lifecycle", () => {
     await financeCard(page, name)
       .getByRole("button", { name: "Pause subscription" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: name, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=subscriptions&view=history");
     await expect(
       page.getByRole("heading", { name, exact: true }),
@@ -55,6 +59,10 @@ test.describe.serial("Subscription lifecycle", () => {
     await financeCard(page, name)
       .getByRole("button", { name: "Resume subscription" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: name, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=subscriptions");
     await expect(
       page.getByRole("heading", { name, exact: true }),
@@ -71,6 +79,8 @@ test.describe.serial("Subscription lifecycle", () => {
     await card.getByText("Cancel subscription").click();
     page.once("dialog", (dialog) => void dialog.accept());
     await card.getByRole("button", { name: "Confirm cancellation" }).click();
+    // Leaving before the card goes would cancel the save.
+    await expect(page.getByRole("heading", { name, exact: true })).toBeHidden();
     await page.goto("/advanced-finance?section=subscriptions&view=history");
 
     await expect(
@@ -92,7 +102,7 @@ test.describe.serial("Subscription lifecycle", () => {
       .selectOption({ label: accountName });
     await page.getByText("Advanced options").click();
     await page.getByLabel("Billed in foreign currency").check();
-    await page.getByLabel("Currency").selectOption("USD");
+    await page.getByLabel("Currency", { exact: true }).selectOption("USD");
     await page.getByLabel("Foreign amount").fill("10");
     await expect(
       page.getByRole("option", { name: "Post automatically" }),

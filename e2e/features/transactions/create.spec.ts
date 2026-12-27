@@ -15,17 +15,6 @@ test.describe("Transactions - Create", () => {
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(accountName);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await openAddForm(page);
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(accountName);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
     await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
