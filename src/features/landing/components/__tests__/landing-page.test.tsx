@@ -89,7 +89,7 @@ describe("landing page", () => {
     const footer = screen.getByRole("contentinfo");
 
     expect(footer).toHaveTextContent(
-      `© ${new Date().getFullYear()} Expense Manager. All rights reserved.`,
+      `© ${new Date().getFullYear()} WalletShelf. All rights reserved.`,
     );
     expect(
       within(footer).getByRole("link", { name: "Features" }),

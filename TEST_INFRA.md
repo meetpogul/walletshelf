@@ -1,6 +1,6 @@
 # E2E Test Infrastructure & Methodology
 
-This document outlines the design, execution, and structure of the End-to-End (E2E) test suite for the Next.js Expense Manager Progressive Web Application (PWA).
+This document outlines the design, execution, and structure of the End-to-End (E2E) test suite for the Next.js WalletShelf Progressive Web Application (PWA).
 
 ## 1. Architecture & Technology Stack
 

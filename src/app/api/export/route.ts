@@ -70,7 +70,7 @@ export async function GET(request: Request) {
         // The mark makes spreadsheet programs read the rupee sign correctly.
         `﻿${transactionsCsv(transactions, accounts, categories)}`,
         "text/csv",
-        `expense-manager-transactions-${today}.csv`,
+        `walletshelf-transactions-${today}.csv`,
       );
     }
 
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
     return download(
       JSON.stringify({ exportedOn: today, ...tables }, null, 2),
       "application/json",
-      `expense-manager-data-${today}.json`,
+      `walletshelf-data-${today}.json`,
     );
   } catch (error) {
     console.error("Could not export data:", error);

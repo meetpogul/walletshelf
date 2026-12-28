@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 // The card shown when the site's link is shared.
-export const alt = "Expense Manager: an expense tracker that works offline";
+export const alt = "WalletShelf: an expense tracker that works offline";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,7 +20,7 @@ export default function OpenGraphImage() {
       }}
     >
       <div style={{ display: "flex", fontSize: 34, opacity: 0.85 }}>
-        Expense Manager
+        WalletShelf
       </div>
       <div
         style={{

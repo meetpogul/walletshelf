@@ -37,7 +37,7 @@ export function PwaInstallPrompt({
         <div className="mx-auto bg-muted p-4 rounded-full mb-2">
           <DownloadIcon className="size-8 text-primary" />
         </div>
-        <h3 className="text-xl font-bold">Install Expense Manager</h3>
+        <h3 className="text-xl font-bold">Install WalletShelf</h3>
         <p className="text-muted-foreground text-sm px-4">
           Install this app on your home screen for quick, native access and
           offline support.

@@ -39,7 +39,7 @@ export function AppShell({ children }: AppShellProps) {
                   <WalletCardsIcon />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-semibold">Expense Manager</span>
+                  <span className="text-sm font-semibold">WalletShelf</span>
                   <span className="text-muted-foreground text-xs">
                     Personal tracking
                   </span>

@@ -19,7 +19,7 @@ export function AuthShell({
             <WalletCardsIcon />
           </div>
           <div>
-            <p className="text-lg font-semibold">Expense Manager</p>
+            <p className="text-lg font-semibold">WalletShelf</p>
             <p className="text-muted-foreground text-sm">
               Track money without the noise.
             </p>

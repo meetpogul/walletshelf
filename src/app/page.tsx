@@ -7,7 +7,7 @@ const DESCRIPTION =
   "Track spending, budgets, loans and subscriptions in a few taps. Works without a network, installs on phone and computer, and keeps your devices in step.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Offline Expense Tracker & Budget App | Expense Manager" },
+  title: { absolute: "Offline Expense Tracker & Budget App | WalletShelf" },
   description: DESCRIPTION,
   alternates: { canonical: "/" },
 };
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  name: "Expense Manager",
+  name: "WalletShelf",
   description: DESCRIPTION,
   url: `${siteUrl()}/`,
   applicationCategory: "FinanceApplication",

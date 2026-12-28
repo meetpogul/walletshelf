@@ -1,6 +1,6 @@
 // Which user is signed in on this browser. Readable by the page so local data
 // can be matched to its owner without a network request. Not a credential.
-export const DEVICE_USER_COOKIE = "em-uid";
+export const DEVICE_USER_COOKIE = "ws-uid";
 
 export const DEVICE_USER_COOKIE_OPTIONS = {
   maxAge: 60 * 60 * 24 * 400,

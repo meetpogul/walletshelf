@@ -1,4 +1,4 @@
-# Expense Manager
+# WalletShelf
 
 A personal money tracker that keeps working without a network. Add income,
 expenses and transfers in a few taps; entries made offline are saved on the

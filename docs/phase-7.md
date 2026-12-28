@@ -103,7 +103,7 @@ import type { Category } from "@/features/categories/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 // ... all 14 domain types + NotificationSettings
 
-export const DB_NAME = "expense-manager"; // was "offline-pwa-starter"
+export const DB_NAME = "walletshelf"; // was "offline-pwa-starter"
 export const DB_VERSION = 2; // was 1
 
 export interface AppDatabaseSchema extends DBSchema {
@@ -553,15 +553,15 @@ pnpm build
 
 ### Manual Verification Matrix
 
-| Test                                                   | Expected                                       |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| Navigate to `/accounts` first time                     | Skeleton → data loads → stored in IndexedDB    |
-| Navigate away, then back to `/accounts`                | Data appears instantly (< 50ms) from cache     |
-| DevTools → Application → IndexedDB → `expense-manager` | All 14 domain stores populated                 |
-| Network → Slow 3G → navigate                           | Instant from cache, background refetch visible |
-| Network → Offline → navigate                           | Previously visited pages render full data      |
-| Create account via form → accounts list                | New account appears after form success         |
-| Open in new tab                                        | Full pull sync on mount, all data available    |
+| Test                                               | Expected                                       |
+| -------------------------------------------------- | ---------------------------------------------- |
+| Navigate to `/accounts` first time                 | Skeleton → data loads → stored in IndexedDB    |
+| Navigate away, then back to `/accounts`            | Data appears instantly (< 50ms) from cache     |
+| DevTools → Application → IndexedDB → `walletshelf` | All 14 domain stores populated                 |
+| Network → Slow 3G → navigate                       | Instant from cache, background refetch visible |
+| Network → Offline → navigate                       | Previously visited pages render full data      |
+| Create account via form → accounts list            | New account appears after form success         |
+| Open in new tab                                    | Full pull sync on mount, all data available    |
 
 ---
 

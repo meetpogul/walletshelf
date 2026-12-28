@@ -125,7 +125,7 @@ self.addEventListener("push", (event) => {
   const payload = parsePushPayload(event);
   const notification = payload.notification ?? payload;
   const data = { ...(payload.data ?? {}), ...(notification.data ?? {}) };
-  const title = notification.title ?? "Expense Manager";
+  const title = notification.title ?? "WalletShelf";
 
   event.waitUntil(
     self.registration.showNotification(title, {

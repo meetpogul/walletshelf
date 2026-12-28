@@ -2,6 +2,8 @@
 
 ## Next
 
+- [ ] Make the offline browser tests stop a real server; the offline switch is
+      unreliable (MEMORY.md)
 - [ ] Test offline editing and deleting of loans, debts, goals and subscriptions,
       and two devices changing them
 - [ ] Test with a history much larger than 1,100 entries

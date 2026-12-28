@@ -3,7 +3,7 @@ import { readDeviceUserId } from "@/platform/supabase/device-user";
 import type { IDBPDatabase } from "idb";
 import type { AppDatabaseSchema } from "./config";
 
-const OWNER_KEY = "expense-manager:data-owner";
+const OWNER_KEY = "walletshelf:data-owner";
 
 let switchingOwner: Promise<void> | undefined;
 

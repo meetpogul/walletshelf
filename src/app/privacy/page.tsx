@@ -4,8 +4,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Privacy",
-  description:
-    "What Expense Manager stores about you, where, and your choices.",
+  description: "What WalletShelf stores about you, where, and your choices.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -52,7 +51,7 @@ const SECTIONS = [
 export default function PrivacyPage() {
   return (
     <LegalPage
-      intro="Expense Manager is a personal money tracker. This page says what it keeps and why: only to run the app for you."
+      intro="WalletShelf is a personal money tracker. This page says what it keeps and why: only to run the app for you."
       sections={SECTIONS}
       title="Privacy"
     />

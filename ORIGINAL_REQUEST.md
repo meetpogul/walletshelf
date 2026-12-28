@@ -2,7 +2,7 @@
 
 ## Initial Request — 2026-06-05T15:22:16+05:30
 
-Implement mobile-first PWA enhancements for the Next.js Expense Manager, focusing on an offline optimistic UI that shows pending transactions with a sync-pending badge, adding haptic feedback for key touch interactions, and resolving layout overlap issues with the bottom navigation bar.
+Implement mobile-first PWA enhancements for the Next.js WalletShelf, focusing on an offline optimistic UI that shows pending transactions with a sync-pending badge, adding haptic feedback for key touch interactions, and resolving layout overlap issues with the bottom navigation bar.
 
 Working directory: <project-folder>
 Integrity mode: development

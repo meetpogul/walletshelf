@@ -40,7 +40,7 @@ async function readMutationQueue(page: Page) {
           status: string;
         }>
       >((resolve, reject) => {
-        const request = indexedDB.open("expense-manager");
+        const request = indexedDB.open("walletshelf");
         request.onerror = () => reject(request.error);
         request.onsuccess = () => {
           const database = request.result;

@@ -11,7 +11,7 @@ To separate concerns, avoid OS-level symlink issues, and support independent sca
 ### A. Monorepo Directory Tree
 
 ```
-expense-manager/ (Root)
+walletshelf/ (Root)
 ├── pnpm-workspace.yaml            # Monorepo packages mapping
 ├── package.json                   # Root tasks orchestrator
 ├── pnpm-lock.yaml                 # Consolidated dependency lockfile
@@ -52,7 +52,7 @@ expense-manager/ (Root)
 
    ```json
    {
-     "name": "expense-manager-monorepo",
+     "name": "walletshelf-monorepo",
      "private": true,
      "scripts": {
        "dev:web": "pnpm --filter web dev",
@@ -156,8 +156,8 @@ Rather than compiling Next.js statically (`output: "export"`) and copy-pasting b
    }
 
    const config: CapacitorConfig = {
-     appId: "com.expense.manager",
-     appName: "Expense Manager",
+     appId: "com.walletshelf.app",
+     appName: "WalletShelf",
      webDir: "www", // Dummy static folder - never actually populated with Next.js code
      server: {
        url: serverUrl,

@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Terms",
-  description: "The terms for using Expense Manager.",
+  description: "The terms for using WalletShelf.",
   alternates: { canonical: "/terms" },
 };
 
@@ -37,7 +37,7 @@ const SECTIONS = [
 export default function TermsPage() {
   return (
     <LegalPage
-      intro="By using Expense Manager you agree to these terms."
+      intro="By using WalletShelf you agree to these terms."
       sections={SECTIONS}
       title="Terms of use"
     />

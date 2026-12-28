@@ -45,7 +45,7 @@
 
 ## Overview
 
-The database supports a personal expense manager application with the following feature areas:
+The database supports a personal WalletShelf application with the following feature areas:
 
 | Feature Area             | Tables                                             |
 | ------------------------ | -------------------------------------------------- |

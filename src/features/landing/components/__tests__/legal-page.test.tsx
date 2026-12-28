@@ -17,8 +17,9 @@ describe("legal pages", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: heading }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Expense Manager" }),
-    ).toHaveAttribute("href", "/");
+    expect(screen.getByRole("link", { name: "WalletShelf" })).toHaveAttribute(
+      "href",
+      "/",
+    );
   });
 });

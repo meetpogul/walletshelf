@@ -17,7 +17,7 @@ export function LegalPage({
         className="text-primary flex min-h-9 w-fit items-center text-sm font-medium"
         href="/"
       >
-        Expense Manager
+        WalletShelf
       </Link>
       <div className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold tracking-tight">{title}</h1>

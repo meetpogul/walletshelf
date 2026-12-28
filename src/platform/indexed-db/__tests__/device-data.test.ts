@@ -15,8 +15,8 @@ function fakeDatabase() {
 
 function signedInAs(userId: string | null) {
   document.cookie = userId
-    ? `em-uid=${userId}; path=/`
-    : "em-uid=; path=/; max-age=0";
+    ? `ws-uid=${userId}; path=/`
+    : "ws-uid=; path=/; max-age=0";
 }
 
 describe("stored device data", () => {

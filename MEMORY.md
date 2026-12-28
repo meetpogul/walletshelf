@@ -285,3 +285,32 @@ token or IP address was in anything sent.
 replay. Caught failures are reported through `console.error`. Without
 `NEXT_PUBLIC_SENTRY_DSN` nothing is initialised. No source map upload, so
 browser stack traces are minified.
+
+## 2026-12-28: Was anything lost by renaming the internal names?
+
+**Question:** the app became WalletShelf; is it safe to rename the on-device
+database, keys and cookie too?
+
+**Evidence:** IndexedDB, local storage and cookies belong to one web address.
+WalletShelf is deployed to a new address with a new database, and there is no
+live data, so there was nothing saved under the old names to carry over.
+
+**Decision:** everything is renamed. After real people use it, changing
+`DB_NAME` again would leave unsynced entries behind.
+
+## 2026-12-28: Why does the offline-page browser test fail now and then?
+
+**Question:** `e2e/features/offline.spec.ts` ("offline page for uncached route")
+sometimes finds an empty page or the "not found" page. Is offline broken?
+
+**Evidence:** Playwright's `setOffline` did not reliably cut off the service
+worker: the page reported `onLine=false` while the worker still fetched the real
+404 from the server. In one repeat of seven tests, five failed. With the server
+process stopped instead, the offline page showed 3 of 3 times, and the signed-in
+dashboard, transactions and accounts pages opened 2 of 2.
+
+**Also:** `page.waitForFunction` with an `async` predicate passed at once, before
+any page was saved. Poll with `expect.poll` and `page.evaluate` instead.
+
+**Decision:** the app is not at fault. A trustworthy offline test has to stop the
+server, not flip the browser's offline switch.

@@ -202,17 +202,14 @@ export async function startForegroundMessageListener() {
   foregroundListenerStarted = true;
   onMessage(getMessaging(getFirebaseApp()), (payload) => {
     // Through the service worker: Android phones refuse `new Notification`.
-    void showLocalNotification(
-      payload.notification?.title ?? "Expense Manager",
-      {
-        body: payload.notification?.body,
-        data: {
-          ...payload.data,
-          url: payload.data?.url ?? "/advanced-finance?section=schedules",
-        },
-        tag: payload.data?.scheduledEventId,
+    void showLocalNotification(payload.notification?.title ?? "WalletShelf", {
+      body: payload.notification?.body,
+      data: {
+        ...payload.data,
+        url: payload.data?.url ?? "/advanced-finance?section=schedules",
       },
-    );
+      tag: payload.data?.scheduledEventId,
+    });
   });
 }
 

@@ -95,7 +95,7 @@ describe("auth server actions", () => {
         ),
       ).rejects.toThrow("NEXT_REDIRECT");
       expect(mockCookieSet).toHaveBeenCalledWith(
-        "em-uid",
+        "ws-uid",
         "user-1",
         expect.any(Object),
       );
@@ -189,7 +189,7 @@ describe("auth server actions", () => {
       await signOutAction();
 
       expect(mockSignOut).toHaveBeenCalled();
-      expect(mockCookieDelete).toHaveBeenCalledWith("em-uid");
+      expect(mockCookieDelete).toHaveBeenCalledWith("ws-uid");
     });
   });
 });

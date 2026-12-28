@@ -743,7 +743,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 pnpm add @capacitor/core @capacitor/cli
 pnpm add @capacitor/haptics @capacitor/status-bar @capacitor/splash-screen
 pnpm add @capacitor/app @capacitor/keyboard @capacitor/network
-pnpm exec cap init "Expense Manager" "com.expense.manager" --web-dir=out
+pnpm exec cap init "WalletShelf" "com.walletshelf.app" --web-dir=out
 pnpm exec cap add android
 pnpm exec cap add ios
 ```
@@ -754,8 +754,8 @@ pnpm exec cap add ios
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.expense.manager",
-  appName: "Expense Manager",
+  appId: "com.walletshelf.app",
+  appName: "WalletShelf",
   webDir: "out",
   server: {
     // In dev, proxy to Next.js dev server

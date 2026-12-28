@@ -33,7 +33,7 @@ import type { Subscription } from "@/features/subscriptions/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 import type { WishlistItem } from "@/features/wishlist/domain/types";
 
-export const DB_NAME = "expense-manager";
+export const DB_NAME = "walletshelf";
 export const DB_VERSION = 4;
 
 export type SyncStatus = "idle" | "syncing" | "error";

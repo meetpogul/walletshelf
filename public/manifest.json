@@ -1,6 +1,6 @@
 {
-  "name": "Expense Manager",
-  "short_name": "Expenses",
+  "name": "WalletShelf",
+  "short_name": "WalletShelf",
   "description": "A minimal personal expense tracker.",
   "id": "/",
   "start_url": "/dashboard",

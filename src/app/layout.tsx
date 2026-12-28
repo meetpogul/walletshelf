@@ -18,8 +18,8 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    template: "%s | Expense Manager",
-    default: "Expense Manager | Minimal Personal Finance Tracker",
+    template: "%s | WalletShelf",
+    default: "WalletShelf | Minimal Personal Finance Tracker",
   },
   description:
     "A sleek, offline-first personal expense tracker. Manage your budgets, track transactions, and achieve your financial goals with ease.",
@@ -30,14 +30,14 @@ export const metadata: Metadata = {
     "PWA",
     "offline",
   ],
-  authors: [{ name: "Expense Manager Team" }],
-  creator: "Expense Manager Team",
+  authors: [{ name: "WalletShelf Team" }],
+  creator: "WalletShelf Team",
   manifest: "/manifest.json",
-  applicationName: "Expense Manager",
+  applicationName: "WalletShelf",
   metadataBase: new URL(siteUrl()),
   // Titles and descriptions come from each page; the share image is
   // app/opengraph-image.tsx.
-  openGraph: { type: "website", siteName: "Expense Manager" },
+  openGraph: { type: "website", siteName: "WalletShelf" },
   twitter: { card: "summary_large_image" },
   icons: {
     // favicon.ico is added from the app folder; this one stays sharp at any size.
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Expense Manager",
+    title: "WalletShelf",
   },
 };
 

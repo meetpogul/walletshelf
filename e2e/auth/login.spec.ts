@@ -5,7 +5,7 @@ test.describe("Login page (unauthenticated)", () => {
 
   test("renders form fields and brand", async ({ page }) => {
     await page.goto("/auth/login");
-    await expect(page.getByText("Expense Manager")).toBeVisible();
+    await expect(page.getByText("WalletShelf")).toBeVisible();
     await expect(page.getByText("Welcome back")).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();

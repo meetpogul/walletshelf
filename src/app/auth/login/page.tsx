@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Login",
-  description: "Sign in to Expense Manager to track your finances securely.",
+  description: "Sign in to WalletShelf to track your finances securely.",
 };
 
 import { redirect } from "next/navigation";

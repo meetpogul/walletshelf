@@ -24,7 +24,7 @@ type EnqueueInput = Omit<
   | "userId"
 >;
 
-export const OUTBOX_CHANGED_EVENT = "expense-manager:outbox-changed";
+export const OUTBOX_CHANGED_EVENT = "walletshelf:outbox-changed";
 
 export function notifyOutboxChanged() {
   if (typeof window !== "undefined") {

@@ -1,4 +1,4 @@
-package com.expense.manager;
+package com.walletshelf.app;
 
 import com.getcapacitor.BridgeActivity;
 

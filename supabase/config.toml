@@ -1,4 +1,4 @@
-project_id = "expense-manager"
+project_id = "walletshelf"
 
 [functions.process-finance-schedules]
 verify_jwt = false

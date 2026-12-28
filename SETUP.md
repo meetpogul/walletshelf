@@ -96,7 +96,9 @@ times can reach that; run it on its own, or one test at a time with `-g`.
 ## 7. Deploy
 
 1. Push the migrations (section 4).
-2. Set the variables in your host, including `NEXT_PUBLIC_SITE_URL`.
+2. Set the variables in your host, including `NEXT_PUBLIC_SITE_URL`. The planned
+   address is `https://walletshelf.vercel.app` (set it under the Vercel project's
+   Domains).
 3. In Supabase, under Authentication:
    - set the Site URL to the real address;
    - add `<address>/auth/update-password` and `<address>/auth/callback` to the

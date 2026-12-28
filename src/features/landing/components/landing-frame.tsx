@@ -11,7 +11,7 @@ function Brand() {
       <span className="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-xl">
         <WalletCardsIcon />
       </span>
-      <span className="font-semibold">Expense Manager</span>
+      <span className="font-semibold">WalletShelf</span>
     </span>
   );
 }
@@ -79,7 +79,7 @@ export function LandingFooter() {
         </nav>
       </div>
       <p className="border-border text-muted-foreground border-t px-4 py-5 text-center text-xs">
-        © {new Date().getFullYear()} Expense Manager. All rights reserved.
+        © {new Date().getFullYear()} WalletShelf. All rights reserved.
         <span className="mt-1 flex justify-center gap-4">
           <Link className="hover:text-foreground py-2" href="/privacy">
             Privacy
