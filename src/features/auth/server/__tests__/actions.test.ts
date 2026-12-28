@@ -183,7 +183,7 @@ describe("auth server actions", () => {
       );
       expect(result.ok).toBe(true);
       expect(result.message).toBe(
-        "Account created. Check your email to confirm your sign in.",
+        "If this email is new, check your email to confirm it. Already have an account? Sign in, or use Forgot password.",
       );
     });
 

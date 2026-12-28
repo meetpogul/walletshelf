@@ -117,14 +117,15 @@ describe("AuthFormContainer", () => {
   it("renders success messages", () => {
     resetActionState({
       ok: true,
-      message: "Account created. Check your email to confirm your sign in.",
+      message:
+        "If this email is new, check your email to confirm it. Already have an account? Sign in, or use Forgot password.",
     });
 
     render(<AuthFormContainer />);
 
     expect(
       screen.getByText(
-        "Account created. Check your email to confirm your sign in.",
+        "If this email is new, check your email to confirm it. Already have an account? Sign in, or use Forgot password.",
       ),
     ).toBeVisible();
   });
