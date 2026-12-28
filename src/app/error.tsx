@@ -1,9 +1,22 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
+import { useEffect } from "react";
+
 import { Button } from "@/components/ui/button";
 import { StuckScreen } from "@/components/ui/stuck-screen";
 
-export default function ErrorPage({ retry }: { retry: () => void }) {
+export default function ErrorPage({
+  error,
+  retry,
+}: {
+  error: Error;
+  retry: () => void;
+}) {
+  useEffect(() => {
+    Sentry.captureException(error);
+  }, [error]);
+
   return (
     <StuckScreen
       description="Your saved entries are safe. Try again, or go back to the home screen."

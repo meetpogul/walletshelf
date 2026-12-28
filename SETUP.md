@@ -23,6 +23,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_URL`                      | Yes                | Supabase API address                                    |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`          | Yes                | Publishable (anon) key. Never the service role key      |
 | `NEXT_PUBLIC_SITE_URL`                          | For deploys        | Real address, used in emails, sitemap and link previews |
+| `NEXT_PUBLIC_SENTRY_DSN`                        | Error alerts       | DSN of your Sentry project; empty sends nothing         |
 | `CRON_SECRET`                                   | Scheduled payments | Long random value Vercel sends with its daily calls     |
 | `SUPABASE_SERVICE_ROLE_KEY`                     | Scheduled payments | Secret. Reads every user's data, server only            |
 | `E2E_TEST_USER_EMAIL`, `E2E_TEST_USER_PASSWORD` | Browser tests      | A throwaway account                                     |
@@ -116,6 +117,18 @@ times can reach that; run it on its own, or one test at a time with `-g`.
 
 To check the second one after deploying, run it once from Vercel (Settings, Cron
 Jobs, Run) and read the function log.
+
+### Error alerts (Sentry)
+
+1. Create a free project at sentry.io (platform: Next.js).
+2. Set `NEXT_PUBLIC_SENTRY_DSN` in your host and deploy again.
+3. In the project's security settings, turn on "Prevent Storing of IP Addresses".
+4. Optionally add an uptime monitor on the home page address, to hear when the
+   site itself is down. Database trouble arrives as error reports.
+
+The app removes names, emails, amounts, cookies and request contents before a
+report is sent (`src/shared/application/error-report.ts`). Errors from the
+browser show minified code, because no source maps are uploaded.
 
 ## 8. Optional parts
 

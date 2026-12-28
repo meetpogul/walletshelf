@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v8";
+const CACHE_VERSION = "v9";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 // Pages saved ahead of time. The "runtime-" start gets them cleared on sign-out.
@@ -14,8 +14,8 @@ const APP_HOME = "/dashboard";
 const STATIC_ASSETS = [
   OFFLINE_URL,
   "/manifest.json",
-  "/icons/icon-180.png",
   "/icons/icon-192.png",
+  "/icons/badge-96.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -132,7 +132,7 @@ self.addEventListener("push", (event) => {
       body: notification.body,
       data,
       icon: notification.icon ?? "/icons/icon-192.png",
-      badge: notification.badge ?? "/icons/icon-192.png",
+      badge: notification.badge ?? "/icons/badge-96.png",
       tag: notification.tag ?? data.scheduledEventId,
     }),
   );

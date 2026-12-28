@@ -12,6 +12,7 @@ import { emptyActionState } from "@/lib/actions/state";
 import { registerDeviceTokenAction } from "@/features/scheduler/server/actions";
 import { getPlatform, isNative } from "@/lib/native";
 import { getServiceWorkerRegistration, registerServiceWorker } from "@/lib/pwa";
+import { showLocalNotification } from "@/platform/notifications/show";
 
 let foregroundListenerStarted = false;
 let nativeListenersStarted = false;
@@ -200,21 +201,18 @@ export async function startForegroundMessageListener() {
 
   foregroundListenerStarted = true;
   onMessage(getMessaging(getFirebaseApp()), (payload) => {
-    if (Notification.permission !== "granted") return;
-
-    const title = payload.notification?.title ?? "Expense Manager";
-    const notification = new Notification(title, {
-      body: payload.notification?.body,
-      data: payload.data,
-      icon: "/icons/icon-192.png",
-      tag: payload.data?.scheduledEventId,
-    });
-    notification.onclick = () => {
-      window.focus();
-      window.location.assign(
-        payload.data?.url ?? "/advanced-finance?section=schedules",
-      );
-    };
+    // Through the service worker: Android phones refuse `new Notification`.
+    void showLocalNotification(
+      payload.notification?.title ?? "Expense Manager",
+      {
+        body: payload.notification?.body,
+        data: {
+          ...payload.data,
+          url: payload.data?.url ?? "/advanced-finance?section=schedules",
+        },
+        tag: payload.data?.scheduledEventId,
+      },
+    );
   });
 }
 

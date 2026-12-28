@@ -3,6 +3,11 @@ import path from "path";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 
+// Error reports may only go to the address the key names.
+const sentryOrigin = process.env.NEXT_PUBLIC_SENTRY_DSN
+  ? new URL(process.env.NEXT_PUBLIC_SENTRY_DSN).origin
+  : "";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -22,7 +27,7 @@ const securityHeaders = [
       "default-src 'self'",
       // eval is only needed by the development server.
       `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-      `connect-src 'self' ${supabaseUrl} https://accounts.google.com https://github.com https://*.googleapis.com https://*.firebaseio.com`,
+      `connect-src 'self' ${supabaseUrl} https://accounts.google.com https://github.com https://*.googleapis.com https://*.firebaseio.com ${sentryOrigin}`,
       "img-src 'self' data: blob: https://*.googleusercontent.com https://avatars.githubusercontent.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",

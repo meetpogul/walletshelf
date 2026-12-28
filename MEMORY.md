@@ -268,3 +268,20 @@ apart by `isUnreachable()` (`platform/supabase/reachability.ts`): no answer,
 batch of saved entries 60 s, a page with a saved copy 8 s. A sync that finds
 the server unreachable retries every 10 s. Google sign-in is checked against
 `/auth/v1/settings` first, so a switched-off provider is said on our page.
+
+## 2026-12-28: What would Sentry receive from a money app?
+
+**Question:** can error reports be turned on without sending people's data?
+
+**Evidence:** `@sentry/nextjs` 11 collects user details, cookies, headers,
+request bodies and query strings unless each is switched off in
+`dataCollection`. With the settings here, and a stand-in server on this
+computer: three forced failures (browser log, uncaught browser error, the daily
+job with the database stopped) arrived; no email, amount, typed text, cookie,
+token or IP address was in anything sent.
+
+**Decision:** one scrubbing function for browser and server
+(`shared/application/error-report.ts`), no breadcrumbs, no tracing, no session
+replay. Caught failures are reported through `console.error`. Without
+`NEXT_PUBLIC_SENTRY_DSN` nothing is initialised. No source map upload, so
+browser stack traces are minified.

@@ -32,7 +32,7 @@ export async function showLocalNotification(
     }
 
     await registration.showNotification(title, {
-      badge: options.badge ?? "/icons/icon-192.png",
+      badge: options.badge ?? "/icons/badge-96.png",
       body: options.body,
       data: options.data,
       icon: options.icon ?? "/icons/icon-192.png",

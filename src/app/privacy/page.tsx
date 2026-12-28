@@ -25,6 +25,7 @@ const SECTIONS = [
     points: [
       "The database and sign-in are run by Supabase; the website by Vercel. Both keep technical logs, such as IP addresses.",
       "Phone alerts are delivered through Google Firebase. Google sign-in is run by Google.",
+      "When something breaks, an error report goes to Sentry: what failed and where in the app. Names, emails, amounts and request contents are removed before it is sent, as far as they can be recognised.",
       "Currency conversion asks an exchange-rate service for rates. Nothing about you is sent to it.",
       "A copy of your records is saved in your browser so the app works offline. Logging out on that device removes it.",
     ],

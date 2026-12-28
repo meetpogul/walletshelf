@@ -40,10 +40,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Expense Manager" },
   twitter: { card: "summary_large_image" },
   icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-    ],
+    // favicon.ico is added from the app folder; this one stays sharp at any size.
+    icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }],
     apple: [{ url: "/icons/apple-touch-icon.png" }],
   },
   appleWebApp: {
