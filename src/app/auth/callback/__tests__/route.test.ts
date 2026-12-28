@@ -39,6 +39,16 @@ describe("GET /auth/callback", () => {
     );
   });
 
+  it("says so when the link was opened in another browser", async () => {
+    exchange.mockResolvedValue({
+      error: { code: "pkce_code_verifier_not_found" },
+    });
+
+    expect(await follow("code=abc")).toBe(
+      "https://app.example/auth/login?error=other-browser",
+    );
+  });
+
   it("returns to sign-in when the code is refused", async () => {
     exchange.mockResolvedValue({ error: { message: "bad" } });
 
