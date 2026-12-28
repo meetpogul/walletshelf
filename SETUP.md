@@ -42,14 +42,30 @@ pnpm dlx supabase@latest start
 pnpm dlx supabase@latest status   # copy the API URL and publishable key into .env.local
 ```
 
-**Hosted project:**
+**Hosted project** (only the database password, no Supabase account login):
+
+1. In Supabase, choose **Connect**, copy the **Session pooler** string and put it
+   in `.env` as `SUPABASE_DB_URL`, with your database password in place of the
+   placeholder. In a password, write `@` as `%40`, `#` as `%23`, `/` as `%2F`
+   and `%` as `%25`, or reset it to letters and numbers.
+2. Run from the project folder. PowerShell:
+
+```powershell
+$db = (Get-Content .env | Where-Object { $_ -like 'SUPABASE_DB_URL=*' }) -replace '^SUPABASE_DB_URL=', ''
+pnpm dlx supabase@3.8.0 db push --remote="$db" --dry-run
+pnpm dlx supabase@3.8.0 db push --remote="$db"
+```
+
+macOS or Linux:
 
 ```bash
-pnpm dlx supabase@latest login
-pnpm dlx supabase@latest link --project-ref <your-project-ref>
-pnpm dlx supabase@latest db push --dry-run
-pnpm dlx supabase@latest db push
+db="$(grep '^SUPABASE_DB_URL=' .env | cut -d= -f2- | tr -d '\r')"
+pnpm dlx supabase@3.8.0 db push --remote="$db" --dry-run
+pnpm dlx supabase@3.8.0 db push --remote="$db"
 ```
+
+Keep `--remote`: without it, Supabase CLI 3 pushes to the local database.
+The direct address (`db.<ref>.supabase.co`) usually needs IPv6, so use the pooler.
 
 Read the dry run first. Take a backup before pushing to a database that already
 holds data.

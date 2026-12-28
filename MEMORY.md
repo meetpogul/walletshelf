@@ -314,3 +314,18 @@ any page was saved. Poll with `expect.poll` and `page.evaluate` instead.
 
 **Decision:** the app is not at fault. A trustworthy offline test has to stop the
 server, not flip the browser's offline switch.
+
+## 2026-12-28: How are migrations pushed to a hosted project without a Supabase login?
+
+**Question:** can the tables be created with only the database password, and do
+the old `db push` commands in SETUP.md still work?
+
+**Evidence:** Supabase CLI 3.8.0 (`@latest` that day) says of `db push`: "Local
+by default. Pass --remote". So the old hosted commands, without `--remote`, aimed
+at the local database. `db push --remote=<connection string>` against an empty
+local database listed 16 migrations, applied all 16 and left 26 public tables; a
+second dry run from PowerShell said up to date. CLI 2.108.0 named the same
+option `--db-url`.
+
+**Decision:** SETUP.md pins 3.8.0 and passes `--remote` with `SUPABASE_DB_URL`
+from `.env`. Not yet run against a hosted project.
