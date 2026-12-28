@@ -59,10 +59,13 @@ export async function signInOrSignUpAction(
       return signInError(error);
     }
 
+    // Supabase answers the same way for an address that already has an account,
+    // and sends it nothing, so the message has to be true for both.
     if (!data.session) {
       return {
         ok: true,
-        message: "Account created. Check your email to confirm your sign in.",
+        message:
+          "If this email is new, check your email to confirm it. Already have an account? Sign in, or use Forgot password.",
       };
     }
 
