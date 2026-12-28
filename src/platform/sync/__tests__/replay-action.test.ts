@@ -70,3 +70,26 @@ describe("replayChange", () => {
     });
   });
 });
+
+describe("replayChange when the server is down", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  it("delays a change the action could not take", async () => {
+    stateful.mockResolvedValue({
+      ok: false,
+      message:
+        "Couldn't reach the server. Check your connection and try again.",
+    });
+    plain.mockRejectedValue(new Error("fetch failed"));
+
+    await expect(replayChange("statefulAction", {}, 0)).resolves.toEqual({
+      status: "delayed",
+    });
+    await expect(replayChange("plainAction", {}, 0)).resolves.toEqual({
+      status: "delayed",
+    });
+  });
+});

@@ -8,6 +8,7 @@ import {
 } from "@/test/mock-use-action-state";
 
 const signInWithGoogleMock = vi.fn();
+const google = vi.hoisted(() => ({ message: "" }));
 
 vi.mock("@/features/auth/server/actions", () => ({
   signInOrSignUpAction: vi.fn(),
@@ -19,11 +20,16 @@ vi.mock("react", async (importOriginal) => {
 
   return {
     ...actual,
-    useActionState: vi.fn(() => [
-      actionStateMock.state,
-      actionStateMock.formAction,
-      actionStateMock.pending,
-    ]),
+    // The Google button has a state of its own.
+    useActionState: vi.fn((action: () => void) =>
+      action.name === "signInWithGoogleAction"
+        ? [{ ok: false, message: google.message }, action, false]
+        : [
+            actionStateMock.state,
+            actionStateMock.formAction,
+            actionStateMock.pending,
+          ],
+    ),
   };
 });
 
@@ -143,6 +149,14 @@ describe("AuthFormContainer", () => {
     await user.click(screen.getByRole("button", { name: /google/i }));
 
     expect(signInWithGoogleMock).toHaveBeenCalled();
+  });
+
+  it("says why Google sign-in did not start", () => {
+    google.message = "Google sign-in isn't available right now.";
+    render(<AuthFormContainer />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(google.message);
+    google.message = "";
   });
 });
 

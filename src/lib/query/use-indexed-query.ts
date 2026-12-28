@@ -18,6 +18,11 @@ import {
 } from "@/platform/indexed-db/crud";
 
 import type { StoreName, StoreValue } from "@/platform/indexed-db/config";
+import {
+  CLIENT_TIMEOUT_MS,
+  isOutageStatus,
+  SERVER_UNREACHABLE_MESSAGE,
+} from "@/shared/application/outage";
 
 type IndexedListQueryOptions<TStore extends StoreName> = {
   queryKey: QueryKey;
@@ -242,12 +247,20 @@ export function useIndexedDetailQuery<
 function loadFailureMessage(status: number) {
   if (status === 401) return "Your sign-in has expired. Sign in again.";
   if (status === 429) return "Too many requests. Wait a minute, then retry.";
+  if (isOutageStatus(status)) return SERVER_UNREACHABLE_MESSAGE;
 
   return "Couldn't load the latest data.";
 }
 
 export async function fetchJson<TData>(url: string): Promise<TData> {
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+    });
+  } catch {
+    throw new Error(SERVER_UNREACHABLE_MESSAGE);
+  }
 
   if (!response.ok) {
     // Shown to the person as it is, so it says what to do.

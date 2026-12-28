@@ -2,6 +2,8 @@
 export type SyncState = {
   syncing: boolean;
   needsSignIn: boolean;
+  // Online, but no answer from the server or its database.
+  unreachable: boolean;
   notice: string | null;
   // Offered next to the notice while it is shown.
   undo: (() => void) | null;
@@ -10,6 +12,7 @@ export type SyncState = {
 const INITIAL_STATE: SyncState = {
   syncing: false,
   needsSignIn: false,
+  unreachable: false,
   notice: null,
   undo: null,
 };

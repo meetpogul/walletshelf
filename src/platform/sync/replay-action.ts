@@ -10,9 +10,12 @@ import { friendlyMessage } from "@/shared/application/friendly-message";
 import { ACTION_REGISTRY } from "./action-registry";
 
 import type { SkipReason } from "@/features/transactions/domain/change";
+import { SERVER_UNREACHABLE_MESSAGE } from "@/shared/application/outage";
 
 export type ReplayResult =
   | { status: "applied" }
+  // The server could not be reached: keep the change and try again.
+  | { status: "delayed" }
   | { status: "failed"; message: string }
   | { status: "skipped"; reason: SkipReason };
 
@@ -58,8 +61,10 @@ export async function replayChange(
 
     if (outcome.skipped) return { status: "skipped", reason: outcome.skipped };
 
-    return outcome.result === null
-      ? { status: "applied" }
+    if (outcome.result === null) return { status: "applied" };
+
+    return outcome.result === SERVER_UNREACHABLE_MESSAGE
+      ? { status: "delayed" }
       : { status: "failed", message: outcome.result };
   } catch (error) {
     // Sending an expired sign-in to the login page is not a failure.
@@ -69,6 +74,7 @@ export async function replayChange(
     // Only reworded messages are shown; the rest may describe the database.
     const raw = error instanceof Error ? error.message : "";
     const friendly = friendlyMessage(raw);
+    if (friendly === SERVER_UNREACHABLE_MESSAGE) return { status: "delayed" };
 
     return {
       status: "failed",

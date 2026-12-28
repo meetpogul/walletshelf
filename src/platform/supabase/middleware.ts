@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { DEVICE_USER_COOKIE, DEVICE_USER_COOKIE_OPTIONS } from "./device-user";
+import { authFailure } from "@/lib/api/auth-failure";
+import { isUnreachable, timedFetch } from "@/platform/supabase/reachability";
 
 // Open to anyone: the landing page, what search engines read, and the daily
 // database check, which has its own guard.
@@ -28,6 +30,7 @@ export async function updateSession(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: timedFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -53,8 +56,17 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
   const user = data?.claims;
+
+  // The server that checks sign-ins is down: nobody has been signed out. Pages
+  // open (they show what the device holds) and every request for data still
+  // checks the sign-in itself.
+  if (!user && isUnreachable(error)) {
+    return request.nextUrl.pathname.startsWith("/api/")
+      ? authFailure(error)
+      : supabaseResponse;
+  }
 
   if (
     !user &&

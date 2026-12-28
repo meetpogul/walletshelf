@@ -8,9 +8,10 @@ import {
 } from "@/platform/indexed-db/crud";
 
 import type { StoreName } from "@/platform/indexed-db/config";
+import { CLIENT_TIMEOUT_MS, isOutageStatus } from "@/shared/application/outage";
 
 type PullSyncResult =
-  | { status: "offline" | "signed-out" }
+  | { status: "offline" | "signed-out" | "unreachable" }
   // `stores` lists only those where something changed.
   | { errors: number; status: "done"; stores: StoreName[]; synced: number };
 
@@ -52,6 +53,7 @@ export async function pullSync(): Promise<PullSyncResult> {
   let synced = 0;
   let errors = 0;
   let signedOut = false;
+  let unreachable = false;
   const stores: StoreName[] = [];
 
   async function pull(target: Target) {
@@ -63,10 +65,17 @@ export async function pullSync(): Promise<PullSyncResult> {
         ? `${target.apiPath}?since=${encodeURIComponent(meta.lastSyncedAt)}`
         : target.apiPath;
       const startedAt = Date.now();
-      const response = await fetch(url);
+      const response = await fetch(url, {
+        signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+      });
 
       if (response.status === 401) {
         signedOut = true;
+        return;
+      }
+
+      if (isOutageStatus(response.status)) {
+        unreachable = true;
         return;
       }
 
@@ -97,6 +106,8 @@ export async function pullSync(): Promise<PullSyncResult> {
         stores.push(target.store);
       }
     } catch (error) {
+      // No answer to the first request: the rest would only wait too.
+      if (target === SYNC_TARGETS[0] && isNoAnswer(error)) unreachable = true;
       errors++;
       await setSyncMeta(target.store, {
         error: error instanceof Error ? error.message : "Unknown error",
@@ -110,13 +121,25 @@ export async function pullSync(): Promise<PullSyncResult> {
   const [first, ...rest] = SYNC_TARGETS;
   await pull(first);
 
-  for (let i = 0; i < rest.length && !signedOut; i += PARALLEL) {
+  for (
+    let i = 0;
+    i < rest.length && !signedOut && !unreachable;
+    i += PARALLEL
+  ) {
     await Promise.all(rest.slice(i, i + PARALLEL).map(pull));
   }
 
-  return signedOut
-    ? { status: "signed-out" }
-    : { errors, status: "done", stores, synced };
+  if (signedOut) return { status: "signed-out" };
+  if (unreachable) return { status: "unreachable" };
+
+  return { errors, status: "done", stores, synced };
+}
+
+function isNoAnswer(error: unknown) {
+  return (
+    error instanceof TypeError ||
+    (error as { name?: string } | null)?.name === "TimeoutError"
+  );
 }
 
 // The server's clock decides, so a wrong device clock cannot skip changes.

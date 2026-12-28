@@ -1,5 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { signInOrSignUpAction, signOutAction } from "../actions";
+import {
+  signInOrSignUpAction,
+  signInWithGoogleAction,
+  signOutAction,
+} from "../actions";
 
 vi.unmock("@/features/auth/server/actions");
 
@@ -29,6 +33,13 @@ vi.mock("@/platform/supabase/server", () => ({
       signOut: mockSignOut,
     },
   }),
+}));
+
+const { mockGoogle } = vi.hoisted(() => ({ mockGoogle: vi.fn() }));
+
+vi.mock("@/platform/supabase/reachability", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isGoogleSignInAvailable: mockGoogle,
 }));
 
 const redirectError = new Error("NEXT_REDIRECT");
@@ -180,5 +191,52 @@ describe("auth server actions", () => {
       expect(mockSignOut).toHaveBeenCalled();
       expect(mockCookieDelete).toHaveBeenCalledWith("em-uid");
     });
+  });
+});
+
+describe("when sign-in cannot go ahead", () => {
+  const google = /Google sign-in isn't available/;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("says so for Google when the address is not set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    mockGoogle.mockResolvedValue(true);
+
+    const result = await signInWithGoogleAction();
+
+    expect(result.message).toMatch(google);
+    vi.unstubAllEnvs();
+  });
+
+  it("says so for Google when it is switched off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.test");
+    mockGoogle.mockResolvedValue(false);
+
+    const result = await signInWithGoogleAction();
+
+    expect(result.message).toMatch(google);
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [{ message: "fetch failed", status: 503 }, /Couldn't reach the server/],
+    [
+      { message: "email rate limit exceeded", status: 429 },
+      /Too many attempts/,
+    ],
+    [
+      { message: "Error sending confirmation email" },
+      /couldn't send the email/,
+    ],
+  ])("words %o for the person", async (error, expected) => {
+    mockSignIn.mockResolvedValue({ error });
+
+    const result = await signInOrSignUpAction(
+      { ok: false, message: "" },
+      form({ email: "a@b.test", password: "password123", intent: "signin" }),
+    );
+
+    expect(result.message).toMatch(expected);
   });
 });

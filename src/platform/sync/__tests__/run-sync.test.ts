@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { pullSync } from "../pull-sync";
 import { pushSync } from "../push-sync";
@@ -137,5 +137,41 @@ describe("runSync", () => {
     await Promise.all([runSync(client as never), runSync(client as never)]);
 
     expect(pushSync).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("runSync when the server is down", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers();
+    // Past the pause between downloads left by the tests above.
+    vi.setSystemTime(Date.now() + 60_000);
+    vi.mocked(pushSync).mockResolvedValue({ ...sent, synced: 0 });
+    vi.mocked(getQueuedMutations).mockResolvedValue([]);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it("says so, asks again shortly and clears once answered", async () => {
+    vi.mocked(pullSync).mockResolvedValueOnce({ status: "unreachable" });
+
+    await runSync(client as never, true);
+    expect(getSyncState()).toMatchObject({
+      unreachable: true,
+      needsSignIn: false,
+    });
+
+    vi.mocked(pullSync).mockResolvedValue({
+      status: "done",
+      errors: 0,
+      synced: 0,
+      stores: [],
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(getSyncState().unreachable).toBe(false);
+
+    const [filter] = client.refetchQueries.mock.calls.at(-1)!;
+    expect(filter.predicate({ state: { status: "error" } })).toBe(true);
+    expect(filter.predicate({ state: { status: "success" } })).toBe(false);
   });
 });

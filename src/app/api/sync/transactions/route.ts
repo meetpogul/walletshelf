@@ -7,6 +7,7 @@ import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createClient } from "@/platform/supabase/server";
 
 import type { TransactionChangeResult } from "@/features/transactions/domain/change";
+import { authFailure } from "@/lib/api/auth-failure";
 
 const bodySchema = z.object({
   changes: z.array(transactionChangeSchema).min(1).max(50),
@@ -36,9 +37,9 @@ export async function POST(request: Request) {
   }
 
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
   if (!auth.user) {
-    return respond({ error: "Authentication required." }, 401);
+    return authFailure(authError);
   }
 
   // Its own allowance: screen refreshes must never block saving.

@@ -3,21 +3,33 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 import { useOutbox } from "@/platform/sync/use-outbox";
+import {
+  getServerSyncState,
+  getSyncState,
+  subscribeToSyncState,
+} from "@/platform/sync/sync-state";
 
 export function SyncStatus() {
   const [isOnline, setIsOnline] = React.useState(true);
+  const { unreachable } = React.useSyncExternalStore(
+    subscribeToSyncState,
+    getSyncState,
+    getServerSyncState,
+  );
   const unsynced = useOutbox().filter(
     (mutation) => mutation.status !== "applied",
   );
   const failed = unsynced.some((mutation) => mutation.status === "failed");
   const label = !isOnline
     ? "Offline"
-    : failed
-      ? "Not synced"
-      : unsynced.length
-        ? `${unsynced.length} to sync`
-        : "Synced";
-  const healthy = isOnline && unsynced.length === 0;
+    : unreachable
+      ? "Not connected"
+      : failed
+        ? "Not synced"
+        : unsynced.length
+          ? `${unsynced.length} to sync`
+          : "Synced";
+  const healthy = isOnline && !unreachable && unsynced.length === 0;
 
   React.useEffect(() => {
     if (typeof window === "undefined") return;

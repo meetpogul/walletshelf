@@ -22,7 +22,8 @@ export function ConnectivityBar() {
     getClientSnapshot,
     getServerSnapshot,
   );
-  const { isOnline, needsSignIn, notice, syncing, undo } = useSync();
+  const { isOnline, needsSignIn, notice, syncing, undo, unreachable } =
+    useSync();
   const outbox = useOutbox();
   const load = useLoadFailure();
   const [showFailed, setShowFailed] = useState(false);
@@ -37,6 +38,7 @@ export function ConnectivityBar() {
     !mounted ||
     (isOnline &&
       !needsSignIn &&
+      !unreachable &&
       !notice &&
       !waiting &&
       !failed.length &&
@@ -47,24 +49,34 @@ export function ConnectivityBar() {
 
   // Offline and sync problems explain themselves; this covers the rest.
   const loadMessage =
-    !notice && isOnline && !needsSignIn && !failed.length ? load.message : null;
+    !notice && isOnline && !needsSignIn && !unreachable && !failed.length
+      ? load.message
+      : null;
   const warning =
-    !isOnline || needsSignIn || failed.length > 0 || Boolean(loadMessage);
+    !isOnline ||
+    unreachable ||
+    needsSignIn ||
+    failed.length > 0 ||
+    Boolean(loadMessage);
   const message = notice
     ? notice
     : !isOnline
       ? waiting
         ? `Offline. ${count(waiting)} saved on this device.`
         : "Offline. New entries are saved on this device."
-      : needsSignIn
-        ? "Sign in again to sync your changes."
-        : failed.length
-          ? problems(failed.length - skipped, skipped)
-          : loadMessage
-            ? loadMessage
-            : syncing
-              ? "Syncing changes..."
-              : `${count(waiting)} waiting to sync.`;
+      : unreachable
+        ? waiting
+          ? `Can't reach the server. ${count(waiting)} saved on this device.`
+          : "Can't reach the server. Showing what's saved on this device."
+        : needsSignIn
+          ? "Sign in again to sync your changes."
+          : failed.length
+            ? problems(failed.length - skipped, skipped)
+            : loadMessage
+              ? loadMessage
+              : syncing
+                ? "Syncing changes..."
+                : `${count(waiting)} waiting to sync.`;
 
   return (
     <div
@@ -106,7 +118,7 @@ export function ConnectivityBar() {
             Undo
           </Button>
         ) : null}
-        {needsSignIn && isOnline && !notice ? (
+        {needsSignIn && isOnline && !unreachable && !notice ? (
           <Button asChild size="sm" variant="outline">
             <a href="/auth/login">Sign in</a>
           </Button>

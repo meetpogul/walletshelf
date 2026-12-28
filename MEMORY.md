@@ -246,3 +246,25 @@ so with history nothing new would ever have posted.
 
 **Decision:** `/api/cron/finance-schedules`, daily. The Edge Function stays only
 for phone push alerts, which the route does not send.
+
+## 2026-12-28: What does the app do when Supabase cannot be reached?
+
+**Question:** does an outage, a paused project or a slow service mislead people?
+
+**Evidence** (local stack, API gateway container stopped):
+
+- Before: an idle app kept saying "Synced" or asked "Sign in again", because a
+  failed sign-in check was treated as no sign-in. No request had a time limit.
+- An entry saved during the outage stayed on the device and was stored exactly
+  once afterwards, before and after the change.
+- With the token expired (100 s lifetime for the test), pages still opened, the
+  API answered 503 and the bar said "Can't reach the server".
+- An idle app notices in up to about 80 s: it syncs every 60 s and a request
+  is given 20 s. Saving something notices at once.
+
+**Decision:** 401 means signed out, 503 means unreachable, and the two are told
+apart by `isUnreachable()` (`platform/supabase/reachability.ts`): no answer,
+5xx or 402. Server requests to Supabase get 10 s, screen requests 20 s, a
+batch of saved entries 60 s, a page with a saved copy 8 s. A sync that finds
+the server unreachable retries every 10 s. Google sign-in is checked against
+`/auth/v1/settings` first, so a switched-off provider is said on our page.

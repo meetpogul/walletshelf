@@ -200,3 +200,30 @@ describe("pushSync", () => {
     expect(markFailed).not.toHaveBeenCalled();
   });
 });
+
+describe("pushSync when the server is down", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", vi.fn());
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(true);
+  });
+
+  it.each([502, 503, 504])("keeps the entry after a %s", async (status) => {
+    vi.mocked(getQueuedMutations).mockResolvedValue([entry("a")]);
+    reply({}, status);
+
+    await expect(pushSync()).resolves.toEqual({ status: "unreachable" });
+    expect(markFailed).not.toHaveBeenCalled();
+    expect(markApplied).not.toHaveBeenCalled();
+  });
+
+  it("keeps another feature's change for later", async () => {
+    vi.mocked(getQueuedMutations).mockResolvedValue([
+      entry("a", { action: "createGoalAction" }),
+    ]);
+    vi.mocked(replayChange).mockResolvedValue({ status: "delayed" });
+
+    await expect(pushSync()).resolves.toEqual({ status: "unreachable" });
+    expect(markFailed).not.toHaveBeenCalled();
+  });
+});

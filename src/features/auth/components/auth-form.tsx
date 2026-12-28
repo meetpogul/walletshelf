@@ -140,24 +140,30 @@ export function AuthFormContainer() {
     emptyActionState,
   );
 
+  const [google, googleAction, isLeaving] = useActionState(
+    signInWithGoogleAction,
+    emptyActionState,
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            await signInWithGoogleAction();
-          }}
-        >
+        <form action={googleAction}>
           <Button
             type="submit"
             variant="outline"
             className="w-full h-11 gap-3 relative z-50 cursor-pointer touch-manipulation"
+            disabled={isLeaving}
           >
             <GoogleIcon className="size-5" />
             Continue with Google
           </Button>
         </form>
+        {google.message ? (
+          <p className="text-destructive text-sm" role="alert">
+            {google.message}
+          </p>
+        ) : null}
       </div>
 
       <div className="relative flex py-1 items-center">

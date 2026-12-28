@@ -85,19 +85,21 @@ async function sendOnce(queryClient: QueryClient) {
   const push = await pushSync();
   clearTimeout(retryTimer);
   // Also when the browser says online but the server cannot be reached.
-  const retry =
-    push.status === "done"
-      ? push.delayed
-      : push.status === "offline" && navigator.onLine;
+  const unreachable =
+    push.status === "unreachable" ||
+    (push.status === "offline" && navigator.onLine);
+  const retry = push.status === "done" ? push.delayed : unreachable;
   if (retry) {
     retryTimer = setTimeout(() => void runSync(queryClient), RETRY_MS);
   }
   if (push.status !== "done") {
-    setSyncState({ needsSignIn: push.status === "signed-out" });
+    setSyncState({ needsSignIn: push.status === "signed-out", unreachable });
     return false;
   }
 
   setSyncState({ needsSignIn: false });
+  // An empty outbox proves nothing; only something saved does.
+  if (push.synced > 0) setSyncState({ unreachable: false });
   // The server holds something newer than this device: fetch it now.
   if (push.skipped) lastPullAt = 0;
   await showAppliedChanges(queryClient);
@@ -115,9 +117,22 @@ function download(queryClient: QueryClient, force: boolean) {
     try {
       const pull = await pullSync();
       if (pull.status !== "done") {
-        setSyncState({ needsSignIn: pull.status === "signed-out" });
+        const unreachable = pull.status === "unreachable";
+        setSyncState({
+          needsSignIn: pull.status === "signed-out",
+          unreachable,
+        });
+        if (unreachable) {
+          clearTimeout(retryTimer);
+          retryTimer = setTimeout(() => void runSync(queryClient), RETRY_MS);
+        }
         return;
       }
+      setSyncState({ unreachable: false });
+      // Lists that failed while the server was away load again by themselves.
+      void queryClient.refetchQueries({
+        predicate: (query) => query.state.status === "error",
+      });
 
       lastPullAt = Date.now();
       const roots = new Set(

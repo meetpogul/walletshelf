@@ -1,6 +1,13 @@
+import { SERVER_UNREACHABLE_MESSAGE } from "./outage";
+
 // Database and framework errors, said in words that tell the person what
 // happened and what to do. Messages written for people pass through unchanged.
 const RULES: Array<[RegExp, string]> = [
+  [/rate limit/i, "Too many attempts. Wait a few minutes, then try again."],
+  [
+    /error sending|email address not authorized/i,
+    "We couldn't send the email just now. Try again later.",
+  ],
   [/deleted_elsewhere/, "This was deleted on another device."],
   [/newer_edit/, "This was just changed on another device. Please try again."],
   [
@@ -17,7 +24,7 @@ const RULES: Array<[RegExp, string]> = [
   ],
   [
     /failed to fetch|fetch failed|network ?error|ECONN|timed? ?out/i,
-    "Couldn't reach the server. Check your connection and try again.",
+    SERVER_UNREACHABLE_MESSAGE,
   ],
   [
     /multiple \(or no\) rows|no rows returned/i,

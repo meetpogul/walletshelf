@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   try {
     const response = await fetch(
       `https://api.frankfurter.dev/v2/rate/${parsed.data.from}/INR`,
-      { next: { revalidate: 60 * 60 } },
+      { next: { revalidate: 60 * 60 }, signal: AbortSignal.timeout(8_000) },
     );
     if (!response.ok) {
       throw new Error("Exchange-rate provider unavailable.");

@@ -15,19 +15,22 @@ import type { ReplayResult } from "./replay-action";
 
 import type { TransactionChangeResult } from "@/features/transactions/domain/change";
 import type { QueuedMutation } from "@/platform/indexed-db/config";
+import { isOutageStatus } from "@/shared/application/outage";
 
 export type PushSyncResult =
-  | { status: "offline" | "signed-out" }
+  | { status: "offline" | "signed-out" | "unreachable" }
   // `delayed`: the server could not take some entry yet.
   | ({ delayed: boolean; status: "done" } & Counts);
 
 type Counts = { failed: number; skipped: number; synced: number };
 
 // Why sending had to stop; the remaining entries wait for the next run.
-type Stop = "offline" | "signed-out" | "later" | null;
+type Stop = "offline" | "signed-out" | "unreachable" | "later" | null;
 
 const TRANSACTIONS_URL = "/api/sync/transactions";
 const BATCH_SIZE = 50;
+// Longer than a read: the server saves a whole batch before it answers.
+const PUSH_TIMEOUT_MS = 60_000;
 
 export async function pushSync(): Promise<PushSyncResult> {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -56,7 +59,7 @@ export async function pushSync(): Promise<PushSyncResult> {
     }
   }
 
-  if (stop === "offline" || stop === "signed-out") {
+  if (stop && stop !== "later") {
     return { status: stop };
   }
 
@@ -88,6 +91,7 @@ async function sendTransactions(
   try {
     response = await fetch(TRANSACTIONS_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         changes: batch.map(({ action, createdAt, id, payload }) => ({
@@ -103,6 +107,7 @@ async function sendTransactions(
   }
 
   if (response.status === 401) return "signed-out";
+  if (isOutageStatus(response.status)) return "unreachable";
   if (!response.ok) return "later";
 
   let results: TransactionChangeResult[];
@@ -160,6 +165,8 @@ async function replayAction(
     counts.failed++;
     return null;
   }
+
+  if (result.status === "delayed") return "unreachable";
 
   if (result.status === "failed") {
     await markFailed(mutation.id, result.message);

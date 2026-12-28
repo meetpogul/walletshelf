@@ -206,7 +206,31 @@ async function cacheFirst(request) {
   }
 }
 
-async function networkFirstWithFallback(request, preloadResponsePromise) {
+// A connection that never answers must not leave a saved page unopened.
+const SLOW_NETWORK_MS = 8000;
+
+function withTimeLimit(promise, ms) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Network too slow")), ms);
+  });
+
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+async function savedPage(request) {
+  const url = new URL(request.url);
+  const pages = await caches.open(PAGE_CACHE);
+  // The copy saved on the last start is from the current build. A page's
+  // filters are read from the address, so one copy serves them all.
+  return (
+    (await pages.match(url.pathname, { ignoreVary: true })) ||
+    (await caches.match(request)) ||
+    (url.pathname === "/" ? await pages.match(APP_HOME) : undefined)
+  );
+}
+
+async function fromNetwork(request, preloadResponsePromise) {
   // 1. Try navigation preload if available
   try {
     if (preloadResponsePromise) {
@@ -226,36 +250,31 @@ async function networkFirstWithFallback(request, preloadResponsePromise) {
   }
 
   // 2. Try normal network fetch
+  const response = await fetch(request);
+
+  if (isCacheable(response)) {
+    await putRuntimeResponse(request, response);
+  }
+
+  return response;
+}
+
+async function networkFirstWithFallback(request, preloadResponsePromise) {
+  const saved = await savedPage(request);
+
   try {
-    const response = await fetch(request);
-
-    if (isCacheable(response)) {
-      await putRuntimeResponse(request, response);
-    }
-
-    return response;
+    const network = fromNetwork(request, preloadResponsePromise);
+    // With nothing saved there is nothing better to do than wait.
+    return await (saved ? withTimeLimit(network, SLOW_NETWORK_MS) : network);
   } catch (error) {
     console.log("Network fetch failed, trying cache:", error);
 
-    // 3. Network failed (offline), try cache fallback
-    const url = new URL(request.url);
-    const pages = await caches.open(PAGE_CACHE);
-    // The copy saved on the last start is from the current build. A page's
-    // filters are read from the address, so one copy serves them all.
-    const cached =
-      (await pages.match(url.pathname, { ignoreVary: true })) ||
-      (await caches.match(request)) ||
-      (url.pathname === "/" ? await pages.match(APP_HOME) : undefined) ||
-      (await caches.match(OFFLINE_URL));
+    // 3. Network failed (offline) or too slow: the saved copy, else the
+    // offline page.
+    const cached = saved || (await caches.match(OFFLINE_URL));
 
     if (cached) {
       return cached;
-    }
-
-    // 4. If nothing in cache, return the offline fallback page
-    const offlineResponse = await caches.match(OFFLINE_URL);
-    if (offlineResponse) {
-      return offlineResponse;
     }
 
     // Fallback to a basic fallback response if even offline.html is missing

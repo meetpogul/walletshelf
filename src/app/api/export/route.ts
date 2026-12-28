@@ -5,6 +5,7 @@ import { readAllRows } from "@/lib/api/all-rows";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createClient } from "@/platform/supabase/server";
 import { toCsv } from "@/shared/application/csv";
+import { authFailure } from "@/lib/api/auth-failure";
 
 // Everything a person entered. Row-level security keeps it to their own rows.
 const TABLES = [
@@ -43,12 +44,9 @@ function download(body: string, type: string, name: string) {
 
 export async function GET(request: Request) {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
+  const { data: auth, error: authError } = await supabase.auth.getUser();
   if (!auth.user) {
-    return NextResponse.json(
-      { error: "Authentication required." },
-      { status: 401 },
-    );
+    return authFailure(authError);
   }
   if (!checkRateLimit(`export:${auth.user.id}`).ok) {
     return NextResponse.json({ error: "Too many requests" }, { status: 429 });

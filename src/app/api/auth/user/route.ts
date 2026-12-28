@@ -1,6 +1,8 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse } from "next/server";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { SERVER_UNREACHABLE_MESSAGE } from "@/shared/application/outage";
 
 export async function GET() {
   try {
@@ -16,6 +18,14 @@ export async function GET() {
       id: data.user?.id ?? null,
     });
   } catch (error) {
+    unstable_rethrow(error);
+    if (
+      error instanceof Error &&
+      error.message === SERVER_UNREACHABLE_MESSAGE
+    ) {
+      return NextResponse.json({ error: error.message }, { status: 503 });
+    }
+
     return NextResponse.json(
       {
         error: error instanceof Error ? error.message : "Unauthorized",

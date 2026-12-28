@@ -67,7 +67,7 @@ describe("useIndexedListQuery", () => {
     await waitFor(() =>
       expect(result.current.data).toEqual([{ id: "server" }]),
     );
-    expect(fetch).toHaveBeenCalledWith("/api/accounts");
+    expect(fetch).toHaveBeenCalledWith("/api/accounts", expect.anything());
   });
 
   it("treats a downloaded empty list as an answer when offline", async () => {
