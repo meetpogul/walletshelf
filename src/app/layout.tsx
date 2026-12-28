@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AccountWatch } from "@/components/layout/account-watch";
-import { OpenInAppDrawer } from "@/components/layout/open-in-app-drawer";
+import { AppPromptDrawer } from "@/components/layout/app-prompt-drawer";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { QueryProvider } from "@/providers/query-provider";
@@ -74,7 +74,7 @@ export default function RootLayout({
           {children}
           <ServiceWorkerRegistration />
           <AccountWatch />
-          <OpenInAppDrawer />
+          <AppPromptDrawer />
         </QueryProvider>
       </body>
     </html>

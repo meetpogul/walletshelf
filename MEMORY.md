@@ -347,7 +347,8 @@ needs an absolute `id`. Not tried on a real installed app.
 **Decision:** when the app is reported installed, the landing page offers "Open
 app" and every app and sign-in page asks in a drawer: "Open app" or "Continue
 here". Both are a `target="_blank" rel="noopener"` link or nothing, and the
-answer is kept in a cookie for a day. Never asked inside the app, on `/` or on
+answer is kept in a cookie for a week. A browser that can install and has not
+is asked to install in the same drawer. Never asked inside the app, on `/` or on
 the legal pages. Nothing tries to redirect a typed address.
 
 ## 2026-12-28: Why did an offline test still load the live login page?
