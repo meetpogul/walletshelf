@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 
+const IN_APP =
+  "(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)";
+
 type RelatedAppsNavigator = Navigator & {
   getInstalledRelatedApps?: () => Promise<unknown[]>;
 };
@@ -14,8 +17,9 @@ export function useInstalledApp() {
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
-    // Inside the installed app there is nothing to open.
-    if (window.matchMedia?.("(display-mode: standalone)").matches) return;
+    // Inside the installed app there is nothing to open. On a computer it may
+    // run with its own title bar, which does not count as "standalone".
+    if (window.matchMedia?.(IN_APP).matches) return;
 
     const found = () => setInstalled(true);
     (navigator as RelatedAppsNavigator).getInstalledRelatedApps?.().then(

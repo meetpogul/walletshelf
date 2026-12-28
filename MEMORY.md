@@ -345,8 +345,10 @@ and desktop Chrome/Edge 140+, only if the manifest names itself, and desktop
 needs an absolute `id`. Not tried on a real installed app.
 
 **Decision:** when the app is reported installed, the landing page offers "Open
-app" as a `target="_blank" rel="noopener"` link, with a line pointing to the app
-icon in case the browser keeps it. Nothing tries to redirect a typed address.
+app" and every app and sign-in page asks in a drawer: "Open app" or "Continue
+here". Both are a `target="_blank" rel="noopener"` link or nothing, and the
+answer is kept in a cookie for a day. Never asked inside the app, on `/` or on
+the legal pages. Nothing tries to redirect a typed address.
 
 ## 2026-12-28: Why did an offline test still load the live login page?
 
