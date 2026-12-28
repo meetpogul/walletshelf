@@ -14,7 +14,7 @@ async function globalSetup(_config: FullConfig) {
   try {
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await page.waitForURL("/dashboard", { timeout: 15_000 });
     await saveAuthState(context);

@@ -8,7 +8,7 @@ test.describe("Login page (unauthenticated)", () => {
     await expect(page.getByText("WalletShelf")).toBeVisible();
     await expect(page.getByText("Welcome back")).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Sign in" }).last(),
     ).toBeVisible();
@@ -31,7 +31,7 @@ test.describe("Login page (unauthenticated)", () => {
   test("shows error on invalid credentials", async ({ page }) => {
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill("invalid@test.com");
-    await page.getByLabel("Password").fill("wrongpassword");
+    await page.getByLabel("Password", { exact: true }).fill("wrongpassword");
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await expect(page.locator("form p")).toBeVisible({ timeout: 15_000 });
   });
@@ -41,7 +41,7 @@ test.describe("Login page (unauthenticated)", () => {
     const password = process.env.E2E_TEST_USER_PASSWORD!;
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await expect(page).toHaveURL("/dashboard", { timeout: 15_000 });
   });

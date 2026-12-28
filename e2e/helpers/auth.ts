@@ -26,7 +26,7 @@ export async function loginAsTestUser(page: Page) {
   await emailField.waitFor({ state: "visible", timeout: 30_000 });
 
   await emailField.fill(email);
-  await page.getByLabel("Password").fill(password);
+  await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in" }).last().click();
   await page.waitForTimeout(2_000);
   await page.goto("/dashboard", {

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { AccountWatch } from "@/components/layout/account-watch";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { QueryProvider } from "@/providers/query-provider";
@@ -71,6 +72,7 @@ export default function RootLayout({
           <NavProgress />
           {children}
           <ServiceWorkerRegistration />
+          <AccountWatch />
         </QueryProvider>
       </body>
     </html>

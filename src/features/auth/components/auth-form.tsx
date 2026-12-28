@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { ArrowRightIcon } from "lucide-react";
+import { startTransition, useActionState, useState } from "react";
+import { ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -11,9 +11,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { emptyActionState } from "@/lib/actions/state";
 import { cn } from "@/lib/utils";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/domain/constants";
+import {
+  AlreadySignedIn,
+  useSignedInElsewhere,
+} from "@/features/auth/components/already-signed-in";
 import { AuthMessage } from "@/features/auth/components/auth-message";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 
@@ -54,7 +59,8 @@ export function AuthForm({ action, pending, state }: AuthFormProps) {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    action(formData);
+    // Outside a transition `pending` never turns on, and the button stays live.
+    startTransition(() => action(formData));
   };
 
   return (
@@ -103,14 +109,13 @@ export function AuthForm({ action, pending, state }: AuthFormProps) {
         />
       </FormField>
       <FormField htmlFor="password" label="Password">
-        <Input
+        <PasswordInput
           autoComplete={mode === "signin" ? "current-password" : "new-password"}
           id="password"
           minLength={MIN_PASSWORD_LENGTH}
           name="password"
           placeholder="At least 6 characters"
           required
-          type="password"
         />
       </FormField>
       {mode === "signin" ? (
@@ -122,13 +127,21 @@ export function AuthForm({ action, pending, state }: AuthFormProps) {
         </Link>
       ) : null}
       <AuthMessage state={state} />
-      <Button className="h-11" disabled={pending}>
-        {pending
-          ? "Working..."
-          : mode === "signin"
-            ? "Sign in"
-            : "Create account"}
-        <ArrowRightIcon data-icon="inline-end" />
+      <Button aria-busy={pending} className="h-11" disabled={pending}>
+        {pending ? (
+          <>
+            <LoaderCircleIcon
+              className="animate-spin"
+              data-icon="inline-start"
+            />
+            {mode === "signin" ? "Signing in..." : "Creating account..."}
+          </>
+        ) : (
+          <>
+            {mode === "signin" ? "Sign in" : "Create account"}
+            <ArrowRightIcon data-icon="inline-end" />
+          </>
+        )}
       </Button>
     </form>
   );
@@ -145,6 +158,9 @@ export function AuthFormContainer() {
     emptyActionState,
   );
 
+  const signedInAs = useSignedInElsewhere();
+  if (signedInAs) return <AlreadySignedIn email={signedInAs} />;
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3">
@@ -155,7 +171,11 @@ export function AuthFormContainer() {
             className="w-full h-11 gap-3 relative z-50 cursor-pointer touch-manipulation"
             disabled={isLeaving}
           >
-            <GoogleIcon className="size-5" />
+            {isLeaving ? (
+              <LoaderCircleIcon className="size-5 animate-spin" />
+            ) : (
+              <GoogleIcon className="size-5" />
+            )}
             Continue with Google
           </Button>
         </form>
