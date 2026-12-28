@@ -18,7 +18,7 @@ test.describe("Auth - Sign up", () => {
     // Fill form
     await page.getByLabel("Name").fill("E2E Test User");
     await page.getByLabel("Email").fill(uniqueEmail);
-    await page.getByLabel("Password").fill("password123");
+    await page.getByLabel("Password", { exact: true }).fill("password123");
 
     // Submit
     await page.getByRole("button", { name: "Create account" }).last().click();

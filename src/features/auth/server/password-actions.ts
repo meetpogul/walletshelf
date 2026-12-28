@@ -18,6 +18,13 @@ import type { ActionState } from "@/lib/actions/state";
 const EXPIRED =
   "This link has expired or was already used. Request a new one and try again.";
 
+function passwordProblem(password: string, confirm: FormDataEntryValue | null) {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`;
+  }
+  return password === confirm ? null : "The two passwords don't match.";
+}
+
 // Errors that only a fresh link can fix, so the page offers one.
 function linkError(message: string): ActionState {
   return { ...actionError(message), fieldErrors: { link: message } };
@@ -63,14 +70,8 @@ export async function updatePasswordAction(
   const code = String(formData.get("code") ?? "");
   const password = String(formData.get("password") ?? "");
 
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return actionError(
-      `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`,
-    );
-  }
-  if (password !== formData.get("confirm")) {
-    return actionError("The two passwords don't match.");
-  }
+  const problem = passwordProblem(password, formData.get("confirm"));
+  if (problem) return actionError(problem);
   if (!tokenHash && !code) return linkError(EXPIRED);
 
   const supabase = await createClient();
@@ -96,4 +97,58 @@ export async function updatePasswordAction(
   (await cookies()).set(DEVICE_USER_COOKIE, userId, DEVICE_USER_COOKIE_OPTIONS);
 
   redirect("/dashboard");
+}
+
+// For someone already signed in, so a Google sign-up can add a password.
+export async function changePasswordAction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const password = String(formData.get("password") ?? "");
+  const problem = passwordProblem(password, formData.get("confirm"));
+  if (problem) return actionError(problem);
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user?.email) return actionError("Sign in again, then try once more.");
+
+  // Whoever has a password proves it, so an unlocked phone is not enough to
+  // take the account. A Google-only account has none to give.
+  if (
+    user.identities?.some(
+      (item: { provider: string }) => item.provider === "email",
+    )
+  ) {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: String(formData.get("current") ?? ""),
+    });
+    if (error?.status === 429) {
+      return actionError("Too many tries. Wait a few minutes, then try again.");
+    }
+    if (error) {
+      return actionError(
+        "Your current password isn't right. If you've forgotten it, log out and use Forgot password.",
+      );
+    }
+  }
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error?.code === "reauthentication_needed") {
+    return actionError("Log out, sign in again, then set the password.");
+  }
+  if (error && error.code !== "same_password") {
+    console.error("Could not change a password:", error.message);
+    return actionError("That password couldn't be saved. Try a different one.");
+  }
+
+  await supabase.auth.signOut({ scope: "others" });
+
+  return {
+    ok: true,
+    fieldErrors: {},
+    message:
+      "Password saved. You can sign in with your email and this password.",
+  };
 }

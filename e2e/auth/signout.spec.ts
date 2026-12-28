@@ -13,7 +13,7 @@ test.describe("Sign out", () => {
     const password = process.env.E2E_TEST_USER_PASSWORD!;
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
     await expect(page).toHaveURL("/dashboard", { timeout: 15_000 });
 

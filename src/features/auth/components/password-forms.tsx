@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NeedsInternet } from "@/components/ui/needs-internet";
+import { PasswordInput } from "@/components/ui/password-input";
 import { emptyActionState } from "@/lib/actions/state";
 import { useOnline } from "@/lib/ui/use-online";
 
@@ -108,13 +109,12 @@ export function NewPasswordForm({
           key={name}
           label={name === "password" ? "New password" : "Repeat new password"}
         >
-          <Input
+          <PasswordInput
             autoComplete="new-password"
             id={name}
             minLength={MIN_PASSWORD_LENGTH}
             name={name}
             required
-            type="password"
           />
         </FormField>
       ))}

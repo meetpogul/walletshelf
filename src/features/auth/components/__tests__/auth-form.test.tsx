@@ -111,7 +111,7 @@ describe("AuthFormContainer", () => {
     render(<AuthFormContainer />);
 
     expect(screen.getByText("Invalid login credentials")).toBeVisible();
-    expect(screen.getByRole("button", { name: /working/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /signing in/i })).toBeDisabled();
   });
 
   it("renders success messages", () => {

@@ -4,6 +4,8 @@ A personal money tracker that keeps working without a network. Add income,
 expenses and transfers in a few taps; entries made offline are saved on the
 device and sync when you are back online, across all your devices.
 
+**Live app:** <https://walletshelf.vercel.app>
+
 | Document               | What is in it                                              |
 | ---------------------- | ---------------------------------------------------------- |
 | [SETUP.md](SETUP.md)   | Run it locally, set up the database, deploy, run the tests |
@@ -20,7 +22,7 @@ device and sync when you are back online, across all your devices.
 | Planning    | Budgets, savings goals, projects, wishlist                                                                       |
 | Commitments | Loans and EMIs, money lent or borrowed, subscriptions, recurring payments and reminders                          |
 | Offline     | Installable web app, offline entry, automatic sync; when two devices change the same entry, the newest edit wins |
-| Your data   | Download as CSV or JSON, delete your account, reset a password by email                                          |
+| Your data   | Download as CSV or JSON, delete your account, set, change or reset your password                                 |
 
 ## Built with
 

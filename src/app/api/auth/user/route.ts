@@ -16,6 +16,11 @@ export async function GET() {
     return NextResponse.json({
       email: data.user?.email ?? null,
       id: data.user?.id ?? null,
+      // A Google-only account has no password to type before choosing one.
+      hasPassword:
+        data.user?.identities?.some(
+          (item: { provider: string }) => item.provider === "email",
+        ) ?? false,
     });
   } catch (error) {
     unstable_rethrow(error);

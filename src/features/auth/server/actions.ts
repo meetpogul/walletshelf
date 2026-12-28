@@ -35,6 +35,15 @@ export async function signInOrSignUpAction(
   }
 
   if (intent === "signup") {
+    // A page opened before another tab signed in: the new account would be made,
+    // and the screen would then show the one already signed in.
+    const current = (await supabase.auth.getUser()).data.user;
+    if (current) {
+      return actionError(
+        `You're already signed in as ${current.email}. Log out to create another account.`,
+      );
+    }
+
     const siteUrl = configuredSiteUrl();
     const { data, error } = await supabase.auth.signUp({
       email,

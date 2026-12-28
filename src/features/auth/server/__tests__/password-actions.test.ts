@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  changePasswordAction,
   requestPasswordResetAction,
   updatePasswordAction,
 } from "../password-actions";
@@ -8,6 +9,8 @@ import {
 const { auth, cookieSet } = vi.hoisted(() => ({
   auth: {
     exchangeCodeForSession: vi.fn(),
+    getUser: vi.fn(),
+    signInWithPassword: vi.fn(),
     resetPasswordForEmail: vi.fn(),
     signOut: vi.fn(),
     updateUser: vi.fn(),
@@ -163,5 +166,56 @@ describe("updatePasswordAction", () => {
 
     expect(result.message).toContain("couldn't be saved");
     expect(auth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("changePasswordAction", () => {
+  const change = (values: Record<string, string> = {}) =>
+    changePasswordAction(
+      idle,
+      form({ password: "secret2", confirm: "secret2", ...values }),
+    );
+  const signedInWith = (...providers: string[]) =>
+    auth.getUser.mockResolvedValue({
+      data: {
+        user: {
+          email: "a@example.com",
+          identities: providers.map((provider) => ({ provider })),
+        },
+      },
+    });
+
+  beforeEach(() => {
+    signedInWith("google");
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+  });
+
+  it("lets a Google sign-up set a first password", async () => {
+    await expect(change()).resolves.toMatchObject({ ok: true });
+
+    expect(auth.signInWithPassword).not.toHaveBeenCalled();
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: "secret2" });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "others" });
+  });
+
+  it("asks a password account for the current one", async () => {
+    signedInWith("email", "google");
+    auth.signInWithPassword.mockResolvedValue({ error: { status: 400 } });
+
+    const result = await change({ current: "wrong1" });
+
+    expect(result.message).toContain("current password isn't right");
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: "a@example.com",
+      password: "wrong1",
+    });
+    expect(auth.updateUser).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when the two do not match", async () => {
+    await expect(change({ confirm: "other22" })).resolves.toMatchObject({
+      ok: false,
+    });
+    expect(auth.updateUser).not.toHaveBeenCalled();
   });
 });

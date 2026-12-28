@@ -19,7 +19,8 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-const { mockSignIn, mockSignUp, mockSignOut } = vi.hoisted(() => ({
+const { mockGetUser, mockSignIn, mockSignUp, mockSignOut } = vi.hoisted(() => ({
+  mockGetUser: vi.fn(),
   mockSignIn: vi.fn(),
   mockSignUp: vi.fn(),
   mockSignOut: vi.fn(),
@@ -28,6 +29,7 @@ const { mockSignIn, mockSignUp, mockSignOut } = vi.hoisted(() => ({
 vi.mock("@/platform/supabase/server", () => ({
   createClient: vi.fn().mockResolvedValue({
     auth: {
+      getUser: mockGetUser,
       signInWithPassword: mockSignIn,
       signUp: mockSignUp,
       signOut: mockSignOut,
@@ -61,9 +63,30 @@ function form(values: Record<string, string>) {
 describe("auth server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetUser.mockResolvedValue({ data: { user: null } });
   });
 
   describe("signInOrSignUpAction", () => {
+    it("makes no account while another one is signed in", async () => {
+      mockGetUser.mockResolvedValue({
+        data: { user: { email: "first@example.com" } },
+      });
+
+      const result = await signInOrSignUpAction(
+        initialState,
+        form({
+          intent: "signup",
+          email: "second@example.com",
+          password: "secret1",
+        }),
+      );
+
+      expect(result.message).toContain(
+        "already signed in as first@example.com",
+      );
+      expect(mockSignUp).not.toHaveBeenCalled();
+    });
+
     it("returns error when email is missing", async () => {
       const result = await signInOrSignUpAction(
         initialState,
