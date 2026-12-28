@@ -19,6 +19,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-positive: var(--positive);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -50,6 +52,8 @@
   --accent: oklch(0.956 0.018 180);
   --accent-foreground: oklch(0.27 0.04 180);
   --destructive: oklch(0.56 0.18 25);
+  --positive: oklch(0.5 0.11 160);
+  --warning: oklch(0.54 0.12 65);
   --border: oklch(0.91 0 0);
   --input: oklch(0.91 0 0);
   --ring: oklch(0.64 0.1 180);
@@ -72,6 +76,8 @@
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
+  --positive: oklch(0.76 0.14 165);
+  --warning: oklch(0.82 0.14 80);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -195,4 +201,165 @@ nextjs-portal {
 /* ── Keyboard-aware adjustments ───────────────────────────── */
 body.keyboard-open .bottom-nav {
   display: none !important;
+}
+
+/* The add and edit card beside a list. It sits and sticks at the same height,
+   ends above the bottom of the window, and keeps its Save button in view. */
+
+/* The calendar: finger-sized days that still fit a 320px screen.
+   `:root` outranks the library stylesheet, which loads later. */
+:root .rdp-root {
+  --rdp-accent-color: var(--primary);
+  --rdp-accent-background-color: color-mix(
+    in oklab,
+    var(--primary) 12%,
+    transparent
+  );
+  --rdp-today-color: var(--primary);
+  --rdp-day-width: min(2.75rem, calc((100vw - 2.5rem) / 7));
+  --rdp-day-height: 2.75rem;
+  --rdp-day_button-width: calc(var(--rdp-day-width) - 2px);
+  --rdp-day_button-height: 2.625rem;
+}
+
+/*
+  Dropdown lists drawn by the app where the browser supports it; others keep
+  their own list. It stays a real <select>.
+*/
+@supports (appearance: base-select) {
+  select[data-slot="select"],
+  select[data-slot="select"]::picker(select) {
+    appearance: base-select;
+  }
+
+  select[data-slot="select"] {
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  select[data-slot="select"]::picker-icon {
+    content: "";
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: 0 0.125rem 0.2rem auto;
+    border: solid var(--muted-foreground);
+    border-width: 0 2px 2px 0;
+    rotate: 45deg;
+    transition: rotate 0.15s;
+  }
+
+  select[data-slot="select"]:open::picker-icon {
+    rotate: 225deg;
+    margin-bottom: -0.2rem;
+  }
+
+  select[data-slot="select"]::picker(select) {
+    min-width: anchor-size(width);
+    max-width: calc(100vw - 2rem);
+    max-height: min(20rem, 60dvh);
+    overflow-y: auto;
+    margin-block: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.12);
+  }
+
+  select[data-slot="select"] option {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    white-space: normal;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select[data-slot="select"] option:hover,
+  select[data-slot="select"] option:focus-visible {
+    background: var(--muted);
+  }
+
+  select[data-slot="select"] option:checked {
+    color: var(--primary);
+    font-weight: 600;
+    background: color-mix(in oklab, var(--primary) 10%, transparent);
+  }
+
+  select[data-slot="select"] option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
+}
+
+/*
+  Chart colours, turned around the wheel from the theme's own colour, so a new
+  theme recolours the charts. Checked for colour-blind separation in this order.
+*/
+:root,
+.dark,
+.theme-brand {
+  --chart-1: oklch(from var(--primary) 0.57 0.12 h);
+  --chart-2: oklch(from var(--primary) 0.69 0.16 calc(h + 230));
+  --chart-3: oklch(from var(--primary) 0.54 0.17 calc(h + 75));
+  --chart-4: oklch(from var(--primary) 0.73 0.14 calc(h + 265));
+  --chart-5: oklch(from var(--primary) 0.64 0.17 calc(h + 175));
+  --chart-6: oklch(from var(--primary) 0.53 0.16 calc(h + 325));
+  --chart-7: oklch(from var(--primary) 0.5 0.18 calc(h + 115));
+}
+
+/* Landing page motion. Only for people who have not asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.landing) {
+    scroll-behavior: smooth;
+  }
+
+  .landing-rise {
+    animation: landing-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .landing-float {
+    animation: landing-float 6s ease-in-out infinite;
+    animation-delay: var(--delay, 0ms);
+  }
+
+  .landing-drift {
+    animation: landing-drift 14s ease-in-out infinite alternate;
+  }
+
+  /* Sections rise as they scroll into view, where the browser can do it. */
+  @supports (animation-timeline: view()) {
+    .landing-reveal {
+      animation: landing-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    translate: 0 1.25rem;
+  }
+}
+
+@keyframes landing-float {
+  50% {
+    translate: 0 -0.6rem;
+  }
+}
+
+@keyframes landing-drift {
+  to {
+    translate: 2rem 1.5rem;
+    scale: 1.1;
+  }
 }

@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test, type Page } from "@playwright/test";
 import { TEST_PROJECT } from "../../helpers/constants";
 
@@ -7,23 +8,16 @@ test.describe("Projects - Create", () => {
 
   async function submitCreate(page: Page) {
     await page.goto("/planning?section=projects");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByLabel("Name").first().fill(projectName);
     await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
     await page.getByRole("button", { name: "Save project" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(projectName);
-      await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
-      await page.getByRole("button", { name: "Save project" }).click();
-    }
   }
 
   test("creates a project and shows it in the list", async ({ page }) => {
     await submitCreate(page);
-    await expect(page.getByText("Project saved.")).toBeVisible({
+    await expect(page.getByText("Project saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(projectName).first()).toBeVisible({
@@ -33,7 +27,7 @@ test.describe("Projects - Create", () => {
 
   test("project appears on its detail page", async ({ page }) => {
     await submitCreate(page);
-    await expect(page.getByText("Project saved.")).toBeVisible({
+    await expect(page.getByText("Project saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 

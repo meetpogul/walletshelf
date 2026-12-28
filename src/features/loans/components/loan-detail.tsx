@@ -98,8 +98,12 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
           </div>
         ) : (
           <Empty
-            description="Recorded EMI and prepayments will appear here."
-            title="No payments yet"
+            description={
+              loan.partial
+                ? "This shows once everything has loaded."
+                : "Recorded EMI and prepayments will appear here."
+            }
+            title={loan.partial ? "Not loaded yet" : "No payments yet"}
           />
         )}
       </section>

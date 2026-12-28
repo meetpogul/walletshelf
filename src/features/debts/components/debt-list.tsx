@@ -43,6 +43,7 @@ export function DebtList({
     <div className="grid gap-3">
       {debts.map((debt) => {
         const status = getDebtStatus(debt);
+        const archived = debt.status === "archived";
 
         return (
           <div
@@ -65,7 +66,9 @@ export function DebtList({
                   >
                     {DEBT_TYPE_LABELS[debt.type]}
                   </Badge>
-                  <Badge>{DEBT_STATUS_LABELS[status]}</Badge>
+                  <Badge>
+                    {archived ? "Archived" : DEBT_STATUS_LABELS[status]}
+                  </Badge>
                 </div>
                 <p className="text-muted-foreground mt-1 truncate text-xs">
                   {debt.due_date
@@ -83,33 +86,35 @@ export function DebtList({
                   {(debt.net_balance ?? debt.amount) < 0 ? "-" : ""}
                   {formatCurrency(Math.abs(debt.net_balance ?? debt.amount))}
                 </p>
-                <div className="flex shrink-0 items-center gap-1">
-                  <Button asChild size="icon" variant="ghost">
-                    <Link
-                      aria-label="Edit debt"
-                      href={`/advanced-finance?section=debts&debt=${debt.id}`}
-                    >
-                      <PencilIcon />
-                    </Link>
-                  </Button>
-                  <OfflineActionForm
-                    action={archiveDebtAction}
-                    actionName="archiveDebtAction"
-                    confirmMessage={`Archive ${debt.person_name}'s debt account? Its event and transaction history will be preserved.`}
-                    invalidateKeys={[["debts"], ["insights"]]}
-                    store="debts"
-                  >
-                    <input name="id" type="hidden" value={debt.id} />
-                    <Button
-                      aria-label="Archive debt"
-                      size="icon"
-                      type="submit"
-                      variant="ghost"
-                    >
-                      <ArchiveIcon />
+                {archived ? null : (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button asChild size="icon" variant="ghost">
+                      <Link
+                        aria-label="Edit debt"
+                        href={`/advanced-finance?section=debts&debt=${debt.id}`}
+                      >
+                        <PencilIcon />
+                      </Link>
                     </Button>
-                  </OfflineActionForm>
-                </div>
+                    <OfflineActionForm
+                      action={archiveDebtAction}
+                      actionName="archiveDebtAction"
+                      confirmMessage={`Archive ${debt.person_name}'s debt account? Its event and transaction history will be preserved.`}
+                      invalidateKeys={[["debts"], ["insights"]]}
+                      store="debts"
+                    >
+                      <input name="id" type="hidden" value={debt.id} />
+                      <Button
+                        aria-label="Archive debt"
+                        size="icon"
+                        type="submit"
+                        variant="ghost"
+                      >
+                        <ArchiveIcon />
+                      </Button>
+                    </OfflineActionForm>
+                  </div>
+                )}
               </div>
             </div>
             <details className="mt-3">

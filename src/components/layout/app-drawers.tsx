@@ -22,7 +22,7 @@ import { useCategories } from "@/features/categories/hooks/use-categories";
 import { useGoals } from "@/features/goals/hooks/use-goals";
 import { useProjects } from "@/features/projects/hooks/use-projects";
 import { TransactionFormContainer } from "@/features/transactions/components/transaction-form";
-import { signOutAction } from "@/features/auth/server/actions";
+import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 
 export function AppDrawers() {
@@ -30,6 +30,7 @@ export function AppDrawers() {
   const {
     isTransactionDrawerOpen,
     isMoreDrawerOpen,
+    transactionDrawerType,
     setActiveModal,
     setTransactionDrawerOpen,
     setMoreDrawerOpen,
@@ -64,14 +65,21 @@ export function AppDrawers() {
         onClose={() => setTransactionDrawerOpen(false)}
         title="Add Transaction"
       >
-        <div className="pt-2">
+        <div>
           {(accounts.data?.length ?? 0) > 0 ? (
             <TransactionFormContainer
+              initialType={transactionDrawerType}
+              key={transactionDrawerType}
               accounts={accounts.data ?? []}
               categories={categories.data ?? []}
+              onSaved={() => setTransactionDrawerOpen(false)}
               goals={goals.data ?? []}
               projects={projects.data ?? []}
             />
+          ) : accounts.isLoading ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">
+              Loading your accounts…
+            </p>
           ) : (
             <div className="text-center py-6">
               <p className="text-muted-foreground text-sm mb-4">
@@ -107,7 +115,7 @@ export function AppDrawers() {
                       : "bg-background text-muted-foreground hover:text-foreground border-border",
                   )}
                 >
-                  <Icon className="size-5 text-teal-600" />
+                  <Icon className="size-5 text-primary" />
                   <span className="text-[0.72rem] font-semibold leading-tight">
                     {item.label}
                   </span>
@@ -121,7 +129,7 @@ export function AppDrawers() {
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
-                await signOutAction();
+                await signOutFromDevice();
               }}
               className="w-full"
             >

@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { LoadedValues } from "@/components/ui/loaded-values";
 import { Select } from "@/components/ui/select";
 import { ActionStatus } from "@/components/ui/action-status";
 import {
@@ -60,7 +61,12 @@ export function AccountForm({
       onSubmit={handleSubmit(submitFormData)}
       ref={formRef}
     >
-      {account ? <input name="id" type="hidden" value={account.id} /> : null}
+      {account ? (
+        <>
+          <input name="id" type="hidden" value={account.id} />
+          <LoadedValues values={{ balance: account.balance ?? 0 }} />
+        </>
+      ) : null}
       <FormField
         error={errors.name?.message ?? state.fieldErrors?.name}
         htmlFor="name"

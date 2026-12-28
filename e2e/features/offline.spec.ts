@@ -8,23 +8,30 @@ test.describe("Offline", () => {
     expect(text).toContain("You are offline");
   });
 
-  test("private app navigation falls back safely when offline", async ({
-    page,
-  }) => {
-    await page.goto("/");
+  test("pages never opened before work without a network", async ({ page }) => {
+    await page.goto("/dashboard");
     await expect(page.locator("nav").first()).toBeVisible();
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.ready;
-    });
+    // The last page in the list is saved once all the others are.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => Boolean(await caches.match("/settings"))),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     await page.context().setOffline(true);
 
-    await page.goto("/", { timeout: 30_000 });
-    await expect(
-      page.getByRole("heading", { name: "You are offline." }),
-    ).toBeVisible({
-      timeout: 10_000,
-    });
+    for (const [path, heading] of [
+      ["/budgets", "Budgets"],
+      ["/planning", "Planning"],
+      ["/settings", "Settings"],
+    ]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("heading", { level: 1, name: heading }),
+      ).toBeVisible();
+    }
 
     await page.context().setOffline(false);
   });
@@ -32,7 +39,7 @@ test.describe("Offline", () => {
   test("service worker shows offline page for uncached route", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
 
     await page.context().setOffline(true);

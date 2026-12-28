@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   calculateBudgetUsage,
@@ -50,6 +50,18 @@ function transaction(
 }
 
 describe("budget usage", () => {
+  it("counts the month on the local calendar, not the UTC one", () => {
+    vi.useFakeTimers();
+    // Just after local midnight on the 1st: still the old month in UTC
+    // anywhere east of Greenwich.
+    vi.setSystemTime(new Date(2027, 0, 1, 0, 30));
+
+    expect(
+      getBudgetPeriodWindow({ ...budget, start_date: "2026-11-01" }).from,
+    ).toBe("2027-01-01");
+    vi.useRealTimers();
+  });
+
   it("uses the current monthly window anchored to the budget start date", () => {
     expect(getBudgetPeriodWindow(budget, "2026-05-18")).toEqual({
       from: "2026-05-10",

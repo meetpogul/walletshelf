@@ -1,3 +1,4 @@
+import { openAddForm } from "../../helpers/forms";
 import { expect, test } from "@playwright/test";
 import { TEST_PROJECT } from "../../helpers/constants";
 
@@ -6,20 +7,15 @@ test.describe("Projects - Delete", () => {
   const projectName = `${TEST_PROJECT.name}-${uid}`;
 
   test("deletes a project", async ({ page }) => {
+    // Deleting asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     await page.goto("/planning?section=projects");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page.getByLabel("Name").first().fill(projectName);
     await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
     await page.getByRole("button", { name: "Save project" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Name").first().fill(projectName);
-      await page.getByLabel("Budget").fill(TEST_PROJECT.budget);
-      await page.getByRole("button", { name: "Save project" }).click();
-    }
-    await expect(page.getByText("Project saved.")).toBeVisible({
+    await expect(page.getByText("Project saved.").first()).toBeVisible({
       timeout: 10_000,
     });
     await expect(page.getByText(projectName).first()).toBeVisible({
@@ -30,16 +26,6 @@ test.describe("Projects - Delete", () => {
       .getByRole("button", { name: /delete/i })
       .first()
       .click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(2000);
-      await page
-        .getByRole("button", { name: /delete/i })
-        .first()
-        .click();
-      await page.waitForTimeout(500);
-    }
     await expect(page.getByText(projectName).first()).not.toBeVisible({
       timeout: 10_000,
     });

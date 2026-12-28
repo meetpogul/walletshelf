@@ -7,7 +7,7 @@ test.describe("Mobile Bottom Navigation", () => {
   });
 
   test("renders bottom nav with all visible links", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     const bottomNav = page.getByRole("navigation", {
       name: "Mobile Bottom Navigation",
@@ -19,14 +19,14 @@ test.describe("Mobile Bottom Navigation", () => {
   });
 
   test("navigates to transactions via bottom nav", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByRole("link", { name: "Transactions" }).click();
     await expect(page).toHaveURL(ROUTES.transactions);
   });
 
   test("navigates to budgets via bottom nav", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByRole("link", { name: "Budgets" }).click();
     await expect(page).toHaveURL(ROUTES.budgets);

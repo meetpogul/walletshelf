@@ -1,0 +1,331 @@
+# Project memory
+
+Why things are the way they are, with the evidence. Commands and rules are in
+[AGENTS.md](AGENTS.md).
+
+## Where should account balances be changed? (2026-12-26)
+
+**Evidence:** the app read the balance, changed it in code and wrote it back.
+Two devices saving at the same moment ten times stored all 20 rows but left the
+balance 10 rupees wrong. A replayed delete could also reverse a balance twice.
+
+**Decision:** the database functions `create_transaction`, `update_transaction`
+and `delete_transaction` change the row and the balance together, and a repeated
+id changes nothing. Not a trigger on `transactions`: the existing loan, recurring
+and scheduling functions already change balances, so a trigger would count twice.
+
+## Why does the savings goal lock use `for no key update`? (2026-12-26)
+
+**Evidence:** with `for update`, 12 saves linked to one goal at the same moment
+left its total at 0 and the database log filled with "deadlock detected". The
+inserts' foreign key check locks the goal row too. With `for no key update` the
+total was correct (120) and no deadlock was logged.
+
+## Why do saves have their own request limit? (2026-12-26)
+
+**Evidence:** saves shared the 120 requests a minute limit with screen loading,
+and one download is 17 requests. With two devices saving every 2.5s, only 4 of
+20 entries had reached the server while the rest queued behind 429 replies. With
+a separate `write:` allowance all 20 arrived.
+
+## Why is cached data marked as already stale? (2026-12-26)
+
+**Evidence:** `setQueryData` counts as fresh, and `staleTime` is 60s, so a page
+showed the copy stored on the device without asking the server, hiding entries
+made on another device. The copy is now set with `updatedAt: 0`.
+
+## Why is a transaction saved to the device first, even when online? (2026-12-26)
+
+**Evidence:** `navigator.onLine` is true on Wi-Fi without internet. Calling a
+server action there showed "This page couldn't load" and lost the entry.
+
+**Decision:** one path for all cases: outbox, then `/api/sync/transactions`. An
+API route rather than a server action, so entries queued before a deployment can
+still be sent after it.
+
+## How do money forms avoid recording a payment twice? (2026-12-26)
+
+**Evidence:** with the reply dropped after the server had saved, pressing Save
+again stored a loan or debt payment twice. A double tap did the same.
+
+**Decision:** the form sends a `request_id` that stays the same until a save
+succeeds, and the database function ignores an id it has already applied
+(`record_loan_payment`, `claim_request`). Accounts, budgets, goals and the
+other non-money forms do not have this yet.
+
+## What does deleting a loan or debt entry do? (2026-12-26)
+
+**Evidence:** deleting the transaction returned the money to the account but left
+the loan or debt showing the payment.
+
+**Decision:** `delete_transaction` also reverses the linked loan or debt record,
+and marks a linked scheduled event as skipped so it is not posted again. Changing
+the amount or type of such an entry is refused; delete it and record it again.
+
+## 2026-12-26: Browser tests show "Too many requests"
+
+**Question:** why do e2e specs fail with missing text, passing when run alone?
+
+**Evidence:** the app allows 120 reads a minute per user. One full page load
+makes 23 to 32 `/api` calls (many twice: the sync download plus the page's own
+query); clicking through all 8 pages makes only 13. Specs reload constantly, so
+a file, sometimes a single test, runs out. 42 failures in the first full run.
+
+Measured again 2026-12-27: one save costs 1 read, one full page reload 22, so
+a person moving between screens stays far below the limit.
+
+**Decision:** leave the limit alone. Run spec files with pauses, or one test at a
+time. Fewer calls per page load would still help (open).
+
+## 2026-12-27: How do users get editable default categories?
+
+**Question:** defaults were shared rows (`user_id` null), which nobody can edit.
+
+**Decision:** every user gets their own copy; the shared rows stay but are
+hidden per user through `category_copies`, and a trigger swaps a shared id for
+the user's copy so entries queued offline still land. Entries are repointed
+once; each move is logged in `category_moves` and
+`supabase/rollback/20261229000000_default_categories.sql` puts them back.
+
+**Evidence (local database):** 4 users; after the move, account balances and
+per-category totals were identical, 0 rows on a shared category; after
+rollback every `category_id` matched the original. The first version lacked
+`grant select` on `category_copies`, so a signed-in user could not have read any
+category: keep that grant, the categories policy reads the table as the user.
+
+**Not done:** not applied to the hosted project. Back it up first.
+
+## 2026-12-27: Popup everywhere, steps only where a form does not fit
+
+**Question:** side cards on some pages, popups on others, and long forms that
+scrolled inside a box or hid their Save button.
+
+**Decision:** every add and edit opens `FormSheet` (bottom sheet on phones,
+popup from 640px). Long forms split into Back/Next screens below 860px tall or
+640px wide (`useFormSteps`); Add Transaction below 760px. Fields are hidden,
+not removed, so Save reads all of them.
+
+**Add Transaction on small screens, as the user chose it:** screen 1 is amount,
+own number pad (`inputMode="none"`, so no phone keyboard), Paid from, date with
+arrows, and only Next. Screen 2 is category with nothing preselected, More
+options (Paid to, note) and Save.
+
+**Trap:** `{onNext ? <Button type="button"> : <Button>}` in one place reuses the
+same DOM button. `trigger()` resolves in a microtask, React redraws it as a
+submit button before the click finishes, and **Next saves the entry**. Expense
+only looked right because a missing category blocked it; income and transfer
+saved at once. Give the two buttons different `key`s. Firing events in jsdom
+does not reproduce it, so the tests check that Next is a new node, and a browser
+test counts the requests.
+
+**Pickers, chosen from drawn samples:** round category icons, "All" opens a
+searchable list on top, accounts are a one-row dropdown. Dropdowns are real
+`<select>` elements styled with `appearance: base-select`; browsers without it
+keep their own list. Chart colours are hue turns of `--primary`, checked with
+the dataviz palette validator (worst neighbouring colour-blind distance 10.0).
+
+## 2026-12-27: What stopped the app working offline?
+
+Measured on a production build with the server stopped, 1,101 transactions.
+
+- **Six of nine pages showed the Dashboard** when not opened online first. Only
+  three pages were saved, as HTML without their lazy scripts. `/precache.json`
+  is a `force-static` route that lists `.next/static` at build time (1.8 MB, 61
+  files), so no extra build step is needed. The service worker saves those files
+  and every app page after a new build, or when a page is missing.
+- **Empty lists loaded forever.** An empty store read as "never downloaded".
+  `_sync_meta.lastSyncedAt` is what tells the two apart. React Query assumes it
+  is online until an `offline` event, so a cold start offline ends in a failed
+  fetch, not a paused one.
+- **Only 1,000 transactions reached the phone**: the database caps one answer at
+  1,000 rows. `readAllRows` pages through; the order needs `id` as a tie-break.
+- **An edit form with its own address cannot be saved ahead.** The list opens
+  `/transactions?edit=id`, served by the saved list page. Other detail pages
+  (`/budgets/[id]` and the like) still need one online visit.
+
+## 2026-12-27: Keeping the free database from pausing
+
+Supabase pauses a free project after 7 days of low activity; its docs say a few
+requests a day are typically enough, with no promise. `vercel.json` calls
+`/api/health/database` daily (three one-row reads). Vercel runs crons only for
+the production deployment, so it starts once `main` has it.
+
+## 2026-12-27: Which change wins when two devices edit the same entry?
+
+Before: whichever synced last. In a two-device run an older offline edit (501)
+replaced a newer online one (502), silently. Chosen by the owner: newest edit
+wins, and say which was skipped.
+
+- Devices send the _age_ of a change (`x-edit-age-ms`), not a timestamp, so a
+  wrong phone clock does not matter. The database stores `edited_at`; a change
+  more than 5s older is refused (`newer_edit`). The margin covers network delay
+  between two quick saves.
+- `updated_at` could not be used: balance and total updates bump it, and it
+  records when a change arrived, not when it was made.
+- A trigger stamps only direct table writes (`request.path = '/<table>'`), so
+  balance shifts do not count as edits. Transactions are written by functions,
+  which check for themselves. The migration lists the app-maintained columns.
+- A deletion is final: deleting also reverses linked loan and debt payments, so
+  restoring the row alone would leave those wrong.
+- Replay moved into a server action (`replayChange`), the one place that can
+  attach the age to every database request.
+
+Verified on two browser profiles: eight conflict cases and the balance matched.
+
+## 2026-12-27: Password reset and account deletion
+
+- The reset email links to `/auth/update-password?token_hash=…`
+  (`supabase/templates/recovery.html`, pasted into the dashboard by hand). The
+  token is verified only when the new password is submitted, so a mail scanner
+  opening the link cannot use it up, and it works in any browser. Supabase's
+  default template sends `?code=`, which works only in the asking browser.
+- `delete_my_account()` removes transactions and recurring rules first: their
+  account link is `on delete restrict`, so deleting the sign-in alone fails for
+  anyone with data. Trialled with a rollback on accounts holding 360 and 1,166
+  rows: none left, no orphans.
+
+## 2026-12-27: Why did an offline save end on the "You are offline" page?
+
+**Evidence:** after sign-in the service worker needs 3 to 10 seconds to save the
+9 pages (4 saved at +3s, all 9 at +10s, on a local server). Going offline inside
+that window abandoned the save, and the page asked for it only once per app
+start, so an app left open never retried. Leaving an edit form offline then
+loaded a page that was not on the device.
+
+**Decision:** ask again whenever the network returns (`savePagesAgain`), and let
+`offline.html` reload itself on reconnect. The first seconds after a first
+sign-in still need a network.
+
+## 2026-12-27: Could a new project be built from the migrations?
+
+**Evidence:** not at first, in two ways. On an empty database the baseline failed
+with `column l.deleted_at does not exist`, because a test database patched by
+hand had hidden it. And once it did build, no migration granted the API roles
+any right on the original tables: Supabase is changing new projects to grant
+nothing by default, so every read would have been refused. Comparing columns,
+policies and functions (561, no difference) did not catch that. Rebuilt with the
+default grants revoked first, all 16 migrations apply and `authenticated` and
+`service_role` hold the same rights as on the tested database.
+
+**Decision:** grants are written out in a migration. A new table needs its own
+`grant`. Re-check from empty, comparing rights too, after any migration change.
+
+## 2026-12-27: Why are untouched fields left out of an edit?
+
+**Evidence:** editing an account wrote back the balance the form had loaded, so
+"add 100 offline, then rename the account" undid the 100. Loans (balance owed,
+next date, instalment) and goals (saved amount) had the same shape.
+
+**Decision:** the edit form sends what it was filled with (`loaded_*`), and a
+field sent unchanged is not written. Not a difference added to the balance: a
+resent difference would be applied twice.
+
+## 2026-12-27: What must a public repository not carry?
+
+**Evidence:** tracked in git were a dev server log, the Supabase CLI state folder
+(project address and database host, no password), a test login in a phase note
+and machine paths in docs. CI would have uploaded the Playwright report, whose
+traces hold the typed password and session cookies, to anyone who can see the
+repository.
+
+**Decision:** untrack the log and CLI state, replace the values with placeholders,
+do not upload the report, and blank the login in the test output CI posts. Older
+commits still hold the old values: changing the password matters more than
+rewriting history.
+
+## 2026-12-27: Where do scheduled payments run?
+
+**Question:** the only job that made entries due was a Supabase Edge Function,
+needing its own deploy, secrets and Vault setup. Can it run with the app?
+
+**Evidence:** yes. A Vercel cron calls a route that runs the app's own scheduler
+with the service role key. Against the local database one run handled 30 due
+schedules and posted one automatic payment once; a second run changed nothing.
+Doing this showed the app's auto-post read the oldest 100 events of any status,
+so with history nothing new would ever have posted.
+
+**Decision:** `/api/cron/finance-schedules`, daily. The Edge Function stays only
+for phone push alerts, which the route does not send.
+
+## 2026-12-28: What does the app do when Supabase cannot be reached?
+
+**Question:** does an outage, a paused project or a slow service mislead people?
+
+**Evidence** (local stack, API gateway container stopped):
+
+- Before: an idle app kept saying "Synced" or asked "Sign in again", because a
+  failed sign-in check was treated as no sign-in. No request had a time limit.
+- An entry saved during the outage stayed on the device and was stored exactly
+  once afterwards, before and after the change.
+- With the token expired (100 s lifetime for the test), pages still opened, the
+  API answered 503 and the bar said "Can't reach the server".
+- An idle app notices in up to about 80 s: it syncs every 60 s and a request
+  is given 20 s. Saving something notices at once.
+
+**Decision:** 401 means signed out, 503 means unreachable, and the two are told
+apart by `isUnreachable()` (`platform/supabase/reachability.ts`): no answer,
+5xx or 402. Server requests to Supabase get 10 s, screen requests 20 s, a
+batch of saved entries 60 s, a page with a saved copy 8 s. A sync that finds
+the server unreachable retries every 10 s. Google sign-in is checked against
+`/auth/v1/settings` first, so a switched-off provider is said on our page.
+
+## 2026-12-28: What would Sentry receive from a money app?
+
+**Question:** can error reports be turned on without sending people's data?
+
+**Evidence:** `@sentry/nextjs` 11 collects user details, cookies, headers,
+request bodies and query strings unless each is switched off in
+`dataCollection`. With the settings here, and a stand-in server on this
+computer: three forced failures (browser log, uncaught browser error, the daily
+job with the database stopped) arrived; no email, amount, typed text, cookie,
+token or IP address was in anything sent.
+
+**Decision:** one scrubbing function for browser and server
+(`shared/application/error-report.ts`), no breadcrumbs, no tracing, no session
+replay. Caught failures are reported through `console.error`. Without
+`NEXT_PUBLIC_SENTRY_DSN` nothing is initialised. No source map upload, so
+browser stack traces are minified.
+
+## 2026-12-28: Was anything lost by renaming the internal names?
+
+**Question:** the app became WalletShelf; is it safe to rename the on-device
+database, keys and cookie too?
+
+**Evidence:** IndexedDB, local storage and cookies belong to one web address.
+WalletShelf is deployed to a new address with a new database, and there is no
+live data, so there was nothing saved under the old names to carry over.
+
+**Decision:** everything is renamed. After real people use it, changing
+`DB_NAME` again would leave unsynced entries behind.
+
+## 2026-12-28: Why does the offline-page browser test fail now and then?
+
+**Question:** `e2e/features/offline.spec.ts` ("offline page for uncached route")
+sometimes finds an empty page or the "not found" page. Is offline broken?
+
+**Evidence:** Playwright's `setOffline` did not reliably cut off the service
+worker: the page reported `onLine=false` while the worker still fetched the real
+404 from the server. In one repeat of seven tests, five failed. With the server
+process stopped instead, the offline page showed 3 of 3 times, and the signed-in
+dashboard, transactions and accounts pages opened 2 of 2.
+
+**Also:** `page.waitForFunction` with an `async` predicate passed at once, before
+any page was saved. Poll with `expect.poll` and `page.evaluate` instead.
+
+**Decision:** the app is not at fault. A trustworthy offline test has to stop the
+server, not flip the browser's offline switch.
+
+## 2026-12-28: How are migrations pushed to a hosted project without a Supabase login?
+
+**Question:** can the tables be created with only the database password, and do
+the old `db push` commands in SETUP.md still work?
+
+**Evidence:** Supabase CLI 3.8.0 (`@latest` that day) says of `db push`: "Local
+by default. Pass --remote". So the old hosted commands, without `--remote`, aimed
+at the local database. `db push --remote=<connection string>` against an empty
+local database listed 16 migrations, applied all 16 and left 26 public tables; a
+second dry run from PowerShell said up to date. CLI 2.108.0 named the same
+option `--db-url`.
+
+**Decision:** SETUP.md pins 3.8.0 and passes `--remote` with `SUPABASE_DB_URL`
+from `.env`. Not yet run against a hosted project.

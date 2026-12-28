@@ -103,8 +103,12 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
           </div>
         ) : (
           <Empty
-            description="Expenses linked to this project will appear here."
-            title="No project spending"
+            description={
+              project.partial
+                ? "This shows once everything has loaded."
+                : "Expenses linked to this project will appear here."
+            }
+            title={project.partial ? "Not loaded yet" : "No project spending"}
           />
         )}
       </section>

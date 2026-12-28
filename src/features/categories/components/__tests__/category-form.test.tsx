@@ -54,7 +54,7 @@ describe("CategoryFormContainer", () => {
   it("renders create defaults", { timeout: 15000 }, () => {
     render(<CategoryFormContainer />);
 
-    expect(screen.getByLabelText("Icon")).toHaveValue("");
+    expect(screen.getByRole("radio", { name: "Other" })).toBeChecked();
     expect(screen.getByLabelText("Name")).toHaveValue("");
     expect(screen.getByLabelText("Type")).toHaveValue("expense");
     expect(
@@ -65,7 +65,8 @@ describe("CategoryFormContainer", () => {
   it("renders edit values", () => {
     render(<CategoryFormContainer category={categoriesFixture[1]} />);
 
-    expect(screen.getByLabelText("Icon")).toHaveValue("MI");
+    // An old two-letter icon is read from the name instead.
+    expect(screen.getByRole("radio", { name: "Other" })).toBeChecked();
     expect(screen.getByLabelText("Name")).toHaveValue("Miscellaneous");
     expect(screen.getByLabelText("Type")).toHaveValue("both");
     expect(

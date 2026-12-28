@@ -33,6 +33,7 @@ export function validateTransactionForm(
       type: stringFromFormData(formData, "type"),
       amount: stringFromFormData(formData, "amount"),
       account_id: stringFromFormData(formData, "account_id"),
+      to_account_id: stringFromFormData(formData, "to_account_id"),
       category_id: stringFromFormData(formData, "category_id"),
       date: stringFromFormData(formData, "date"),
       merchant_name: stringFromFormData(formData, "merchant_name"),

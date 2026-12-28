@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -40,6 +41,7 @@ export function ProjectForm({
   submitFormData,
 }: ProjectFormProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -59,7 +61,7 @@ export function ProjectForm({
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-3"
       onSubmit={handleSubmit(submitFormData)}
       ref={formRef}
     >
@@ -83,16 +85,16 @@ export function ProjectForm({
           {...register("budget")}
         />
       </FormField>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <FormField
           error={errors.start_date?.message ?? state.fieldErrors?.start_date}
           htmlFor="project_start_date"
           label="Starts"
         >
-          <Input
+          <FormDateInput
+            control={control}
+            name="start_date"
             id="project_start_date"
-            type="date"
-            {...register("start_date")}
           />
         </FormField>
         <FormField
@@ -100,10 +102,14 @@ export function ProjectForm({
           htmlFor="project_end_date"
           label="Ends"
         >
-          <Input id="project_end_date" type="date" {...register("end_date")} />
+          <FormDateInput
+            control={control}
+            name="end_date"
+            id="project_end_date"
+          />
         </FormField>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <FormField htmlFor="project_icon" label="Icon">
           <Input
             id="project_icon"

@@ -37,7 +37,7 @@ sequenceDiagram
 
 #### Proposed Changes
 
-1. **[`actions.ts`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/server/actions.ts)**
+1. **[`actions.ts`](/src/features/auth/server/actions.ts)**
    - Create a new server action `resetPasswordAction(formData: FormData): Promise<ActionState>`:
 
      ```ts
@@ -109,12 +109,12 @@ sequenceDiagram
      }
      ```
 
-2. **[`auth-form.tsx`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/components/auth-form.tsx)**
+2. **[`auth-form.tsx`](/src/features/auth/components/auth-form.tsx)**
    - Add `"forgot_password"` to the local `mode` state (`signin` | `signup` | `forgot_password`).
    - Render a toggle trigger below the form: `"Forgot password?"` which sets mode to `forgot_password`.
    - Update submit action conditional check: If mode is `forgot_password`, submit using `resetPasswordAction`.
 
-3. **[`settings-view.tsx`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/settings/settings-view.tsx)**
+3. **[`settings-view.tsx`](/src/app/settings/settings-view.tsx)**
    - Add a "Security" section inside the Card or in a new Card.
    - Render a secure "Change Password" form displaying a Password input and a Confirm Password input.
    - **Password Strength Indicators**: Render a real-time progress bar detailing password strength (e.g. Weak, Medium, Strong) based on character types and entropy rules.
@@ -128,7 +128,7 @@ To improve mobile usability and prevent typos, all password fields must feature 
 
 #### Proposed Component
 
-Create a new file **[`password-input.tsx`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/ui/password-input.tsx)**:
+Create a new file **[`password-input.tsx`](/src/components/ui/password-input.tsx)**:
 
 ```tsx
 "use client";
@@ -247,7 +247,7 @@ To avoid duplicate submissions, double entries, and race conditions, we implemen
 
 ### A. Core Action Form Guard
 
-Our base **[`OfflineActionForm`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/components/ui/offline-action-form.tsx)** already disables its children via `fieldset` disabling when `submitting` or `pending` is active.
+Our base **[`OfflineActionForm`](/src/components/ui/offline-action-form.tsx)** already disables its children via `fieldset` disabling when `submitting` or `pending` is active.
 
 ```tsx
 function OfflineFormContent({
@@ -323,7 +323,7 @@ export function useTransitionGuard<TArgs extends unknown[]>(
 
 ### Question 1: Change Password Form Placement
 
-- **Option A (Settings View Consolidation)**: Embed the "Change Password" form fields directly within the main Profile card in [`settings-view.tsx`](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/settings/settings-view.tsx).
+- **Option A (Settings View Consolidation)**: Embed the "Change Password" form fields directly within the main Profile card in [`settings-view.tsx`](/src/app/settings/settings-view.tsx).
   _Pros_: Keeps settings centralized on a single screen; fast to access.
   _Cons_: Clutters the screen when other profile attributes grow.
 - **Option B (Separate Route / Page)**: Dedicate a clean route at `/settings/change-password` containing only the security update form.

@@ -5,23 +5,42 @@ import {
   BellIcon,
   CheckCheckIcon,
   CheckIcon,
+  HandCoinsIcon,
+  LandmarkIcon,
+  PercentIcon,
+  ReceiptTextIcon,
+  RepeatIcon,
   RotateCcwIcon,
+  TriangleAlertIcon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
 import { OfflineActionForm } from "@/components/ui/offline-action-form";
-import { formatDate } from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
 
+import {
+  notificationHref,
+  readableBody,
+  sentOn,
+} from "../domain/notification-text";
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
   retryNotificationAction,
 } from "../server/actions";
 
-import type { Notification } from "../domain/types";
+import type { Notification, NotificationType } from "../domain/types";
+
+const ICONS: Partial<Record<NotificationType, typeof BellIcon>> = {
+  debt_repayment: HandCoinsIcon,
+  interest_accrual: PercentIcon,
+  loan_emi: LandmarkIcon,
+  overdue: TriangleAlertIcon,
+  recurring_bill: ReceiptTextIcon,
+  subscription_renewal: RepeatIcon,
+};
 
 export function NotificationCenter({
   notifications,
@@ -35,13 +54,13 @@ export function NotificationCenter({
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-semibold">Notifications</h2>
-            {unreadCount > 0 ? <Badge>{unreadCount} unread</Badge> : null}
+            {unreadCount > 0 ? <Badge>{unreadCount} new</Badge> : null}
           </div>
           <p className="text-muted-foreground text-sm">
-            Push delivery can fail; this in-app history remains authoritative.
+            Reminders stay listed here even if a phone alert does not arrive.
           </p>
         </div>
         {unreadCount > 0 ? (
@@ -51,7 +70,7 @@ export function NotificationCenter({
             invalidateKeys={[["notifications"]]}
             store="notifications"
           >
-            <Button size="sm" type="submit" variant="outline">
+            <Button className="min-h-11" type="submit" variant="outline">
               <CheckCheckIcon data-icon="inline-start" />
               Read all
             </Button>
@@ -64,80 +83,12 @@ export function NotificationCenter({
           title="No notifications"
         />
       ) : (
-        <div className="border-border divide-y overflow-hidden rounded-lg border">
+        <div className="border-border divide-y overflow-hidden rounded-xl border">
           {notifications.map((notification) => (
-            <article
-              className={cn(
-                "bg-card flex gap-3 p-3",
-                !notification.is_read && "bg-primary/5",
-              )}
+            <NotificationItem
               key={notification.id}
-            >
-              <div className="bg-muted mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full">
-                <BellIcon className="size-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3
-                    className={cn(
-                      "text-sm",
-                      !notification.is_read && "font-semibold",
-                    )}
-                  >
-                    {notification.title}
-                  </h3>
-                  <Badge>{notification.status}</Badge>
-                </div>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {notification.body}
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-3">
-                  <span className="text-muted-foreground text-xs">
-                    {formatDate(notification.created_at.slice(0, 10))}
-                  </span>
-                  {notification.related_entity_type ? (
-                    <Link
-                      className="text-primary text-xs font-medium"
-                      href={notificationHref(notification)}
-                    >
-                      Open in Finance
-                    </Link>
-                  ) : null}
-                  {notification.status === "failed" ? (
-                    <OfflineActionForm
-                      action={retryNotificationAction}
-                      actionName="retryNotificationAction"
-                      invalidateKeys={[["notifications"]]}
-                      store="notifications"
-                    >
-                      <input name="id" type="hidden" value={notification.id} />
-                      <Button size="sm" type="submit" variant="ghost">
-                        <RotateCcwIcon data-icon="inline-start" />
-                        Queue retry
-                      </Button>
-                    </OfflineActionForm>
-                  ) : null}
-                </div>
-              </div>
-              {!notification.is_read ? (
-                <OfflineActionForm
-                  action={markNotificationReadAction}
-                  actionName="markNotificationReadAction"
-                  invalidateKeys={[["notifications"]]}
-                  store="notifications"
-                >
-                  <input name="id" type="hidden" value={notification.id} />
-                  <Button
-                    aria-label="Mark notification read"
-                    size="icon"
-                    type="submit"
-                    variant="ghost"
-                  >
-                    <CheckIcon />
-                  </Button>
-                </OfflineActionForm>
-              ) : null}
-            </article>
+              notification={notification}
+            />
           ))}
         </div>
       )}
@@ -145,17 +96,85 @@ export function NotificationCenter({
   );
 }
 
-function notificationHref(notification: Notification) {
-  const id = notification.related_entity_id;
+function NotificationItem({ notification }: { notification: Notification }) {
+  const Icon = ICONS[notification.type] ?? BellIcon;
+  const unread = !notification.is_read;
 
-  if (notification.related_entity_type === "loan" && id) {
-    return `/advanced-finance/loans/${id}`;
-  }
-  if (notification.related_entity_type === "debt") {
-    return "/advanced-finance?section=debts";
-  }
-  if (notification.related_entity_type === "subscription") {
-    return "/advanced-finance?section=subscriptions";
-  }
-  return "/advanced-finance?section=schedules";
+  return (
+    <article className={cn("bg-card flex gap-3 p-3", unread && "bg-primary/5")}>
+      <div
+        className={cn(
+          "mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full",
+          notification.type === "overdue"
+            ? "bg-warning/10 text-warning"
+            : "bg-muted",
+        )}
+      >
+        <Icon aria-hidden="true" className="size-4" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <h3 className={cn("text-sm break-words", unread && "font-semibold")}>
+          {unread ? (
+            <span className="bg-primary mr-2 inline-block size-2 rounded-full align-middle">
+              <span className="sr-only">New</span>
+            </span>
+          ) : null}
+          {notification.title}
+        </h3>
+        <p className="text-muted-foreground mt-1 text-sm break-words">
+          {readableBody(notification.body)}
+        </p>
+        <div className="flex flex-wrap items-center gap-x-4">
+          <span className="text-muted-foreground text-xs">
+            {sentOn(notification.created_at)}
+          </span>
+          {notification.related_entity_type ? (
+            <Link
+              className="text-primary inline-flex min-h-11 items-center text-sm font-semibold"
+              href={notificationHref(notification)}
+            >
+              Open
+            </Link>
+          ) : null}
+          {notification.status === "failed" ? (
+            <OfflineActionForm
+              action={retryNotificationAction}
+              actionName="retryNotificationAction"
+              invalidateKeys={[["notifications"]]}
+              store="notifications"
+            >
+              <input name="id" type="hidden" value={notification.id} />
+              <Button
+                className="text-muted-foreground min-h-11 px-0"
+                type="submit"
+                variant="ghost"
+              >
+                <RotateCcwIcon data-icon="inline-start" />
+                Phone alert not sent · Try again
+              </Button>
+            </OfflineActionForm>
+          ) : null}
+        </div>
+      </div>
+      {unread ? (
+        <OfflineActionForm
+          action={markNotificationReadAction}
+          actionName="markNotificationReadAction"
+          invalidateKeys={[["notifications"]]}
+          store="notifications"
+        >
+          <input name="id" type="hidden" value={notification.id} />
+          <Button
+            aria-label="Mark notification read"
+            className="size-11"
+            size="icon"
+            type="submit"
+            variant="ghost"
+          >
+            <CheckIcon />
+          </Button>
+        </OfflineActionForm>
+      ) : null}
+    </article>
+  );
 }

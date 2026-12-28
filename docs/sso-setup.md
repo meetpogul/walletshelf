@@ -1,6 +1,6 @@
 # Supabase SSO (OAuth) Setup Guide
 
-This guide covers the manual steps required to set up Google and GitHub Social Sign-On (SSO) for the Expense Manager application in the Supabase Dashboard.
+This guide covers the manual steps required to set up Google and GitHub Social Sign-On (SSO) for the WalletShelf application in the Supabase Dashboard.
 
 ## 1. Get OAuth Credentials
 

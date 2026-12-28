@@ -7,7 +7,10 @@ type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 export class SupabaseDebtRepository implements DebtRepository {
   constructor(private readonly supabase: SupabaseClient) {}
 
-  async create(input: DebtInput & { userId: string }) {
+  async create(
+    input: DebtInput & { userId: string },
+    requestId: string | null = null,
+  ) {
     const { error } = await this.supabase.rpc("create_debt_account", {
       p_account_id: input.accountId,
       p_amount: input.amount,
@@ -23,6 +26,7 @@ export class SupabaseDebtRepository implements DebtRepository {
       p_repayment_frequency: input.repaymentFrequency,
       p_repayment_interval_days: input.repaymentIntervalDays,
       p_repayment_start_date: input.repaymentStartDate,
+      p_request_id: requestId,
       p_type: input.type,
     });
 
@@ -73,7 +77,7 @@ export class SupabaseDebtRepository implements DebtRepository {
     }
   }
 
-  async recordEvent(input: DebtEventInput) {
+  async recordEvent(input: DebtEventInput, requestId: string | null = null) {
     const { error } = await this.supabase.rpc("record_debt_event", {
       p_account_id: input.accountId,
       p_allow_overpayment: input.allowOverpayment,
@@ -83,6 +87,7 @@ export class SupabaseDebtRepository implements DebtRepository {
       p_event_type: input.eventType,
       p_notes: input.notes,
       p_reduces_side: input.reducesSide,
+      p_request_id: requestId,
     });
 
     if (error) {

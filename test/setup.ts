@@ -9,12 +9,6 @@ vi.mock("@/lib/actions/use-action-invalidation", () => ({
 }));
 
 // Mock per-feature server actions so component tests never touch Supabase.
-vi.mock("@/features/transactions/server/actions", () => ({
-  createTransactionAction: vi.fn(),
-  deleteTransactionAction: vi.fn(),
-  updateTransactionAction: vi.fn(),
-}));
-
 vi.mock("@/features/accounts/server/actions", () => ({
   createAccountAction: vi.fn(),
   softDeleteAccountAction: vi.fn(),

@@ -20,7 +20,9 @@ export function mutationTransactionFromRow(
     recurring_id: row.recurring_id ? String(row.recurring_id) : null,
     savings_goal_id: row.savings_goal_id ? String(row.savings_goal_id) : null,
     project_id: row.project_id ? String(row.project_id) : null,
-    type: row.type === "income" ? "income" : "expense",
+    type:
+      row.type === "income" || row.type === "transfer" ? row.type : "expense",
+    ...(row.to_account_id ? { to_account_id: String(row.to_account_id) } : {}),
   };
 }
 
@@ -33,6 +35,9 @@ export function rowFromTransactionChanges(changes: TransactionChanges) {
     merchant_name: changes.merchant_name,
     note: changes.note,
     type: changes.type,
+    ...("to_account_id" in changes
+      ? { to_account_id: changes.to_account_id ?? null }
+      : {}),
     ...("is_recurring" in changes
       ? { is_recurring: changes.is_recurring ?? false }
       : {}),

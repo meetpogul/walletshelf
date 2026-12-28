@@ -26,8 +26,13 @@ export function useLoanRows() {
   });
 }
 
+function fromListRow(row: LoanDetail): LoanDetail {
+  return row.payments ? row : { ...row, partial: true, payments: [] };
+}
+
 export function useLoan(id: string) {
   return useIndexedDetailQuery<LoanDetail, "loans">({
+    fromCache: fromListRow,
     id,
     queryKey: ["loans", id],
     store: "loans",

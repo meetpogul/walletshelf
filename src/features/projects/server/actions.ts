@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { revalidatePath } from "next/cache";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
@@ -35,6 +37,7 @@ export async function createProjectAction(
 
     return { ok: true, message: "Project saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -65,6 +68,7 @@ export async function updateProjectAction(
 
     return { ok: true, message: "Project updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

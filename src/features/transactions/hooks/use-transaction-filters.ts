@@ -15,6 +15,7 @@
 
 export type TransactionFilters = {
   type?: string;
+  accountId?: string;
   categoryId?: string;
   from?: string;
   to?: string;
@@ -33,6 +34,7 @@ export function parseTransactionFilters(
     ...(params.category && params.category !== "all"
       ? { categoryId: params.category }
       : {}),
+    ...(params.account ? { accountId: params.account } : {}),
     ...(params.from ? { from: params.from } : {}),
     ...(params.to ? { to: params.to } : {}),
   };

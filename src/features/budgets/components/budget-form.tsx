@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -24,6 +25,7 @@ import {
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 
+import { todayInputValue } from "@/features/transactions/domain/format";
 import type { Budget } from "@/features/budgets/domain/types";
 import type { Category } from "@/features/categories/domain/types";
 
@@ -48,6 +50,7 @@ export function BudgetForm({
   submitFormData,
 }: BudgetFormProps) {
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -59,7 +62,7 @@ export function BudgetForm({
       end_date: budget?.end_date ?? "",
       is_active: budget?.is_active ?? true,
       period: budget?.period ?? "monthly",
-      start_date: budget?.start_date ?? new Date().toISOString().slice(0, 10),
+      start_date: budget?.start_date ?? todayInputValue(),
     },
   });
   const expenseCategories = categories.filter(
@@ -101,7 +104,6 @@ export function BudgetForm({
           <option value="">Overall spending</option>
           {expenseCategories.map((category) => (
             <option key={category.id} value={category.id}>
-              {category.icon ? `${category.icon} ` : ""}
               {category.name}
             </option>
           ))}
@@ -130,13 +132,13 @@ export function BudgetForm({
           htmlFor="start_date"
           label="Starts"
         >
-          <Input
+          <FormDateInput
+            control={control}
+            name="start_date"
             id="start_date"
-            type="date"
             aria-invalid={
               !!(errors.start_date ?? state.fieldErrors?.start_date)
             }
-            {...register("start_date")}
           />
         </FormField>
       </div>
@@ -145,11 +147,11 @@ export function BudgetForm({
         htmlFor="end_date"
         label="Ends"
       >
-        <Input
+        <FormDateInput
+          control={control}
+          name="end_date"
           id="end_date"
-          type="date"
           aria-invalid={!!(errors.end_date ?? state.fieldErrors?.end_date)}
-          {...register("end_date")}
         />
       </FormField>
       <label className="flex items-center gap-2 text-sm">

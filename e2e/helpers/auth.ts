@@ -29,7 +29,10 @@ export async function loginAsTestUser(page: Page) {
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).last().click();
   await page.waitForTimeout(2_000);
-  await page.goto("/", { waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.goto("/dashboard", {
+    waitUntil: "domcontentloaded",
+    timeout: 30_000,
+  });
   await page.waitForURL((url) => !url.pathname.startsWith("/auth/login"), {
     timeout: 30_000,
   });

@@ -10,15 +10,17 @@ export function useActionInvalidation(
   keys: readonly unknown[][],
 ) {
   const queryClient = useQueryClient();
-  const prevOk = useRef(state.ok);
+  // Each result is a new object. Comparing `ok` alone would miss every
+  // successful save after the first one in the same form.
+  const handled = useRef(state);
 
   useEffect(() => {
-    if (state.ok && !prevOk.current) {
-      for (const key of keys) {
-        queryClient.invalidateQueries({ queryKey: key });
-      }
-    }
+    if (handled.current === state) return;
+    handled.current = state;
+    if (!state.ok) return;
 
-    prevOk.current = state.ok;
-  }, [keys, queryClient, state.ok]);
+    for (const key of keys) {
+      queryClient.invalidateQueries({ queryKey: key });
+    }
+  }, [keys, queryClient, state]);
 }

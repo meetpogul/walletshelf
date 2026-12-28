@@ -1,18 +1,21 @@
 /// <reference lib="webworker" />
 
-const CACHE_VERSION = "v4";
+const CACHE_VERSION = "v9";
 const STATIC_CACHE = `static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
+// Pages saved ahead of time. The "runtime-" start gets them cleared on sign-out.
+const PAGE_CACHE = `runtime-pages-${CACHE_VERSION}`;
 const OFFLINE_URL = "/offline.html";
-const APP_SCOPE = "/";
+// The list of this build's scripts, styles and fonts.
+const ASSET_LIST_URL = "/precache.json";
+// The signed-in home; "/" is the public landing page.
+const APP_HOME = "/dashboard";
 
 const STATIC_ASSETS = [
   OFFLINE_URL,
   "/manifest.json",
-  "/icons/icon-180.png",
   "/icons/icon-192.png",
-  "/icons/icon-384.png",
-  "/icons/icon-512.png",
+  "/icons/badge-96.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -68,6 +71,10 @@ self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") {
     self.skipWaiting();
   }
+
+  if (event.data?.type === "WARM_PAGES") {
+    event.waitUntil(warmApp(event.data.urls ?? []));
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -88,6 +95,11 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirstWithFallback(request, event.preloadResponse));
+    return;
+  }
+
+  // Always asked of the server: it is how a new build is noticed.
+  if (url.pathname === ASSET_LIST_URL) {
     return;
   }
 
@@ -113,14 +125,14 @@ self.addEventListener("push", (event) => {
   const payload = parsePushPayload(event);
   const notification = payload.notification ?? payload;
   const data = { ...(payload.data ?? {}), ...(notification.data ?? {}) };
-  const title = notification.title ?? "Expense Manager";
+  const title = notification.title ?? "WalletShelf";
 
   event.waitUntil(
     self.registration.showNotification(title, {
       body: notification.body,
       data,
       icon: notification.icon ?? "/icons/icon-192.png",
-      badge: notification.badge ?? "/icons/icon-192.png",
+      badge: notification.badge ?? "/icons/badge-96.png",
       tag: notification.tag ?? data.scheduledEventId,
     }),
   );
@@ -130,7 +142,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
   const targetUrl = new URL(
-    event.notification.data?.url ?? APP_SCOPE,
+    event.notification.data?.url ?? APP_HOME,
     self.location.origin,
   ).href;
 
@@ -164,13 +176,15 @@ async function deleteOldCaches() {
 
   await Promise.all(
     keys
-      .filter((key) => ![STATIC_CACHE, RUNTIME_CACHE].includes(key))
+      .filter((key) => ![STATIC_CACHE, RUNTIME_CACHE, PAGE_CACHE].includes(key))
       .map((key) => caches.delete(key)),
   );
 }
 
 async function cacheFirst(request) {
-  const cached = await caches.match(request);
+  // Build files carry their content in their name, so a query changes nothing.
+  const hashed = new URL(request.url).pathname.startsWith("/_next/static/");
+  const cached = await caches.match(request, { ignoreSearch: hashed });
 
   if (cached) {
     return cached;
@@ -192,7 +206,31 @@ async function cacheFirst(request) {
   }
 }
 
-async function networkFirstWithFallback(request, preloadResponsePromise) {
+// A connection that never answers must not leave a saved page unopened.
+const SLOW_NETWORK_MS = 8000;
+
+function withTimeLimit(promise, ms) {
+  let timer;
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Network too slow")), ms);
+  });
+
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer));
+}
+
+async function savedPage(request) {
+  const url = new URL(request.url);
+  const pages = await caches.open(PAGE_CACHE);
+  // The copy saved on the last start is from the current build. A page's
+  // filters are read from the address, so one copy serves them all.
+  return (
+    (await pages.match(url.pathname, { ignoreVary: true })) ||
+    (await caches.match(request)) ||
+    (url.pathname === "/" ? await pages.match(APP_HOME) : undefined)
+  );
+}
+
+async function fromNetwork(request, preloadResponsePromise) {
   // 1. Try navigation preload if available
   try {
     if (preloadResponsePromise) {
@@ -212,31 +250,31 @@ async function networkFirstWithFallback(request, preloadResponsePromise) {
   }
 
   // 2. Try normal network fetch
+  const response = await fetch(request);
+
+  if (isCacheable(response)) {
+    await putRuntimeResponse(request, response);
+  }
+
+  return response;
+}
+
+async function networkFirstWithFallback(request, preloadResponsePromise) {
+  const saved = await savedPage(request);
+
   try {
-    const response = await fetch(request);
-
-    if (isCacheable(response)) {
-      await putRuntimeResponse(request, response);
-    }
-
-    return response;
+    const network = fromNetwork(request, preloadResponsePromise);
+    // With nothing saved there is nothing better to do than wait.
+    return await (saved ? withTimeLimit(network, SLOW_NETWORK_MS) : network);
   } catch (error) {
     console.log("Network fetch failed, trying cache:", error);
 
-    // 3. Network failed (offline), try cache fallback
-    const cached =
-      (await caches.match(request)) ||
-      (await caches.match(APP_SCOPE)) ||
-      (await caches.match(OFFLINE_URL));
+    // 3. Network failed (offline) or too slow: the saved copy, else the
+    // offline page.
+    const cached = saved || (await caches.match(OFFLINE_URL));
 
     if (cached) {
       return cached;
-    }
-
-    // 4. If nothing in cache, return the offline fallback page
-    const offlineResponse = await caches.match(OFFLINE_URL);
-    if (offlineResponse) {
-      return offlineResponse;
     }
 
     // Fallback to a basic fallback response if even offline.html is missing
@@ -267,6 +305,77 @@ async function staleWhileRevalidate(request) {
     });
 
   return cached || networkFetch;
+}
+
+// Saves the whole app after a start with a network, so that pages and forms
+// never opened before work without one.
+async function warmApp(paths) {
+  try {
+    const response = await fetch(ASSET_LIST_URL, { cache: "no-store" });
+    if (!response.ok) return;
+
+    const { assets } = await response.json();
+    const cache = await caches.open(STATIC_CACHE);
+    const previous = await cache.match(ASSET_LIST_URL);
+    const last = previous ? await previous.json() : { assets: [], older: [] };
+    const changed = last.assets.join() !== assets.join();
+
+    await saveFiles(cache, assets);
+    await savePages(paths, changed);
+
+    // One earlier build is kept, for a tab that is still running it.
+    const older = changed ? last.assets : last.older;
+    await dropFiles(cache, new Set([...assets, ...older]));
+
+    // Written last, so an interrupted save is done again on the next start.
+    await cache.put(
+      ASSET_LIST_URL,
+      new Response(JSON.stringify({ assets, older })),
+    );
+  } catch {
+    // No network: the next start tries again.
+  }
+}
+
+async function saveFiles(cache, urls) {
+  const saved = new Set(
+    (await cache.keys()).map((request) => new URL(request.url).pathname),
+  );
+
+  for (const url of urls) {
+    if (saved.has(url)) continue;
+    const response = await fetch(url);
+    if (isCacheable(response)) await cache.put(url, response);
+  }
+}
+
+// A page's HTML only changes with a build, so it is fetched again then, or when
+// it is missing, as after a sign-out.
+async function savePages(paths, all) {
+  const cache = await caches.open(PAGE_CACHE);
+
+  for (const path of paths) {
+    const url = new URL(path, self.location.origin);
+    if (url.origin !== self.location.origin) continue;
+    if (!all && (await cache.match(url.pathname, { ignoreVary: true }))) {
+      continue;
+    }
+
+    const response = await fetch(new Request(url));
+    // A redirect means signed out: that page must not be saved as this one.
+    if (isCacheable(response) && !response.redirected) {
+      await cache.put(url.pathname, response);
+    }
+  }
+}
+
+async function dropFiles(cache, keep) {
+  for (const request of await cache.keys()) {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith("/_next/static/") && !keep.has(pathname)) {
+      await cache.delete(request);
+    }
+  }
 }
 
 async function networkOnly(request) {

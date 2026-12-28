@@ -1,7 +1,23 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { signInOrSignUpAction, signOutAction } from "../actions";
+import {
+  signInOrSignUpAction,
+  signInWithGoogleAction,
+  signOutAction,
+} from "../actions";
 
 vi.unmock("@/features/auth/server/actions");
+
+const { mockCookieSet, mockCookieDelete } = vi.hoisted(() => ({
+  mockCookieSet: vi.fn(),
+  mockCookieDelete: vi.fn(),
+}));
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn().mockResolvedValue({
+    set: mockCookieSet,
+    delete: mockCookieDelete,
+  }),
+}));
 
 const { mockSignIn, mockSignUp, mockSignOut } = vi.hoisted(() => ({
   mockSignIn: vi.fn(),
@@ -17,6 +33,13 @@ vi.mock("@/platform/supabase/server", () => ({
       signOut: mockSignOut,
     },
   }),
+}));
+
+const { mockGoogle } = vi.hoisted(() => ({ mockGoogle: vi.fn() }));
+
+vi.mock("@/platform/supabase/reachability", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isGoogleSignInAvailable: mockGoogle,
 }));
 
 const redirectError = new Error("NEXT_REDIRECT");
@@ -60,7 +83,10 @@ describe("auth server actions", () => {
     });
 
     it("signs in successfully and redirects", async () => {
-      mockSignIn.mockResolvedValueOnce({ error: null });
+      mockSignIn.mockResolvedValueOnce({
+        data: { user: { id: "user-1" } },
+        error: null,
+      });
 
       await expect(
         signInOrSignUpAction(
@@ -68,6 +94,11 @@ describe("auth server actions", () => {
           form({ email: "test@test.com", password: "pass" }),
         ),
       ).rejects.toThrow("NEXT_REDIRECT");
+      expect(mockCookieSet).toHaveBeenCalledWith(
+        "ws-uid",
+        "user-1",
+        expect.any(Object),
+      );
 
       expect(mockSignIn).toHaveBeenCalledWith({
         email: "test@test.com",
@@ -152,11 +183,60 @@ describe("auth server actions", () => {
   });
 
   describe("signOutAction", () => {
-    it("signs out and redirects to login", async () => {
+    it("signs out and forgets the device user", async () => {
       mockSignOut.mockResolvedValueOnce({ error: null });
 
-      await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT");
+      await signOutAction();
+
       expect(mockSignOut).toHaveBeenCalled();
+      expect(mockCookieDelete).toHaveBeenCalledWith("ws-uid");
     });
+  });
+});
+
+describe("when sign-in cannot go ahead", () => {
+  const google = /Google sign-in isn't available/;
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("says so for Google when the address is not set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
+    mockGoogle.mockResolvedValue(true);
+
+    const result = await signInWithGoogleAction();
+
+    expect(result.message).toMatch(google);
+    vi.unstubAllEnvs();
+  });
+
+  it("says so for Google when it is switched off", async () => {
+    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://app.test");
+    mockGoogle.mockResolvedValue(false);
+
+    const result = await signInWithGoogleAction();
+
+    expect(result.message).toMatch(google);
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    [{ message: "fetch failed", status: 503 }, /Couldn't reach the server/],
+    [
+      { message: "email rate limit exceeded", status: 429 },
+      /Too many attempts/,
+    ],
+    [
+      { message: "Error sending confirmation email" },
+      /couldn't send the email/,
+    ],
+  ])("words %o for the person", async (error, expected) => {
+    mockSignIn.mockResolvedValue({ error });
+
+    const result = await signInOrSignUpAction(
+      { ok: false, message: "" },
+      form({ email: "a@b.test", password: "password123", intent: "signin" }),
+    );
+
+    expect(result.message).toMatch(expected);
   });
 });

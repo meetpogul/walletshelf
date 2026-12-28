@@ -1,18 +1,12 @@
 import { MetadataRoute } from "next";
 
+import { siteUrl } from "@/shared/constants/site";
+
 export const dynamic = "force-static";
 
+// Only the pages anyone can read without signing in.
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://expensemanager.local";
-
-  return [
-    {
-      url: `${baseUrl}`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    // Add other routes here as they get created, e.g., features, pricing, etc.
-  ];
+  return ["/", "/privacy", "/terms"].map((path) => ({
+    url: `${siteUrl()}${path}`,
+  }));
 }

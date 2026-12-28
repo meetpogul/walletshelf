@@ -1,15 +1,7 @@
-import { Money } from "@/shared/domain/value-objects";
-import { numberFromNumeric } from "@/platform/supabase/normalize";
+import { mutationTransactionFromRow } from "./transaction-row.mapper";
 
-import {
-  mutationTransactionFromRow,
-  rowFromNewTransaction,
-  rowFromTransactionChanges,
-} from "./transaction-row.mapper";
-
-import type { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import type { createClient } from "@/platform/supabase/server";
-import type { TransactionUnitOfWork } from "../application/ports";
+import type { TransactionStore } from "../application/ports";
 import type {
   NewTransaction,
   TransactionChanges,
@@ -18,46 +10,34 @@ import type {
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
-export class SupabaseTransactionRepository implements TransactionUnitOfWork {
+// Database errors that resending the same change cannot fix: bad data,
+// a missing row, or no permission.
+const PERMANENT_CODES = /^(22|23|42501|P0001|P0002)/;
+
+export class TransactionWriteError extends Error {
+  readonly permanent: boolean;
+
+  constructor(message: string, code: string | undefined) {
+    super(message);
+    this.name = "TransactionWriteError";
+    this.permanent = PERMANENT_CODES.test(code ?? "");
+  }
+}
+
+export class SupabaseTransactionRepository implements TransactionStore {
   constructor(private readonly supabase: SupabaseClient) {}
 
-  async getAccountBalance(accountId: AccountId) {
-    const { data, error } = await this.supabase
-      .from("accounts")
-      .select("balance")
-      .eq("id", accountId.value)
-      .single();
+  async createTransaction(transaction: NewTransaction) {
+    const { data, error } = await this.supabase.rpc("create_transaction", {
+      p_id: transaction.id ?? null,
+      ...formColumns(transaction),
+    });
 
     if (error) {
-      throw new Error(error.message);
+      throw new TransactionWriteError(error.message, error.code);
     }
 
-    return Money.from(numberFromNumeric(data.balance));
-  }
-
-  async setAccountBalance(accountId: AccountId, balance: Money) {
-    const { error } = await this.supabase
-      .from("accounts")
-      .update({ balance: balance.amount })
-      .eq("id", accountId.value);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async insertTransaction(transaction: NewTransaction) {
-    const { data, error } = await this.supabase
-      .from("transactions")
-      .insert(rowFromNewTransaction(transaction))
-      .select("id")
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return { id: String(data.id) };
+    return { id: String(data) };
   }
 
   async getTransaction(transactionId: string): Promise<TransactionRecord> {
@@ -68,100 +48,52 @@ export class SupabaseTransactionRepository implements TransactionUnitOfWork {
       .single();
 
     if (error) {
-      throw new Error(error.message);
+      // PGRST116: no such row for this user.
+      throw new TransactionWriteError(
+        error.message,
+        error.code === "PGRST116" ? "P0002" : error.code,
+      );
     }
 
     return mutationTransactionFromRow(data);
   }
 
   async updateTransaction(transactionId: string, changes: TransactionChanges) {
-    const { error } = await this.supabase
-      .from("transactions")
-      .update(rowFromTransactionChanges(changes))
-      .eq("id", transactionId);
+    const { error } = await this.supabase.rpc("update_transaction", {
+      p_id: transactionId,
+      ...formColumns(changes),
+    });
 
     if (error) {
-      throw new Error(error.message);
+      throw new TransactionWriteError(error.message, error.code);
     }
   }
 
-  async softDeleteTransaction(transactionId: string, deletedAt: string) {
-    const { error } = await this.supabase
-      .from("transactions")
-      .update({ deleted_at: deletedAt })
-      .eq("id", transactionId);
+  async deleteTransaction(transactionId: string) {
+    const { error } = await this.supabase.rpc("delete_transaction", {
+      p_id: transactionId,
+    });
 
     if (error) {
-      throw new Error(error.message);
+      throw new TransactionWriteError(error.message, error.code);
     }
   }
+}
 
-  async restoreTransaction(
-    transactionId: string,
-    transaction: TransactionRecord,
-  ) {
-    const { error } = await this.supabase
-      .from("transactions")
-      .update({
-        ...rowFromTransactionChanges({
-          account_id: transaction.account_id,
-          amount: transaction.amount,
-          category_id: transaction.category_id,
-          date: transaction.date,
-          merchant_name: transaction.merchant_name,
-          note: transaction.note,
-          project_id: transaction.project_id,
-          savings_goal_id: transaction.savings_goal_id,
-          type: transaction.type,
-        }),
-        deleted_at: transaction.deleted_at ?? null,
-      })
-      .eq("id", transactionId);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-  }
-
-  async recalculateGoalCurrentAmount(goalId: string) {
-    const { data, error } = await this.supabase
-      .from("transactions")
-      .select("amount")
-      .eq("savings_goal_id", goalId)
-      .eq("type", "income")
-      .is("deleted_at", null);
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    const currentAmount = (data ?? []).reduce(
-      (total: number, row: { amount: unknown }) =>
-        total + Number(row.amount ?? 0),
-      0,
-    );
-    const { data: goal, error: goalError } = await this.supabase
-      .from("savings_goals")
-      .select("target_amount")
-      .eq("id", goalId)
-      .single();
-
-    if (goalError) {
-      throw new Error(goalError.message);
-    }
-
-    const { error: updateError } = await this.supabase
-      .from("savings_goals")
-      .update({
-        current_amount: currentAmount,
-        is_achieved: currentAmount >= Number(goal.target_amount ?? 0),
-      })
-      .eq("id", goalId);
-
-    if (updateError) {
-      throw new Error(updateError.message);
-    }
-
-    return currentAmount;
-  }
+function formColumns(changes: TransactionChanges) {
+  return {
+    p_account_id: changes.account_id,
+    p_amount: changes.amount,
+    p_category_id: changes.category_id,
+    p_date: changes.date,
+    p_merchant_name: changes.merchant_name,
+    p_note: changes.note,
+    p_project_id: changes.project_id ?? null,
+    p_savings_goal_id: changes.savings_goal_id ?? null,
+    p_type: changes.type,
+    // Sent only for transfers, so other saves also work before that migration.
+    ...(changes.to_account_id
+      ? { p_to_account_id: changes.to_account_id }
+      : {}),
+  };
 }

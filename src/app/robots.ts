@@ -1,17 +1,13 @@
 import { MetadataRoute } from "next";
 
+import { siteUrl } from "@/shared/constants/site";
+
 export const dynamic = "force-static";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://expensemanager.local";
-
   return {
-    rules: {
-      userAgent: "*",
-      allow: "/",
-      disallow: ["/api/", "/_next/"],
-    },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    // Page files stay crawlable: without them the page cannot be rendered.
+    rules: { userAgent: "*", allow: "/", disallow: "/api/" },
+    sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

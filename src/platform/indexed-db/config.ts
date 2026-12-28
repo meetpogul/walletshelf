@@ -6,6 +6,8 @@ import {
   type StoreValue as IdbStoreValue,
 } from "idb";
 
+import { claimStoredData } from "./device-data";
+
 import type { Account } from "@/features/accounts/domain/types";
 import type { BudgetWithUsage } from "@/features/budgets/domain/types";
 import type { Category } from "@/features/categories/domain/types";
@@ -31,7 +33,7 @@ import type { Subscription } from "@/features/subscriptions/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 import type { WishlistItem } from "@/features/wishlist/domain/types";
 
-export const DB_NAME = "expense-manager";
+export const DB_NAME = "walletshelf";
 export const DB_VERSION = 4;
 
 export type SyncStatus = "idle" | "syncing" | "error";
@@ -51,7 +53,10 @@ export type QueuedMutation = {
   invalidateKeys: string[][];
   store: string;
   rollbackData: unknown;
-  status: "pending" | "syncing" | "failed";
+  status: "pending" | "failed" | "applied" | "syncing";
+  // A "failed" change that was only out of date: nothing to retry.
+  skipped?: boolean;
+  userId?: string;
   createdAt: string;
   lastAttemptAt: string | null;
   attempts: number;
@@ -202,7 +207,7 @@ export function isIndexedDBSupported() {
   return typeof window !== "undefined" && "indexedDB" in window;
 }
 
-export function getDatabase() {
+export async function getDatabase() {
   if (!isIndexedDBSupported()) {
     throw new Error("IndexedDB is not available in this runtime.");
   }
@@ -270,7 +275,10 @@ export function getDatabase() {
     });
   }
 
-  return dbPromise;
+  const database = await dbPromise;
+  await claimStoredData(database);
+
+  return database;
 }
 
 export async function closeDatabase() {

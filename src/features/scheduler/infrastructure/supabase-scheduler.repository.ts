@@ -1,5 +1,3 @@
-import { Money } from "@/shared/domain/value-objects";
-import { numberFromNumeric } from "@/platform/supabase/normalize";
 import { rowFromNewTransaction } from "@/shared/infrastructure/transaction-row.mapper";
 
 import {
@@ -52,6 +50,20 @@ export class SupabaseSchedulerRepository implements SchedulerRepository {
       )
       .select("*")
       .maybeSingle();
+
+    // A rescheduled event can already sit on this date.
+    if (error?.code === "23505") {
+      const moved = await this.supabase
+        .from("scheduled_events")
+        .select("*")
+        .eq("recurring_rule_id", input.recurringRuleId)
+        .eq("due_date", input.dueDate)
+        .single();
+
+      if (moved.data) {
+        return { created: false, event: scheduledEventFromRow(moved.data) };
+      }
+    }
 
     if (error) {
       throw new Error(error.message);
@@ -279,25 +291,13 @@ export class SupabaseSchedulerRepository implements SchedulerRepository {
     }
   }
 
-  async getAccountBalance(accountId: AccountId) {
-    const { data, error } = await this.supabase
-      .from("accounts")
-      .select("balance")
-      .eq("id", accountId.value)
-      .single();
-
-    if (error) {
-      throw new Error(error.message);
-    }
-
-    return Money.from(numberFromNumeric(data.balance));
-  }
-
-  async setAccountBalance(accountId: AccountId, balance: Money) {
-    const { error } = await this.supabase
-      .from("accounts")
-      .update({ balance: balance.amount })
-      .eq("id", accountId.value);
+  // Added to the balance inside the database, so a change made on another
+  // device at the same moment is not overwritten.
+  async shiftAccountBalance(accountId: AccountId, delta: number) {
+    const { error } = await this.supabase.rpc("shift_account_balance", {
+      p_account_id: accountId.value,
+      p_delta: delta,
+    });
 
     if (error) {
       throw new Error(error.message);

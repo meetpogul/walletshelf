@@ -11,3 +11,9 @@ export const AUTH_TOGGLE_LABELS: Record<AuthMode, string> = {
   signin: "Don't have an account? Sign up",
   signup: "Already have an account? Sign in",
 };
+
+// Matches Supabase's own minimum.
+export const MIN_PASSWORD_LENGTH = 6;
+
+// Typed to confirm that an account is to be removed.
+export const DELETE_CONFIRMATION = "DELETE";

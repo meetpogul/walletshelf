@@ -319,7 +319,7 @@ describe("debt components", () => {
       />,
     );
     expect(screen.getByLabelText("Repayment amount")).toHaveValue("200");
-    expect(screen.getByLabelText("First repayment")).toHaveValue("2026-07-01");
+    expect(screen.getByLabelText("First repayment")).toHaveValue("01-07-2026");
     expect(screen.getByLabelText("Every (days)")).toHaveValue("15");
   });
 
@@ -333,5 +333,21 @@ describe("debt components", () => {
     expect(window.sessionStorage.getItem("finance-debt-advanced")).toBe(
       "closed",
     );
+  });
+
+  it("shows an archived debt as history, with nothing to change", () => {
+    renderWithQueryClient(
+      <DebtList
+        accounts={accounts}
+        debts={[{ ...debt, status: "archived" }]}
+      />,
+    );
+
+    expect(screen.getByText("Archived")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Archive debt")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Edit debt")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Record event" }),
+    ).not.toBeInTheDocument();
   });
 });

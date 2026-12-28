@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createClient } from "@/platform/supabase/server";
+import { authFailure } from "@/lib/api/auth-failure";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -14,13 +15,7 @@ export async function supabaseJson<TData>(
     const userId = authData.user?.id;
 
     if (authError || !userId) {
-      return NextResponse.json(
-        { error: "Authentication required." },
-        {
-          headers: { "Cache-Control": "no-store", Vary: "Cookie" },
-          status: 401,
-        },
-      );
+      return authFailure(authError);
     }
 
     // Rate limit check

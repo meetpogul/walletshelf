@@ -10,13 +10,15 @@ import {
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
-import { signOutAction } from "@/features/auth/server/actions";
+import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
+import { useAppUiState } from "@/lib/ui/use-app-ui-state";
 
 import { AppNav } from "./app-nav";
 import { AppDrawers } from "./app-drawers";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { ConnectivityBar } from "./connectivity-bar";
 import { SyncStatus } from "./sync-status";
+import { UpdateNotice } from "./update-notice";
 import { NotificationBell } from "@/features/scheduler/components/notification-bell";
 
 type AppShellProps = {
@@ -24,18 +26,20 @@ type AppShellProps = {
 };
 
 export function AppShell({ children }: AppShellProps) {
+  const { setTransactionDrawerOpen } = useAppUiState();
+
   return (
-    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:pb-8 md:pb-0">
+    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] md:pb-0">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
         <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:gap-4 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Link className="flex items-center gap-3" href="/">
+              <Link className="flex items-center gap-3" href="/dashboard">
                 <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                   <WalletCardsIcon />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-semibold">Expense Manager</span>
+                  <span className="text-sm font-semibold">WalletShelf</span>
                   <span className="text-muted-foreground text-xs">
                     Personal tracking
                   </span>
@@ -45,11 +49,14 @@ export function AppShell({ children }: AppShellProps) {
             </div>
             <div className="flex items-center gap-2">
               <NotificationBell />
-              <Button asChild className="hidden sm:inline-flex" size="sm">
-                <Link href="/transactions">
-                  <PlusIcon data-icon="inline-start" />
-                  Add
-                </Link>
+              <Button
+                className="hidden sm:inline-flex"
+                onClick={() => setTransactionDrawerOpen(true)}
+                size="sm"
+                type="button"
+              >
+                <PlusIcon data-icon="inline-start" />
+                Add
               </Button>
               <Button
                 asChild
@@ -68,7 +75,7 @@ export function AppShell({ children }: AppShellProps) {
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  await signOutAction();
+                  await signOutFromDevice();
                 }}
                 className="hidden md:block"
               >
@@ -85,6 +92,7 @@ export function AppShell({ children }: AppShellProps) {
           </div>
           <AppNav variant="top" />
         </header>
+        <UpdateNotice />
         {children}
       </div>
 

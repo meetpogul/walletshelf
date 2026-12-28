@@ -4,6 +4,7 @@ import {
   TEST_CATEGORY,
   TEST_EXPENSE,
 } from "../../helpers/constants";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Dashboard - Sections", () => {
   test.setTimeout(120_000);
@@ -15,74 +16,35 @@ test.describe("Dashboard - Sections", () => {
   test.beforeEach(async ({ page }) => {
     // 1. Create Account
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(accountName);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(accountName);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     // 2. Create Category
     await page.goto("/categories");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(categoryName);
     await page.getByRole("button", { name: "Save category" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(categoryName);
-      await page.getByRole("button", { name: "Save category" }).click();
-    }
-    await expect(page.getByText("Category saved.")).toBeVisible({
+    await expect(page.getByText("Category saved.").first()).toBeVisible({
       timeout: 10_000,
     });
 
     // 3. Create Transaction
-    await page.goto("/transactions");
-    await page.waitForTimeout(1500);
-    await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
-    await page.getByLabel("Merchant").fill(merchant);
-    await page
-      .locator("form")
-      .filter({ hasText: "Save transaction" })
-      .getByLabel("Category")
-      .selectOption(categoryName);
-    await page.getByRole("button", { name: "Save transaction" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Amount").fill(TEST_EXPENSE.amount);
-      await page.getByLabel("Merchant").fill(merchant);
-      await page
-        .locator("form")
-        .filter({ hasText: "Save transaction" })
-        .getByLabel("Category")
-        .selectOption(categoryName);
-      await page.getByRole("button", { name: "Save transaction" }).click();
-    }
-    await expect(page.getByText("Transaction saved.")).toBeVisible({
-      timeout: 10_000,
+    await addTransaction(page, {
+      amount: TEST_EXPENSE.amount,
+      merchant,
+      category: categoryName,
     });
   });
 
@@ -90,7 +52,7 @@ test.describe("Dashboard - Sections", () => {
     page,
   }) => {
     // Go to Dashboard
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(1500);
 
     // Verify "Recent transactions" section

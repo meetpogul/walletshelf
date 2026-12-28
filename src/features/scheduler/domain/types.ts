@@ -9,7 +9,7 @@ import type {
   SCHEDULED_EVENT_STATUSES,
 } from "./constants";
 import type { RecurringFrequency } from "@/features/recurring/domain/types";
-import type { TransactionType } from "@/features/transactions/domain/types";
+import type { EntryType } from "@/features/transactions/domain/types";
 
 export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
 export type AmountType = (typeof AMOUNT_TYPES)[number];
@@ -25,7 +25,7 @@ export type SchedulerRule = {
   user_id: string;
   account_id: string | null;
   category_id: string | null;
-  transaction_type: TransactionType;
+  transaction_type: EntryType;
   schedule_kind: ScheduleKind;
   amount_type: AmountType;
   amount: number | null;

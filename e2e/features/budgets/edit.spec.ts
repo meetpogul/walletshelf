@@ -27,19 +27,16 @@ test.describe("Budgets - Edit", () => {
     await page.waitForTimeout(1500);
     await page.getByRole("link", { name: /edit/i }).first().click();
 
+    await page.waitForURL(/edit=/);
+    // The form opens filled with the budget being edited.
+    await expect(page.getByLabel("Limit")).not.toHaveValue("");
+
     const newAmount = "15000";
     await page.getByLabel("Limit").fill(newAmount);
-    await page.getByRole("button", { name: "Save budget" }).click();
+    await page.getByRole("button", { name: "Update budget" }).click();
     await page.waitForTimeout(500);
 
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Limit").fill(newAmount);
-      await page.getByRole("button", { name: "Save budget" }).click();
-    }
-
-    await expect(page.getByText("Budget updated.")).toBeVisible({
+    await expect(page.getByText("Budget updated.").first()).toBeVisible({
       timeout: 10_000,
     });
   });

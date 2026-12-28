@@ -15,14 +15,14 @@ test.describe("Sign out", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
-    await expect(page).toHaveURL("/", { timeout: 15_000 });
+    await expect(page).toHaveURL("/dashboard", { timeout: 15_000 });
 
     // Now sign out
     await page.goto("/settings");
     await page.getByRole("button", { name: "Log out" }).click();
     await page.waitForURL("/auth/login", { timeout: 15_000 });
 
-    await page.goto("/");
+    await page.goto("/dashboard");
     await expect(page).toHaveURL(/\/auth\/login/);
   });
 });

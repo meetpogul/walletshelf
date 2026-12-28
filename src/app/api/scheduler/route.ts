@@ -15,6 +15,7 @@ import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createClient } from "@/platform/supabase/server";
 
 import type { ScheduledEventStatus } from "@/features/scheduler";
+import { authFailure } from "@/lib/api/auth-failure";
 
 const schedulerPostSchema = z.object({
   action: z
@@ -64,13 +65,7 @@ export async function POST(request: Request) {
     const userId = authData.user?.id;
 
     if (authError || !userId) {
-      return NextResponse.json(
-        { error: "Authentication required." },
-        {
-          headers: { "Cache-Control": "no-store", Vary: "Cookie" },
-          status: 401,
-        },
-      );
+      return authFailure(authError);
     }
 
     const limit = checkRateLimit(userId);

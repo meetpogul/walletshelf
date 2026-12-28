@@ -11,7 +11,7 @@ type FinancialHealthProps = {
 
 const bandClasses: Record<ScoreBand, string> = {
   excellent: "border-primary/20 bg-primary/10 text-primary",
-  fair: "border-amber-500/20 bg-amber-500/10 text-amber-700",
+  fair: "border-warning/20 bg-warning/10 text-warning",
   good: "border-primary/20 bg-primary/10 text-primary",
   needs_attention: "border-destructive/20 bg-destructive/10 text-destructive",
 };

@@ -1,6 +1,9 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
@@ -28,11 +31,13 @@ export async function createDebtAction(
     await new CreateDebtUseCase(new SupabaseDebtRepository(supabase)).execute(
       parsed.data,
       userId,
+      requestIdFrom(formData),
     );
     revalidateFinancePaths();
 
     return actionSuccess("Debt saved.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -64,6 +69,7 @@ export async function updateDebtAction(
 
     return actionSuccess("Debt updated.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );
@@ -84,11 +90,12 @@ export async function recordDebtEventAction(
     const { supabase } = await getSupabaseAndUser();
     await new RecordDebtEventUseCase(
       new SupabaseDebtRepository(supabase),
-    ).execute(parsed.data);
+    ).execute(parsed.data, requestIdFrom(formData));
     revalidateFinancePaths();
 
     return actionSuccess("Debt event recorded.");
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not record event.",
     );

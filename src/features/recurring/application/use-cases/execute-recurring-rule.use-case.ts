@@ -1,6 +1,6 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import { AccountId } from "@/features/accounts/domain/value-objects/account-id";
 import { transactionEffect } from "@/features/transactions/domain/balance";
-import { Money } from "@/shared/domain/value-objects";
 
 import {
   advanceRecurringDueDate,
@@ -19,7 +19,7 @@ export class ExecuteRecurringRuleUseCase {
 
   async execute(
     ruleId: string,
-    todayKey = new Date().toISOString().slice(0, 10),
+    todayKey = indiaDateKey(),
   ): Promise<RecurringExecutionResult> {
     const rule = await this.repository.getExecutionRule(ruleId);
 
@@ -55,10 +55,7 @@ export class ExecuteRecurringRuleUseCase {
     }
 
     const accountId = AccountId.from(rule.account_id);
-    const previousBalance = await this.repository.getAccountBalance(accountId);
-    const nextBalance = previousBalance.add(
-      Money.from(transactionEffect(rule.type, rule.amount)),
-    );
+    const effect = transactionEffect(rule.type, rule.amount);
     const inserted = await this.repository.insertTransaction({
       account_id: rule.account_id,
       amount: rule.amount,
@@ -74,7 +71,7 @@ export class ExecuteRecurringRuleUseCase {
     let balanceWasUpdated = false;
 
     try {
-      await this.repository.setAccountBalance(accountId, nextBalance);
+      await this.repository.shiftAccountBalance(accountId, effect);
       balanceWasUpdated = true;
       await this.repository.updateExecutionState(rule.id, {
         isActive,
@@ -82,7 +79,7 @@ export class ExecuteRecurringRuleUseCase {
       });
     } catch (error) {
       if (balanceWasUpdated) {
-        await this.repository.setAccountBalance(accountId, previousBalance);
+        await this.repository.shiftAccountBalance(accountId, -effect);
       }
       await this.repository.softDeleteTransaction(
         inserted.id,

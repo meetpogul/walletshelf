@@ -42,17 +42,17 @@ const bottomNavItems = [
 
 export function LoadingShell({ children }: LoadingShellProps) {
   return (
-    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] sm:pb-8 md:pb-0">
+    <main className="bg-background text-foreground min-h-svh pb-[calc(env(safe-area-inset-bottom)+8rem)] md:pb-0">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 pt-3 sm:px-6 md:gap-8 md:px-8 md:py-6">
         <header className="border-border/80 bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 md:-mx-8 md:gap-4 md:px-8 md:py-3">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Link className="flex items-center gap-3" href="/">
+              <Link className="flex items-center gap-3" href="/dashboard">
                 <div className="bg-primary text-primary-foreground flex size-9 shrink-0 items-center justify-center rounded-lg">
                   <WalletCardsIcon />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-sm font-semibold">Expense Manager</span>
+                  <span className="text-sm font-semibold">WalletShelf</span>
                   <span className="text-muted-foreground text-xs">
                     Personal tracking
                   </span>
@@ -146,14 +146,14 @@ function StaticBottomItem({
     <div
       className={cn(
         "text-muted-foreground flex min-h-12 w-full flex-col items-center justify-center rounded-lg px-1",
-        tone === "active" && "font-bold text-teal-600",
+        tone === "active" && "font-bold text-teal-700",
       )}
     >
       <div
         className={cn(
           "flex items-center justify-center rounded-full px-4 py-1",
           tone === "active"
-            ? "bg-teal-50 text-teal-600 dark:bg-teal-950/40"
+            ? "bg-teal-50 text-teal-700 dark:bg-teal-950/40"
             : "text-muted-foreground",
         )}
       >

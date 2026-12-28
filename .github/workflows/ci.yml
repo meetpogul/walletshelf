@@ -246,16 +246,15 @@ jobs:
           path: reports/coverage-*.txt
           if-no-files-found: warn
 
+  # Off: needs a test database and account in the repository secrets.
+  # Run the browser tests locally with `pnpm test:e2e` (SETUP.md, section 6).
   e2e:
     name: E2E Tests
-    if: >-
-      github.event_name == 'pull_request' ||
-      github.event.head_commit.committer.username != 'web-flow'
+    if: false
     runs-on: ubuntu-latest
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_TEST_USER_EMAIL: ${{ secrets.E2E_TEST_USER_EMAIL }}
       E2E_TEST_USER_PASSWORD: ${{ secrets.E2E_TEST_USER_PASSWORD }}
 
@@ -294,6 +293,12 @@ jobs:
           fi
           exit "$status"
 
+      # Reports and comments on a public repository can be read by anyone.
+      - name: Remove the test login from the output
+        if: always()
+        run: |
+          node -e 'const fs = require("fs"), f = "reports/e2e-output.txt"; if (!fs.existsSync(f)) process.exit(0); let s = fs.readFileSync(f, "utf8"); for (const v of [process.env.E2E_TEST_USER_PASSWORD, process.env.E2E_TEST_USER_EMAIL]) if (v) s = s.split(v).join("***"); fs.writeFileSync(f, s);'
+
       - name: Upload E2E Summary
         uses: actions/upload-artifact@v4
         if: always()
@@ -301,14 +306,6 @@ jobs:
           name: ci-report-e2e
           path: reports/e2e-*.txt
           if-no-files-found: warn
-
-      - name: Upload Playwright Report
-        uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
 
   quality-comment:
     name: Quality PR Comment
@@ -362,7 +359,7 @@ jobs:
 
             if [ "$mode" = "warnings" ] && [ -f "$output_file" ]; then
               if ! grep -Eiq "warning|warnings" "$output_file"; then
-                return
+                return 0
               fi
               summary="${label} warnings"
             elif [ "$status" = "failed" ]; then
@@ -370,7 +367,7 @@ jobs:
             elif [ "$status" = "missing" ]; then
               summary="${label} report missing"
             else
-              return
+              return 0
             fi
 
             echo "" >> pr-quality-report.md
@@ -476,7 +473,7 @@ jobs:
 
   e2e-comment:
     name: E2E PR Comment
-    if: ${{ github.event_name == 'pull_request' && always() }}
+    if: false
     runs-on: ubuntu-latest
     needs: [e2e]
     steps:

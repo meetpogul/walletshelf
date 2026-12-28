@@ -13,7 +13,6 @@ vi.mock("@/features/auth/server/session", () => ({
     userId: "user-1",
   }),
   getUser: vi.fn().mockResolvedValue({ id: "user-1" }),
-  createServiceClient: vi.fn().mockReturnValue({}),
 }));
 
 vi.mock("@/shared/application/revalidation", () => ({
@@ -54,6 +53,17 @@ const validFields = {
 describe("accounts server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("lets an expired sign-in reach the login page", async () => {
+    const redirect = Object.assign(new Error("NEXT_REDIRECT"), {
+      digest: "NEXT_REDIRECT;replace;/auth/login;307;",
+    });
+    mockCreate.mockRejectedValueOnce(redirect);
+
+    await expect(
+      createAccountAction(initialState, form(validFields)),
+    ).rejects.toBe(redirect);
   });
 
   describe("createAccountAction", () => {
@@ -106,7 +116,7 @@ describe("accounts server actions", () => {
       );
       expect(result.ok).toBe(true);
       expect(result.message).toBe("Account updated.");
-      expect(mockUpdate).toHaveBeenCalledWith("acct-1", expect.any(Object));
+      expect(mockUpdate).toHaveBeenCalledWith("acct-1", expect.any(Object), []);
     });
 
     it("catches database error", async () => {
@@ -126,10 +136,15 @@ describe("accounts server actions", () => {
       expect(mockSoftDelete).not.toHaveBeenCalled();
     });
 
-    it("returns early when no user", async () => {
-      const { getUser } = await import("@/features/auth/server/session");
-      vi.mocked(getUser).mockResolvedValueOnce(null);
-      await softDeleteAccountAction(form({ id: "acct-1" }));
+    it("does not delete when signed out", async () => {
+      const { getSupabaseAndUser } =
+        await import("@/features/auth/server/session");
+      vi.mocked(getSupabaseAndUser).mockRejectedValueOnce(
+        new Error("NEXT_REDIRECT"),
+      );
+      await expect(
+        softDeleteAccountAction(form({ id: "acct-1" })),
+      ).rejects.toThrow("NEXT_REDIRECT");
       expect(mockSoftDelete).not.toHaveBeenCalled();
     });
 

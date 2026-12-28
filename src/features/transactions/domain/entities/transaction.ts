@@ -11,6 +11,7 @@ export type TransactionProps = {
   id: TransactionId;
   userId: UserId;
   accountId: AccountId;
+  toAccountId?: AccountId | null;
   categoryId: CategoryId | null;
   savingsGoalId?: string | null;
   projectId?: string | null;
@@ -62,6 +63,28 @@ export class Transaction {
     });
   }
 
+  static createTransfer(draft: TransactionDraft) {
+    if (
+      !draft.toAccountId ||
+      draft.toAccountId.value === draft.accountId.value
+    ) {
+      throw new DomainError(
+        "A transfer needs two different accounts.",
+        "transaction.transfer_accounts_invalid",
+      );
+    }
+
+    return new Transaction({
+      ...draft,
+      categoryId: null,
+      deletedAt: null,
+      id: draft.id ?? TransactionId.from("pending"),
+      projectId: null,
+      savingsGoalId: null,
+      type: "transfer",
+    });
+  }
+
   static restoreFromPersistence(props: TransactionProps) {
     if (props.type === "expense" && !props.categoryId) {
       throw new DomainError(
@@ -104,9 +127,14 @@ export class Transaction {
   }
 
   changeTo(next: TransactionDraft) {
-    return next.type === "income"
-      ? Transaction.createIncome({ ...next, id: this.props.id })
-      : Transaction.createExpense({ ...next, id: this.props.id });
+    return Transaction.create({ ...next, id: this.props.id });
+  }
+
+  static create(draft: TransactionDraft) {
+    if (draft.type === "income") return Transaction.createIncome(draft);
+    if (draft.type === "transfer") return Transaction.createTransfer(draft);
+
+    return Transaction.createExpense(draft);
   }
 
   toSnapshot() {

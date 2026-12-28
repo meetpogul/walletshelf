@@ -72,7 +72,7 @@ export function InsightsTrends({ points, insights }: InsightsTrendsProps) {
                 className={cn(
                   "mt-1 text-xs",
                   insight.direction === "up"
-                    ? "text-amber-700"
+                    ? "text-warning"
                     : "text-muted-foreground",
                 )}
               >

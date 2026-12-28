@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { MissingItem } from "@/components/ui/missing-item";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { ProjectDetail } from "@/features/projects/components/project-detail";
@@ -26,9 +27,11 @@ export function ProjectDetailView({ id }: { id: string }) {
       {project.data ? (
         <ProjectDetail project={project.data} />
       ) : (
-        <p className="text-muted-foreground text-sm">
-          This project is not available in the local cache.
-        </p>
+        <MissingItem
+          back="Back to projects"
+          href="/planning?section=projects"
+          noun="project"
+        />
       )}
     </div>
   );

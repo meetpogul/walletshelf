@@ -24,12 +24,19 @@ export class SupabaseGoalRepository implements GoalRepository {
     }
   }
 
-  async update(goalId: string, input: GoalInput) {
+  async update(
+    goalId: string,
+    input: GoalInput,
+    untouched: readonly "current_amount"[] = [],
+  ) {
     const { error } = await this.supabase
       .from("savings_goals")
       .update({
         color: input.color,
-        current_amount: input.currentAmount,
+        // Linked income moves the saved figure.
+        ...(untouched.includes("current_amount")
+          ? {}
+          : { current_amount: input.currentAmount }),
         deadline: input.deadline,
         icon: input.icon,
         is_achieved: input.isAchieved,

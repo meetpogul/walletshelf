@@ -1,5 +1,7 @@
+import { useFormSteps } from "@/components/ui/form-steps";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -27,6 +29,7 @@ vi.mock("react", async (importOriginal) => {
 import { RecurringRuleFormContainer } from "../recurring-rule-form";
 import { RecurringRuleList } from "../recurring-rule-list";
 import { ScheduleAdvancedOptions } from "../schedule-advanced-options";
+import type { RecurringRuleFormValues } from "@/features/recurring/domain/recurring.schema";
 
 const accounts: Account[] = [
   {
@@ -270,22 +273,30 @@ describe("finance schedule components", () => {
   });
 
   it("renders ScheduleAdvancedOptions standalone with categories", () => {
-    const register = vi.fn();
-    render(
-      <ScheduleAdvancedOptions
-        categories={categories}
-        errors={{}}
-        onOpenChange={vi.fn()}
-        open={false}
-        register={
-          register as unknown as Parameters<
-            typeof ScheduleAdvancedOptions
-          >[0]["register"]
-        }
-        standard={true}
-        state={{ fieldErrors: {}, message: "", ok: true }}
-      />,
-    );
+    function Standalone() {
+      const { control, register } = useForm<RecurringRuleFormValues>();
+      const steps = useFormSteps({
+        fields: [[]],
+        errors: [],
+        validate: vi.fn(),
+        stepped: false,
+      });
+
+      return (
+        <ScheduleAdvancedOptions
+          categories={categories}
+          control={control}
+          errors={{}}
+          onOpenChange={vi.fn()}
+          open={false}
+          register={register}
+          standard={true}
+          state={{ fieldErrors: {}, message: "", ok: true }}
+          steps={steps}
+        />
+      );
+    }
+    render(<Standalone />);
     expect(screen.getByText("Advanced options")).toBeVisible();
   });
 

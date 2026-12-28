@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { BILLING_CYCLES, FOREIGN_CURRENCIES } from "./constants";
 
 export const amountFromForm = z.preprocess((value) => {

@@ -13,7 +13,6 @@ vi.mock("@/features/auth/server/session", () => ({
     userId: "user-1",
   }),
   getUser: vi.fn().mockResolvedValue({ id: "user-1" }),
-  createServiceClient: vi.fn().mockReturnValue({}),
 }));
 
 vi.mock("@/shared/application/revalidation", () => ({
@@ -134,10 +133,15 @@ describe("categories server actions", () => {
       expect(mockSoftDelete).not.toHaveBeenCalled();
     });
 
-    it("returns early when no user", async () => {
-      const { getUser } = await import("@/features/auth/server/session");
-      vi.mocked(getUser).mockResolvedValueOnce(null);
-      await softDeleteCategoryAction(form({ id: "cat-1" }));
+    it("does not delete when signed out", async () => {
+      const { getSupabaseAndUser } =
+        await import("@/features/auth/server/session");
+      vi.mocked(getSupabaseAndUser).mockRejectedValueOnce(
+        new Error("NEXT_REDIRECT"),
+      );
+      await expect(
+        softDeleteCategoryAction(form({ id: "cat-1" })),
+      ).rejects.toThrow("NEXT_REDIRECT");
       expect(mockSoftDelete).not.toHaveBeenCalled();
     });
 

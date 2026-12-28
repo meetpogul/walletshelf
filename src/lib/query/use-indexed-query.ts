@@ -1,9 +1,16 @@
 "use client";
 
-import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import {
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+  type QueryKey,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { useOnline } from "@/lib/ui/use-online";
 import {
+  getSyncMeta,
   readAll,
   readOne,
   upsertMany,
@@ -11,6 +18,11 @@ import {
 } from "@/platform/indexed-db/crud";
 
 import type { StoreName, StoreValue } from "@/platform/indexed-db/config";
+import {
+  CLIENT_TIMEOUT_MS,
+  isOutageStatus,
+  SERVER_UNREACHABLE_MESSAGE,
+} from "@/shared/application/outage";
 
 type IndexedListQueryOptions<TStore extends StoreName> = {
   queryKey: QueryKey;
@@ -23,8 +35,26 @@ type IndexedOneQueryOptions<TStore extends StoreName> =
     id: string;
   };
 
-type IndexedDetailQueryOptions<TStore extends StoreName> =
-  IndexedOneQueryOptions<TStore>;
+type IndexedDetailQueryOptions<
+  TData,
+  TStore extends StoreName,
+> = IndexedOneQueryOptions<TStore> & {
+  // The device copy is often the shorter list row. This fills in what a detail
+  // page reads, so opening it before the server answers does not crash.
+  fromCache?: (row: TData) => TData;
+};
+
+// The device copy is shown at once but counts as old, so the server is asked
+// again: another device may have added entries since it was stored.
+function showWhileLoading(
+  queryClient: QueryClient,
+  queryKey: QueryKey,
+  data: unknown,
+) {
+  if (queryClient.getQueryData(queryKey) === undefined) {
+    queryClient.setQueryData(queryKey, data, { updatedAt: 0 });
+  }
+}
 
 export function useIndexedListQuery<TStore extends StoreName>({
   queryKey,
@@ -41,16 +71,22 @@ export function useIndexedListQuery<TStore extends StoreName>({
   useEffect(() => {
     let active = true;
 
-    readAll(store)
-      .then((cached) => {
+    // An empty list that was downloaded is a real answer; one that never was
+    // is not. Only the download record can tell them apart.
+    Promise.all([
+      readAll(store),
+      getSyncMeta(store).catch(() => ({ lastSyncedAt: null })),
+    ])
+      .then(([cached, meta]) => {
         if (!active) {
           return;
         }
 
-        setCachedData(cached.length > 0 ? cached : undefined);
+        const known = cached.length > 0 || Boolean(meta.lastSyncedAt);
+        setCachedData(known ? cached : undefined);
 
-        if (cached.length > 0) {
-          queryClient.setQueryData(stableQueryKey, cached);
+        if (known) {
+          showWhileLoading(queryClient, stableQueryKey, cached);
         }
         setHydrated(true);
       })
@@ -65,9 +101,10 @@ export function useIndexedListQuery<TStore extends StoreName>({
     };
   }, [queryClient, queryKeyHash, stableQueryKey, store]);
 
-  return useQuery({
+  const result = useQuery({
     enabled: hydrated,
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const rows = await fetchJson<StoreValue<TStore>[]>(url);
@@ -76,6 +113,21 @@ export function useIndexedListQuery<TStore extends StoreName>({
       return rows;
     },
   });
+
+  const online = useOnline();
+  // Nothing was ever saved here and there is no way to fetch it now.
+  const needsInternet = hydrated && !online && result.data === undefined;
+
+  return {
+    ...result,
+    // Until the device copy has been read it is too early to call anything empty.
+    isLoading: needsInternet
+      ? false
+      : !hydrated && !result.data
+        ? true
+        : result.isLoading,
+    needsInternet,
+  };
 }
 
 export function useIndexedOneQuery<TStore extends StoreName>({
@@ -103,7 +155,7 @@ export function useIndexedOneQuery<TStore extends StoreName>({
         setCachedData(cached);
 
         if (cached) {
-          queryClient.setQueryData(stableQueryKey, cached);
+          showWhileLoading(queryClient, stableQueryKey, cached);
         }
         setHydrated(true);
       })
@@ -121,6 +173,7 @@ export function useIndexedOneQuery<TStore extends StoreName>({
   return useQuery({
     enabled: hydrated && Boolean(id),
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const row = await fetchJson<StoreValue<TStore>>(url);
@@ -134,7 +187,13 @@ export function useIndexedOneQuery<TStore extends StoreName>({
 export function useIndexedDetailQuery<
   TData extends { id: string },
   TStore extends StoreName,
->({ id, queryKey, store, url }: IndexedDetailQueryOptions<TStore>) {
+>({
+  fromCache,
+  id,
+  queryKey,
+  store,
+  url,
+}: IndexedDetailQueryOptions<TData, TStore>) {
   const queryClient = useQueryClient();
   const [cachedData, setCachedData] = useState<TData>();
   const [hydrated, setHydrated] = useState(false);
@@ -151,11 +210,12 @@ export function useIndexedDetailQuery<
           return;
         }
 
-        const row = cached as TData | undefined;
+        const data = cached as unknown as TData | undefined;
+        const row = data && fromCache ? fromCache(data) : data;
         setCachedData(row);
 
         if (row) {
-          queryClient.setQueryData(stableQueryKey, row);
+          showWhileLoading(queryClient, stableQueryKey, row);
         }
         setHydrated(true);
       })
@@ -168,11 +228,12 @@ export function useIndexedDetailQuery<
     return () => {
       active = false;
     };
-  }, [id, queryClient, queryKeyHash, stableQueryKey, store]);
+  }, [fromCache, id, queryClient, queryKeyHash, stableQueryKey, store]);
 
   return useQuery({
     enabled: hydrated && Boolean(id),
     initialData: cachedData,
+    initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
       const row = await fetchJson<TData>(url);
@@ -183,11 +244,27 @@ export function useIndexedDetailQuery<
   });
 }
 
+function loadFailureMessage(status: number) {
+  if (status === 401) return "Your sign-in has expired. Sign in again.";
+  if (status === 429) return "Too many requests. Wait a minute, then retry.";
+  if (isOutageStatus(status)) return SERVER_UNREACHABLE_MESSAGE;
+
+  return "Couldn't load the latest data.";
+}
+
 export async function fetchJson<TData>(url: string): Promise<TData> {
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
+    });
+  } catch {
+    throw new Error(SERVER_UNREACHABLE_MESSAGE);
+  }
 
   if (!response.ok) {
-    throw new Error(`Failed to fetch ${url}`);
+    // Shown to the person as it is, so it says what to do.
+    throw new Error(loadFailureMessage(response.status));
   }
 
   return response.json() as Promise<TData>;

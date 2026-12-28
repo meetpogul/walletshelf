@@ -5,7 +5,7 @@
 >
 > **Effort:** 1–2 days · **Risk:** Low · **Dependencies:** None
 >
-> **Ref:** [Architecture](file:///C:/Users/meets/.gemini/antigravity/brain/273120fe-1a1a-4e3b-aef7-117e6863d326/architecture.md)
+> **Ref:** [Architecture](local-file)
 
 ---
 
@@ -128,7 +128,7 @@ export default function Loading() {
 
 ### Step 3 — Parallelize 4 sequential pages (15 min)
 
-#### [MODIFY] [page.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/page.tsx) — Dashboard
+#### [MODIFY] [page.tsx](/src/app/page.tsx) — Dashboard
 
 ```diff
 -const accounts = await getAccounts(supabase);
@@ -141,7 +141,7 @@ export default function Loading() {
 +]);
 ```
 
-#### [MODIFY] [page.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/transactions/page.tsx) — Transactions
+#### [MODIFY] [page.tsx](/src/app/transactions/page.tsx) — Transactions
 
 ```diff
 -const accounts = await getAccounts(supabase);
@@ -159,7 +159,7 @@ export default function Loading() {
 +  ]);
 ```
 
-#### [MODIFY] [page.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/budgets/page.tsx) — Budgets
+#### [MODIFY] [page.tsx](/src/app/budgets/page.tsx) — Budgets
 
 ```diff
 -const categories = await getCategories(supabase);
@@ -170,7 +170,7 @@ export default function Loading() {
 +]);
 ```
 
-#### [MODIFY] [page.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/recurring/page.tsx) — Recurring
+#### [MODIFY] [page.tsx](/src/app/recurring/page.tsx) — Recurring
 
 ```diff
 -const accounts = await getAccounts(supabase);
@@ -187,7 +187,7 @@ export default function Loading() {
 
 ### Step 4 — Deduplicate auth with `React.cache()` (5 min)
 
-#### [MODIFY] [session.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/auth/server/session.ts)
+#### [MODIFY] [session.ts](/src/features/auth/server/session.ts)
 
 ```diff
 +import { cache } from "react";
@@ -211,11 +211,11 @@ export default function Loading() {
 
 Apply to the 3 most reused query functions:
 
-#### [MODIFY] [queries.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/accounts/server/queries.ts)
+#### [MODIFY] [queries.ts](/src/features/accounts/server/queries.ts)
 
-#### [MODIFY] [queries.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/categories/server/queries.ts)
+#### [MODIFY] [queries.ts](/src/features/categories/server/queries.ts)
 
-#### [MODIFY] [queries.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/features/transactions/server/queries.ts)
+#### [MODIFY] [queries.ts](/src/features/transactions/server/queries.ts)
 
 Wrap each with `cache()` from React.
 

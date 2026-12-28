@@ -20,10 +20,15 @@ test.describe.serial("Debt lifecycle", () => {
     await financeCard(page, personName)
       .getByRole("link", { name: "Edit debt" })
       .click();
+    await expect(
+      page.getByRole("button", { name: "Update debt" }),
+    ).toBeVisible();
+    // The form opens filled with the entry being edited.
+    await expect(page.getByLabel("Person")).not.toHaveValue("");
     await page.getByLabel("Person").fill(updatedName);
     await page.getByRole("button", { name: "Update debt" }).click();
 
-    await expect(page.getByText("Debt updated.")).toBeVisible();
+    await expect(page.getByText("Debt updated.").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name: updatedName, exact: true }),
     ).toBeVisible();
@@ -46,7 +51,7 @@ test.describe.serial("Debt lifecycle", () => {
     await card.getByLabel("Amount").fill("3000");
     await card.getByRole("button", { name: "Record event" }).click();
 
-    await expect(page.getByText("Debt event recorded.")).toBeVisible();
+    await expect(page.getByText("Debt event recorded.").first()).toBeVisible();
     await page.goto("/advanced-finance?section=debts&view=history");
     await expect(
       page.getByRole("heading", { name: personName, exact: true }),
@@ -64,6 +69,10 @@ test.describe.serial("Debt lifecycle", () => {
     await financeCard(page, personName)
       .getByRole("button", { name: "Archive debt" })
       .click();
+    // Leaving before the card goes would cancel the save.
+    await expect(
+      page.getByRole("heading", { name: personName, exact: true }),
+    ).toBeHidden();
     await page.goto("/advanced-finance?section=debts&view=history");
 
     await expect(

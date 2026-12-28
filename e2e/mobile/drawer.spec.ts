@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test.describe("Mobile Drawer Component", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto("/");
+    await page.goto("/dashboard");
     await page.waitForTimeout(2000);
     await page.getByTestId("fab-add-transaction").click();
     await page.waitForTimeout(1000);

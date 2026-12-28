@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { TRANSACTION_TYPES } from "./constants";
 
 /**
@@ -10,7 +12,8 @@ export const amountFromForm = z.preprocess((value) => {
     return value;
   }
 
-  return Number(value.replace(/,/g, ""));
+  // Money has two decimals; the database would round the entry but not the sum.
+  return Math.round(Number(value.replace(/,/g, "")) * 100) / 100;
 }, z.number().finite());
 
 /**
@@ -39,12 +42,13 @@ export const dateFromForm = z
 
 export const transactionFormSchema = z
   .object({
-    type: z.enum(TRANSACTION_TYPES, "Choose income or expense."),
+    type: z.enum(TRANSACTION_TYPES, "Choose income, expense or transfer."),
     amount: amountFromForm.refine((value) => value > 0, {
       message: "Enter an amount greater than 0.",
     }),
     account_id: z.string().trim().min(1, "Choose an account."),
     category_id: optionalTextFromForm,
+    to_account_id: optionalTextFromForm.optional(),
     savings_goal_id: optionalTextFromForm,
     project_id: optionalTextFromForm,
     date: dateFromForm,
@@ -60,12 +64,29 @@ export const transactionFormSchema = z
         input: value.category_id,
       });
     }
+    if (value.type === "transfer") {
+      const message = !value.to_account_id
+        ? "Choose where the money goes."
+        : value.to_account_id === value.account_id
+          ? "Choose two different accounts."
+          : null;
+      if (message) {
+        ctx.addIssue({
+          code: "custom",
+          message,
+          path: ["to_account_id"],
+          input: value.to_account_id,
+        });
+      }
+    }
   })
   .transform((value) => ({
     type: value.type,
     amount: value.amount,
     accountId: value.account_id,
-    categoryId: value.category_id,
+    toAccountId:
+      value.type === "transfer" ? (value.to_account_id ?? null) : null,
+    categoryId: value.type === "transfer" ? null : value.category_id,
     savingsGoalId: value.type === "income" ? value.savings_goal_id : null,
     projectId: value.type === "expense" ? value.project_id : null,
     date: value.date,

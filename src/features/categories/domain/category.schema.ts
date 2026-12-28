@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { CATEGORY_TYPES } from "./constants";
 
 /**

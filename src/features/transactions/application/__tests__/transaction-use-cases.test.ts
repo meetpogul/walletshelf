@@ -1,89 +1,14 @@
-import { beforeEach, describe, expect, it } from "vitest";
-
-import { AccountId } from "@/features/accounts/domain/value-objects/account-id";
-import { Money } from "@/shared/domain/value-objects";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CreateTransactionUseCase } from "../use-cases/create-transaction.use-case";
 import { DeleteTransactionUseCase } from "../use-cases/delete-transaction.use-case";
 import { UpdateTransactionUseCase } from "../use-cases/update-transaction.use-case";
 
-import type { TransactionUnitOfWork } from "../ports";
-import type {
-  NewTransaction,
-  TransactionChanges,
-  TransactionRecord,
-} from "../records";
+import type { TransactionStore } from "../ports";
 import type { TransactionInput } from "../../domain/validation";
 
-class InMemoryTransactionRepository implements TransactionUnitOfWork {
-  accounts = new Map<string, Money>();
-  transactions = new Map<string, TransactionRecord>();
-  failBalanceUpdatesForAccounts = new Set<string>();
-  failGoalRecalculations = false;
-  recalculatedGoalIds: string[] = [];
-
-  async getAccountBalance(accountId: AccountId) {
-    const balance = this.accounts.get(accountId.value);
-    if (!balance) {
-      throw new Error(`Missing account ${accountId.value}`);
-    }
-
-    return balance;
-  }
-
-  async setAccountBalance(accountId: AccountId, balance: Money) {
-    if (this.failBalanceUpdatesForAccounts.has(accountId.value)) {
-      throw new Error("Injected balance failure");
-    }
-
-    this.accounts.set(accountId.value, balance);
-  }
-
-  async insertTransaction(transaction: NewTransaction) {
-    const id = transaction.id ?? `transaction-${this.transactions.size + 1}`;
-    this.transactions.set(id, { id, ...transaction, deleted_at: null });
-
-    return { id };
-  }
-
-  async getTransaction(transactionId: string) {
-    const transaction = this.transactions.get(transactionId);
-    if (!transaction) {
-      throw new Error(`Missing transaction ${transactionId}`);
-    }
-
-    return { ...transaction };
-  }
-
-  async updateTransaction(transactionId: string, changes: TransactionChanges) {
-    const existing = await this.getTransaction(transactionId);
-    this.transactions.set(transactionId, { ...existing, ...changes });
-  }
-
-  async softDeleteTransaction(transactionId: string, deletedAt: string) {
-    const existing = await this.getTransaction(transactionId);
-    this.transactions.set(transactionId, {
-      ...existing,
-      deleted_at: deletedAt,
-    });
-  }
-
-  async restoreTransaction(
-    transactionId: string,
-    transaction: TransactionRecord,
-  ) {
-    this.transactions.set(transactionId, { ...transaction });
-  }
-
-  async recalculateGoalCurrentAmount(goalId: string) {
-    if (this.failGoalRecalculations) {
-      throw new Error("Injected goal recalculation failure");
-    }
-
-    this.recalculatedGoalIds.push(goalId);
-    return 0;
-  }
-}
+// Balances and goal totals are changed by the database functions, so these
+// tests cover what the use cases hand to the store.
 
 const expenseInput: TransactionInput = {
   accountId: "cash",
@@ -94,305 +19,129 @@ const expenseInput: TransactionInput = {
   note: "Lunch",
   projectId: "project-1",
   savingsGoalId: null,
+  toAccountId: null,
   type: "expense",
 };
 
-const incomeInput: TransactionInput = {
-  accountId: "bank",
-  amount: 10000,
-  categoryId: null,
+const columns = {
+  account_id: "cash",
+  amount: 500,
+  category_id: "food",
   date: "2026-05-18",
-  merchantName: null,
-  note: "Salary",
-  projectId: null,
-  savingsGoalId: "goal-1",
-  type: "income",
+  merchant_name: "Swiggy",
+  note: "Lunch",
+  project_id: "project-1",
+  savings_goal_id: null,
+  type: "expense",
 };
 
 describe("transaction use cases", () => {
-  let repository: InMemoryTransactionRepository;
+  let store: TransactionStore;
 
   beforeEach(() => {
-    repository = new InMemoryTransactionRepository();
-    repository.accounts.set("cash", Money.from(5000));
-    repository.accounts.set("bank", Money.from(10000));
-  });
-
-  it("creates a transaction and applies its balance effect", async () => {
-    const result = await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-
-    expect(result.id).toBe("transaction-1");
-    expect(repository.accounts.get("cash")?.amount).toBe(4500);
-  });
-
-  it("preserves a client-generated id for offline mutation chains", async () => {
-    const result = await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-      "2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b",
-    );
-
-    expect(result.id).toBe("2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b");
-    expect(
-      repository.transactions.has("2dba39b1-4a9f-44f8-8f91-41f1a0ab2a6b"),
-    ).toBe(true);
-  });
-
-  it("soft-deletes a created transaction if balance update fails", async () => {
-    repository.failBalanceUpdatesForAccounts.add("cash");
-
-    await expect(
-      new CreateTransactionUseCase(repository).execute(expenseInput, "user-1"),
-    ).rejects.toThrow("Injected balance failure");
-
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-  });
-
-  it("updates same-account transactions with the net delta", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-
-    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
-      ...expenseInput,
-      amount: 800,
-    });
-
-    expect(repository.accounts.get("cash")?.amount).toBe(4200);
-  });
-
-  it("skips balance writes when an update has no net balance delta", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-    const originalSetBalanceMethod =
-      repository.setAccountBalance.bind(repository);
-    let calls = 0;
-    repository.setAccountBalance = async (accountId, balance) => {
-      calls++;
-      return originalSetBalanceMethod(accountId, balance);
+    store = {
+      createTransaction: vi.fn().mockResolvedValue({ id: "tx-1" }),
+      deleteTransaction: vi.fn(),
+      getTransaction: vi.fn(),
+      updateTransaction: vi.fn(),
     };
-
-    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
-      ...expenseInput,
-      merchantName: "Zomato",
-    });
-
-    expect(calls).toBe(0);
   });
 
-  it("rolls back account moves if the second balance update fails", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-    repository.failBalanceUpdatesForAccounts.add("bank");
-
+  it("creates a transaction with the client's id", async () => {
     await expect(
-      new UpdateTransactionUseCase(repository).execute("transaction-1", {
-        ...expenseInput,
-        accountId: "bank",
-        amount: 1200,
-        categoryId: null,
-        type: "income",
-      }),
-    ).rejects.toThrow("Injected balance failure");
-
-    expect(repository.accounts.get("cash")?.amount).toBe(4500);
-    expect(repository.accounts.get("bank")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")).toMatchObject({
-      account_id: "cash",
-      amount: 500,
-      type: "expense",
-    });
-  });
-
-  it("soft-deletes transactions and reverses balance effects", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-
-    await new DeleteTransactionUseCase(repository).execute(
-      "transaction-1",
-      "2026-05-18T00:00:00.000Z",
-    );
-
-    expect(repository.accounts.get("cash")?.amount).toBe(5000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toBe(
-      "2026-05-18T00:00:00.000Z",
-    );
-  });
-
-  it("restores soft-deleted transactions when balance reversal fails", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-    repository.failBalanceUpdatesForAccounts.add("cash");
-
-    await expect(
-      new DeleteTransactionUseCase(repository).execute(
-        "transaction-1",
-        "2026-05-18T00:00:00.000Z",
-      ),
-    ).rejects.toThrow("Injected balance failure");
-
-    expect(repository.accounts.get("cash")?.amount).toBe(4500);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toBeNull();
-  });
-
-  // ── Additional flows and edge cases ──────────────────────────────────────
-
-  it("creates an income transaction and credits the account", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      incomeInput,
-      "user-1",
-    );
-
-    expect(repository.accounts.get("bank")?.amount).toBe(20000);
-    expect(repository.recalculatedGoalIds).toEqual(["goal-1"]);
-    expect(repository.transactions.get("transaction-1")).toMatchObject({
-      type: "income",
-      amount: 10000,
-      account_id: "bank",
-      deleted_at: null,
-    });
-  });
-
-  it("rolls back balance and soft-deletes if linked goal recalculation fails on create", async () => {
-    repository.failGoalRecalculations = true;
-
-    await expect(
-      new CreateTransactionUseCase(repository).execute(incomeInput, "user-1"),
-    ).rejects.toThrow("Injected goal recalculation failure");
-
-    expect(repository.accounts.get("bank")?.amount).toBe(10000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toEqual(
-      expect.any(String),
-    );
-  });
-
-  it("deleting an income transaction debits the balance back", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      incomeInput,
-      "user-1",
-    );
-    await new DeleteTransactionUseCase(repository).execute(
-      "transaction-1",
-      "2026-05-19T00:00:00.000Z",
-    );
-
-    expect(repository.accounts.get("bank")?.amount).toBe(10000);
-    expect(repository.recalculatedGoalIds).toEqual(["goal-1", "goal-1"]);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toBe(
-      "2026-05-19T00:00:00.000Z",
-    );
-  });
-
-  it("restores balance and transaction if linked goal recalculation fails on delete", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      incomeInput,
-      "user-1",
-    );
-    repository.failGoalRecalculations = true;
-
-    await expect(
-      new DeleteTransactionUseCase(repository).execute(
-        "transaction-1",
-        "2026-05-19T00:00:00.000Z",
-      ),
-    ).rejects.toThrow("Injected goal recalculation failure");
-
-    expect(repository.accounts.get("bank")?.amount).toBe(20000);
-    expect(repository.transactions.get("transaction-1")?.deleted_at).toBeNull();
-  });
-
-  it("throws when trying to update a nonexistent transaction", async () => {
-    await expect(
-      new UpdateTransactionUseCase(repository).execute(
-        "nonexistent",
+      new CreateTransactionUseCase(store).execute(
         expenseInput,
+        "user-1",
+        "tx-1",
       ),
-    ).rejects.toThrow("Missing transaction nonexistent");
+    ).resolves.toEqual({ id: "tx-1" });
+
+    expect(store.createTransaction).toHaveBeenCalledWith({
+      ...columns,
+      id: "tx-1",
+      user_id: "user-1",
+    });
   });
 
-  it("throws when trying to delete a nonexistent transaction", async () => {
+  it("leaves the id to the database when none is given", async () => {
+    await new CreateTransactionUseCase(store).execute(expenseInput, "user-1");
+
+    expect(store.createTransaction).toHaveBeenCalledWith({
+      ...columns,
+      user_id: "user-1",
+    });
+  });
+
+  it("sends the new values of an edit", async () => {
+    await new UpdateTransactionUseCase(store).execute(
+      "tx-1",
+      { ...expenseInput, amount: 750 },
+      "user-1",
+    );
+
+    expect(store.updateTransaction).toHaveBeenCalledWith("tx-1", {
+      ...columns,
+      amount: 750,
+    });
+  });
+
+  it("refuses an amount that is not positive before writing", async () => {
     await expect(
-      new DeleteTransactionUseCase(repository).execute(
-        "nonexistent",
-        "2026-05-18T00:00:00.000Z",
+      new CreateTransactionUseCase(store).execute(
+        { ...expenseInput, amount: 0 },
+        "user-1",
       ),
-    ).rejects.toThrow("Missing transaction nonexistent");
-  });
-
-  it("throws when account is missing during create", async () => {
-    repository.accounts.clear();
+    ).rejects.toThrow();
     await expect(
-      new CreateTransactionUseCase(repository).execute(expenseInput, "user-1"),
-    ).rejects.toThrow("Missing account cash");
+      new UpdateTransactionUseCase(store).execute(
+        "tx-1",
+        { ...expenseInput, amount: -5 },
+        "user-1",
+      ),
+    ).rejects.toThrow();
+
+    expect(store.createTransaction).not.toHaveBeenCalled();
+    expect(store.updateTransaction).not.toHaveBeenCalled();
   });
 
-  it("correctly recalculates delta for income-to-expense type switch on same account", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      incomeInput,
-      "user-1",
-    );
-    // Update income→expense: reversal(-10000) + expense(-5000) = -15000 net delta
-    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
-      ...incomeInput,
-      type: "expense",
-      amount: 5000,
-      categoryId: "food",
-    });
+  it("deletes by id", async () => {
+    await new DeleteTransactionUseCase(store).execute("tx-1");
 
-    expect(repository.accounts.get("bank")?.amount).toBe(5000);
+    expect(store.deleteTransaction).toHaveBeenCalledWith("tx-1");
   });
 
-  it("cross-account update: applies reversal to old and effect to new account", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      expenseInput,
-      "user-1",
-    );
-    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
-      ...expenseInput,
-      accountId: "bank",
-      type: "income",
-      amount: 1200,
-      categoryId: null,
-    });
-
-    expect(repository.accounts.get("cash")?.amount).toBe(5000);
-    expect(repository.accounts.get("bank")?.amount).toBe(11200);
-    expect(repository.transactions.get("transaction-1")).toMatchObject({
-      account_id: "bank",
-      type: "income",
-      amount: 1200,
-    });
-  });
-
-  it("recalculates previous and next goal IDs once after update", async () => {
-    await new CreateTransactionUseCase(repository).execute(
-      incomeInput,
+  it("sends both accounts of a transfer and no category", async () => {
+    await new CreateTransactionUseCase(store).execute(
+      {
+        ...expenseInput,
+        categoryId: null,
+        projectId: null,
+        toAccountId: "wallet",
+        type: "transfer",
+      },
       "user-1",
     );
 
-    await new UpdateTransactionUseCase(repository).execute("transaction-1", {
-      ...incomeInput,
-      savingsGoalId: "goal-2",
-    });
-
-    expect(repository.recalculatedGoalIds).toEqual([
-      "goal-1",
-      "goal-1",
-      "goal-2",
-    ]);
+    expect(store.createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        account_id: "cash",
+        to_account_id: "wallet",
+        category_id: null,
+        type: "transfer",
+      }),
+    );
   });
+
+  it.each([null, "cash"])(
+    "refuses a transfer to %o before writing",
+    async (toAccountId) => {
+      await expect(
+        new CreateTransactionUseCase(store).execute(
+          { ...expenseInput, toAccountId, type: "transfer" },
+          "user-1",
+        ),
+      ).rejects.toThrow("A transfer needs two different accounts.");
+      expect(store.createTransaction).not.toHaveBeenCalled();
+    },
+  );
 });

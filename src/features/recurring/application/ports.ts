@@ -1,6 +1,5 @@
 import type { RecurringRuleInput } from "../domain/recurring.schema";
 import type { AccountId } from "@/features/accounts/domain/value-objects/account-id";
-import type { Money } from "@/shared/domain/value-objects";
 import type { NewTransaction } from "@/shared/application/records";
 import type { RecurringFrequency } from "../domain/types";
 
@@ -32,8 +31,7 @@ export type RecurringExecutionRepository = {
     transactionId: string,
     deletedAt: string,
   ): Promise<void>;
-  getAccountBalance(accountId: AccountId): Promise<Money>;
-  setAccountBalance(accountId: AccountId, balance: Money): Promise<void>;
+  shiftAccountBalance(accountId: AccountId, delta: number): Promise<void>;
   updateExecutionState(
     ruleId: string,
     state: { isActive: boolean; nextDueDate: string },

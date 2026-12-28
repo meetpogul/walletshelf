@@ -1,6 +1,6 @@
 # E2E Test Infrastructure & Methodology
 
-This document outlines the design, execution, and structure of the End-to-End (E2E) test suite for the Next.js Expense Manager Progressive Web Application (PWA).
+This document outlines the design, execution, and structure of the End-to-End (E2E) test suite for the Next.js WalletShelf Progressive Web Application (PWA).
 
 ## 1. Architecture & Technology Stack
 
@@ -82,8 +82,8 @@ e2e/
 Make sure the environment variables are set in `.env.local` or active environment variables:
 
 ```bash
-E2E_TEST_USER_EMAIL="your-test-user@example.com"
-E2E_TEST_USER_PASSWORD="your-secure-password"
+E2E_TEST_USER_EMAIL="you@example.com"
+E2E_TEST_USER_PASSWORD="your-test-password"
 ```
 
 ### Execution Commands

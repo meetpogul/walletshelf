@@ -1,8 +1,8 @@
 # Budget Tracker — Full Database Documentation
 
 **Project:** `budget-tracker`  
-**Project ID:** `gfcjvmrwqkecfrksbhzu`  
-**Host:** `db.gfcjvmrwqkecfrksbhzu.supabase.co`  
+**Project ID:** `your-project-ref`  
+**Host:** `db.your-project-ref.supabase.co`  
 **Region:** `ap-south-1`  
 **Postgres:** `17.6.1`  
 **Generated:** `2026-05-10`  
@@ -45,7 +45,7 @@
 
 ## Overview
 
-The database supports a personal expense manager application with the following feature areas:
+The database supports a personal WalletShelf application with the following feature areas:
 
 | Feature Area             | Tables                                             |
 | ------------------------ | -------------------------------------------------- |

@@ -5,7 +5,7 @@
 >
 > **Effort:** 1–2 weeks · **Risk:** Medium · **Depends on:** Phase 6
 >
-> **Ref:** [Architecture](file:///C:/Users/meets/.gemini/antigravity/brain/273120fe-1a1a-4e3b-aef7-117e6863d326/architecture.md)
+> **Ref:** [Architecture](local-file)
 
 ---
 
@@ -85,7 +85,7 @@ export function QueryProvider({ children }: { children: ReactNode }) {
 }
 ```
 
-#### [MODIFY] [layout.tsx](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/app/layout.tsx)
+#### [MODIFY] [layout.tsx](/src/app/layout.tsx)
 
 Wrap children: `<QueryProvider>{children}</QueryProvider>`
 
@@ -93,7 +93,7 @@ Wrap children: `<QueryProvider>{children}</QueryProvider>`
 
 ### Step 3 — IndexedDB Domain Schema (45 min)
 
-#### [MODIFY] [config.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/platform/indexed-db/config.ts)
+#### [MODIFY] [config.ts](/src/platform/indexed-db/config.ts)
 
 Replace placeholder. Row types import from existing `features/*/domain/types.ts`:
 
@@ -103,7 +103,7 @@ import type { Category } from "@/features/categories/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 // ... all 14 domain types + NotificationSettings
 
-export const DB_NAME = "expense-manager"; // was "offline-pwa-starter"
+export const DB_NAME = "walletshelf"; // was "offline-pwa-starter"
 export const DB_VERSION = 2; // was 1
 
 export interface AppDatabaseSchema extends DBSchema {
@@ -152,7 +152,7 @@ export type SyncMeta = {
 };
 ```
 
-#### [MODIFY] [crud.ts](file:///d:/Meet/Learning/Web/Websites/Full%20Website%20React/expense-manager/src/platform/indexed-db/crud.ts)
+#### [MODIFY] [crud.ts](/src/platform/indexed-db/crud.ts)
 
 Replace placeholder CRUD with generic typed helpers:
 
@@ -553,15 +553,15 @@ pnpm build
 
 ### Manual Verification Matrix
 
-| Test                                                   | Expected                                       |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| Navigate to `/accounts` first time                     | Skeleton → data loads → stored in IndexedDB    |
-| Navigate away, then back to `/accounts`                | Data appears instantly (< 50ms) from cache     |
-| DevTools → Application → IndexedDB → `expense-manager` | All 14 domain stores populated                 |
-| Network → Slow 3G → navigate                           | Instant from cache, background refetch visible |
-| Network → Offline → navigate                           | Previously visited pages render full data      |
-| Create account via form → accounts list                | New account appears after form success         |
-| Open in new tab                                        | Full pull sync on mount, all data available    |
+| Test                                               | Expected                                       |
+| -------------------------------------------------- | ---------------------------------------------- |
+| Navigate to `/accounts` first time                 | Skeleton → data loads → stored in IndexedDB    |
+| Navigate away, then back to `/accounts`            | Data appears instantly (< 50ms) from cache     |
+| DevTools → Application → IndexedDB → `walletshelf` | All 14 domain stores populated                 |
+| Network → Slow 3G → navigate                       | Instant from cache, background refetch visible |
+| Network → Offline → navigate                       | Previously visited pages render full data      |
+| Create account via form → accounts list            | New account appears after form success         |
+| Open in new tab                                    | Full pull sync on mount, all data available    |
 
 ---
 

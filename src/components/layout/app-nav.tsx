@@ -21,7 +21,7 @@ import { usePrefetchRoute } from "@/lib/query/use-route-prefetch";
 import { useViewTransitionRouter } from "@/lib/transitions/use-view-transition";
 
 const navItems = [
-  { href: "/", label: "Dashboard", icon: HomeIcon },
+  { href: "/dashboard", label: "Dashboard", icon: HomeIcon },
   { href: "/transactions", label: "Transactions", icon: ListIcon },
   { href: "/accounts", label: "Accounts", icon: WalletCardsIcon },
   { href: "/budgets", label: "Budgets", icon: PiggyBankIcon },
@@ -31,6 +31,15 @@ const navItems = [
   { href: "/categories", label: "Categories", icon: FolderIcon },
 ];
 
+// What the round button adds on each page.
+const ADD_LABELS: Record<string, string> = {
+  "/accounts": "Add account",
+  "/advanced-finance": "Add finance item",
+  "/budgets": "Add budget",
+  "/categories": "Add category",
+  "/planning": "Add plan",
+};
+
 export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
   const pathname = usePathname();
   const { setActiveModal, setMoreDrawerOpen, setTransactionDrawerOpen } =
@@ -38,7 +47,7 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
 
   const renderTopNav = () => (
     <nav
-      className="hidden gap-1 overflow-x-auto scrollbar-none md:flex"
+      className="hidden grid-cols-8 gap-1 md:grid lg:flex"
       aria-label="Main Desktop Navigation"
     >
       {navItems.map((item) => (
@@ -59,7 +68,7 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
     >
       {/* 1. Dashboard */}
       <NavLink
-        item={{ href: "/", label: "Dashboard", icon: HomeIcon }}
+        item={{ href: "/dashboard", label: "Dashboard", icon: HomeIcon }}
         pathname={pathname}
         variant="bottom"
       />
@@ -96,7 +105,7 @@ export function AppNav({ variant }: { variant?: "top" | "bottom" }) {
             setTransactionDrawerOpen(true);
           }
         }}
-        aria-label="Add Transaction"
+        aria-label={ADD_LABELS[pathname] ?? "Add Transaction"}
         className="active:scale-95 hover:scale-105 bg-gradient-to-tr from-teal-600 to-emerald-500 text-white rounded-full flex size-14 items-center justify-center -translate-y-5 shadow-[0_8px_20px_rgba(13,148,136,0.35)] transition-all duration-200 border-4 border-background mx-auto outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer touch-manipulation relative z-[100]"
         data-testid="fab-add-transaction"
       >
@@ -165,8 +174,7 @@ function NavLink({
   const Icon = item.icon;
   const prefetchRoute = usePrefetchRoute();
   const transitionRouter = useViewTransitionRouter();
-  const active =
-    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const active = pathname.startsWith(item.href);
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -181,10 +189,10 @@ function NavLink({
       onClick={handleClick}
       className={cn(
         variant === "top"
-          ? "text-muted-foreground hover:text-foreground hover:bg-muted/70 inline-flex h-9 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-all duration-100 active:scale-98"
+          ? "text-muted-foreground hover:text-foreground hover:bg-muted/70 flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-semibold transition-all duration-100 active:scale-98 lg:h-9 lg:shrink-0 lg:flex-row lg:gap-2 lg:px-3 lg:text-sm"
           : "text-muted-foreground hover:text-foreground active:scale-95 flex min-h-12 flex-col items-center justify-center rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer touch-manipulation relative z-[100]",
         active && variant === "top" && "bg-secondary text-foreground",
-        active && variant === "bottom" && "text-teal-600 font-bold",
+        active && variant === "bottom" && "text-teal-700 font-bold",
       )}
       href={item.href}
     >
@@ -193,7 +201,7 @@ function NavLink({
           className={cn(
             "flex items-center justify-center rounded-full px-4 py-1 transition-all duration-200",
             active
-              ? "bg-teal-50 dark:bg-teal-950/40 text-teal-600 scale-105"
+              ? "bg-teal-50 dark:bg-teal-950/40 text-teal-700 scale-105"
               : "text-muted-foreground",
           )}
         >
@@ -204,7 +212,7 @@ function NavLink({
       )}
       <span
         className={cn(
-          "truncate leading-none",
+          "max-w-full truncate leading-none",
           variant === "bottom"
             ? "mt-1 text-[10px] sm:text-[11px] tracking-tight font-medium"
             : "",

@@ -5,7 +5,7 @@ test.describe("Login page (unauthenticated)", () => {
 
   test("renders form fields and brand", async ({ page }) => {
     await page.goto("/auth/login");
-    await expect(page.getByText("Expense Manager")).toBeVisible();
+    await expect(page.getByText("WalletShelf")).toBeVisible();
     await expect(page.getByText("Welcome back")).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
@@ -43,6 +43,6 @@ test.describe("Login page (unauthenticated)", () => {
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(password);
     await page.getByRole("button", { name: "Sign in" }).last().click();
-    await expect(page).toHaveURL("/", { timeout: 15_000 });
+    await expect(page).toHaveURL("/dashboard", { timeout: 15_000 });
   });
 });

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { MissingItem } from "@/components/ui/missing-item";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { LoanDetailView } from "@/features/loans/components/loan-detail";
@@ -26,9 +27,11 @@ export function LoanDetailClientView({ id }: { id: string }) {
       {loan.data ? (
         <LoanDetailView loan={loan.data} />
       ) : (
-        <p className="text-muted-foreground text-sm">
-          This loan is not available in the local cache.
-        </p>
+        <MissingItem
+          back="Back to loans"
+          href="/advanced-finance?section=loans"
+          noun="loan"
+        />
       )}
     </div>
   );

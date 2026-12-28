@@ -1,3 +1,4 @@
+import { openAddForm, toLastStep } from "../../helpers/forms";
 import { expect, test, type Page } from "@playwright/test";
 
 import { TEST_ACCOUNT, TEST_SCHEDULE } from "../../helpers/constants";
@@ -10,10 +11,12 @@ async function createMoneySchedule(
   input: { accountName: string; amount?: string; name: string; note?: string },
 ) {
   await page.goto(schedulesPath);
+  await openAddForm(page);
   await page.getByLabel("Name").fill(input.name);
   await page
     .getByLabel("Amount (INR)")
     .fill(input.amount ?? TEST_SCHEDULE.amount);
+  await toLastStep(page);
   await page.getByLabel("Account").selectOption({ label: input.accountName });
 
   if (input.note) {
@@ -22,7 +25,7 @@ async function createMoneySchedule(
   }
 
   await page.getByRole("button", { name: "Save schedule" }).click();
-  await expect(page.getByText("Schedule saved.")).toBeVisible();
+  await expect(page.getByText("Schedule saved.").first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: input.name, exact: true }),
   ).toBeVisible();
@@ -45,6 +48,8 @@ test.describe.serial("Finance schedules", () => {
   test("creates, edits, and pauses a fixed money schedule", async ({
     page,
   }) => {
+    // Pausing asks first.
+    page.on("dialog", (dialog) => void dialog.accept());
     const name = `E2E-TEST-Schedule-${uid}`;
     await createMoneySchedule(page, {
       accountName,
@@ -57,8 +62,9 @@ test.describe.serial("Finance schedules", () => {
       .click();
     await expect(page).toHaveURL(/section=schedules&schedule=/);
     await page.getByLabel("Amount (INR)").fill("3000");
+    await toLastStep(page);
     await page.getByRole("button", { name: "Update schedule" }).click();
-    await expect(page.getByText("Schedule updated.")).toBeVisible();
+    await expect(page.getByText("Schedule updated.").first()).toBeVisible();
 
     await scheduleCard(page, name)
       .getByRole("button", { name: "Pause schedule" })
@@ -73,32 +79,34 @@ test.describe.serial("Finance schedules", () => {
   test("creates a notification-only custom schedule", async ({ page }) => {
     const name = `E2E-TEST-Reminder-${uid}`;
     await page.goto(schedulesPath);
+    await openAddForm(page);
     await page.getByRole("button", { name: "Reminder only" }).click();
     await page.getByLabel("Name").fill(name);
     await page
       .getByLabel("Notification message")
       .fill("Review annual insurance");
+    await toLastStep(page);
     await page.getByLabel("Frequency").selectOption("custom");
     await page.getByLabel("Repeat every (days)").fill("30");
     await page.getByRole("button", { name: "Save schedule" }).click();
 
-    await expect(page.getByText("Schedule saved.")).toBeVisible();
+    await expect(page.getByText("Schedule saved.").first()).toBeVisible();
     await expect(
       page.getByRole("heading", { name, exact: true }),
     ).toBeVisible();
-    await expect(scheduleCard(page, name).getByText("Reminder")).toBeVisible();
+    await expect(
+      scheduleCard(page, name).getByText("Reminder", { exact: true }),
+    ).toBeVisible();
   });
 
   test("validates a zero fixed amount", async ({ page }) => {
     await page.goto(schedulesPath);
+    await openAddForm(page);
     await page.getByLabel("Name").fill(`E2E-TEST-Invalid-${uid}`);
     await page.getByLabel("Amount (INR)").fill("0");
-    await page.getByLabel("Account").selectOption({ label: accountName });
     await page.getByRole("button", { name: "Save schedule" }).click();
 
-    await expect(
-      page.getByText("Enter an amount greater than 0."),
-    ).toBeVisible();
+    await expect(page.getByText("Amount must be more than 0.")).toBeVisible();
   });
 
   test("redirects the retired recurring route into Finance schedules", async ({

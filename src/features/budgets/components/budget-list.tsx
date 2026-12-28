@@ -35,13 +35,13 @@ type BudgetListProps = {
 
 const statusClasses: Record<BudgetStatus, string> = {
   safe: "bg-primary/10 text-primary border-primary/20",
-  warning: "bg-amber-500/10 text-amber-700 border-amber-500/20",
+  warning: "bg-warning/10 text-warning border-warning/20",
   alert: "bg-destructive/10 text-destructive border-destructive/20",
 };
 
 const barClasses: Record<BudgetStatus, string> = {
   safe: "bg-primary",
-  warning: "bg-amber-500",
+  warning: "bg-warning",
   alert: "bg-destructive",
 };
 
@@ -56,7 +56,7 @@ export function BudgetList({ budgets }: BudgetListProps) {
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid items-start gap-3 md:grid-cols-2">
       {budgets.map((budget) => {
         const percent = clampProgressPercent(budget.usage.percentUsed);
 
@@ -68,7 +68,7 @@ export function BudgetList({ budgets }: BudgetListProps) {
             )}
             key={budget.id}
           >
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-4">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-semibold">
@@ -92,8 +92,8 @@ export function BudgetList({ budgets }: BudgetListProps) {
                   {formatDate(budget.usage.window.to)}
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-3 md:justify-end">
-                <div className="text-right">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-semibold tabular-nums">
                     {formatCurrency(budget.usage.spent)} /{" "}
                     {formatCurrency(budget.amount)}

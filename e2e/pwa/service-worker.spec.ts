@@ -4,7 +4,7 @@ test.describe("Service worker", () => {
   test("service worker is registered in production builds", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/dashboard");
 
     const supported = await page.evaluate(() => "serviceWorker" in navigator);
 
@@ -32,7 +32,7 @@ test.describe("Service worker", () => {
     const manifest = await res.json();
     expect(manifest.name).toBeTruthy();
     expect(manifest.short_name).toBeTruthy();
-    expect(manifest.start_url).toBe("/");
+    expect(manifest.start_url).toBe("/dashboard");
     expect(manifest.display).toBe("standalone");
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
   });

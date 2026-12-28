@@ -4,8 +4,8 @@ import { KeyboardResize } from "@capacitor/keyboard";
 const serverUrl = process.env.CAP_SERVER_URL?.replace(/\/+$/, "");
 
 const config: CapacitorConfig = {
-  appId: "com.expense.manager",
-  appName: "Expense Manager",
+  appId: "com.walletshelf.app",
+  appName: "WalletShelf",
   webDir: "out",
   server: serverUrl
     ? {

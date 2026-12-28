@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowLeftIcon } from "lucide-react";
 
+import { MissingItem } from "@/components/ui/missing-item";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
 import { GoalDetail } from "@/features/goals/components/goal-detail";
@@ -26,9 +27,11 @@ export function GoalDetailView({ id }: { id: string }) {
       {goal.data ? (
         <GoalDetail goal={goal.data} />
       ) : (
-        <p className="text-muted-foreground text-sm">
-          This goal is not available in the local cache.
-        </p>
+        <MissingItem
+          back="Back to goals"
+          href="/planning?section=goals"
+          noun="goal"
+        />
       )}
     </div>
   );

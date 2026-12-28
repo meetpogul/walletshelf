@@ -71,12 +71,13 @@ export function Swipeable({
       {/* Background Actions Layer */}
       <div
         className="absolute inset-0 flex items-center justify-between pointer-events-auto"
-        aria-hidden="true"
+        // Out of reach of keyboard and screen readers until swiped into view.
+        inert={offsetX === 0}
       >
         {/* Left Action (Edit) */}
         {leftAction && (
           <div
-            className="flex h-full items-center justify-start bg-blue-600 text-white font-semibold rounded-l-lg transition-opacity duration-150"
+            className="flex h-full items-center justify-start bg-primary text-primary-foreground font-semibold rounded-l-lg transition-opacity duration-150"
             style={{
               width: `${maxReveal}px`,
               opacity: offsetX > 10 ? 1 : 0,

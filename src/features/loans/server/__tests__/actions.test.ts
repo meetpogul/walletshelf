@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Money } from "@/shared/domain/value-objects";
-
 import {
   createLoanAction,
   recordLoanPaymentAction,
@@ -24,53 +22,26 @@ vi.mock("@/shared/application/revalidation", () => ({
 }));
 
 const {
+  mockApplyPayment,
   mockCreate,
-  mockGetAccountBalance,
   mockGetPaymentLoan,
-  mockInsertPayment,
-  mockInsertTransactionSplits,
-  mockInsertTransaction,
-  mockCloseLoan,
-  mockSetAccountBalance,
   mockSetActive,
-  mockSoftDeleteTransaction,
-  mockSoftDeletePaymentByTransaction,
-  mockSoftDeletePrepaymentByTransaction,
   mockUpdate,
-  mockUpdateLoanPaymentState,
 } = vi.hoisted(() => ({
-  mockCloseLoan: vi.fn(),
+  mockApplyPayment: vi.fn(),
   mockCreate: vi.fn(),
-  mockGetAccountBalance: vi.fn(),
   mockGetPaymentLoan: vi.fn(),
-  mockInsertPayment: vi.fn(),
-  mockInsertTransactionSplits: vi.fn(),
-  mockInsertTransaction: vi.fn(),
-  mockSetAccountBalance: vi.fn(),
   mockSetActive: vi.fn(),
-  mockSoftDeleteTransaction: vi.fn(),
-  mockSoftDeletePaymentByTransaction: vi.fn(),
-  mockSoftDeletePrepaymentByTransaction: vi.fn(),
   mockUpdate: vi.fn(),
-  mockUpdateLoanPaymentState: vi.fn(),
 }));
 
 vi.mock("@/features/loans/infrastructure/supabase-loan.repository", () => ({
   SupabaseLoanRepository: class {
-    closeLoan = mockCloseLoan;
+    applyPayment = mockApplyPayment;
     create = mockCreate;
-    getAccountBalance = mockGetAccountBalance;
     getPaymentLoan = mockGetPaymentLoan;
-    insertPayment = mockInsertPayment;
-    insertTransactionSplits = mockInsertTransactionSplits;
-    insertTransaction = mockInsertTransaction;
-    setAccountBalance = mockSetAccountBalance;
     setActive = mockSetActive;
-    softDeleteTransaction = mockSoftDeleteTransaction;
-    softDeletePaymentByTransaction = mockSoftDeletePaymentByTransaction;
-    softDeletePrepaymentByTransaction = mockSoftDeletePrepaymentByTransaction;
     update = mockUpdate;
-    updateLoanPaymentState = mockUpdateLoanPaymentState;
   },
 }));
 
@@ -176,12 +147,7 @@ describe("loan server actions", () => {
       tenure_months: 12,
       user_id: "user-1",
     });
-    mockGetAccountBalance.mockResolvedValueOnce(Money.from(5000));
-    mockInsertTransaction.mockResolvedValueOnce({ id: "transaction-1" });
-    mockSetAccountBalance.mockResolvedValueOnce(undefined);
-    mockInsertPayment.mockResolvedValueOnce(undefined);
-    mockInsertTransactionSplits.mockResolvedValueOnce(undefined);
-    mockUpdateLoanPaymentState.mockResolvedValueOnce(undefined);
+    mockApplyPayment.mockResolvedValueOnce(undefined);
 
     await expect(
       recordLoanPaymentAction(
@@ -189,7 +155,11 @@ describe("loan server actions", () => {
         form({ loanId: "loan-1", ...validPaymentFields }),
       ),
     ).resolves.toMatchObject({ message: "Payment recorded.", ok: true });
-    expect(mockInsertPayment).toHaveBeenCalled();
+    expect(mockApplyPayment).toHaveBeenCalledWith(
+      null,
+      "loan-1",
+      expect.objectContaining({ outstandingAfter: 9200, totalAmount: 1000 }),
+    );
     const { revalidateLoanDetailPaths } =
       await import("@/shared/application/revalidation");
     expect(revalidateLoanDetailPaths).toHaveBeenCalledWith("loan-1");

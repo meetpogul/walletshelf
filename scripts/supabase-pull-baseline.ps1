@@ -8,7 +8,7 @@
 #>
 
 param(
-  [string]$ProjectRef = "gfcjvmrwqkecfrksbhzu",
+  [string]$ProjectRef = $env:SUPABASE_PROJECT_REF,
   [string]$MigrationName = "phase_10_remote_baseline"
 )
 

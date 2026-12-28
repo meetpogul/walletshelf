@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import {
   DEBT_EVENT_TYPES,
   DEBT_INTEREST_MODES,
@@ -58,7 +60,13 @@ export const debtFormSchema = z
     }),
     due_date: optionalDateFromForm,
     account_id: z.string().trim().min(1, "Choose an account."),
-    opening_date: z.string().min(1, "Choose a date."),
+    opening_date: z
+      .string()
+      .min(1, "Choose a date.")
+      .refine(
+        (value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
+        "Choose a valid date.",
+      ),
     has_interest: checkboxFromForm,
     interest_rate: optionalAmountFromForm,
     interest_mode: z.enum(DEBT_INTEREST_MODES).nullable().or(z.literal("")),
@@ -142,7 +150,13 @@ export const debtEventFormSchema = z
     amount: amountFromForm.refine((value) => value > 0, {
       message: "Enter an amount greater than 0.",
     }),
-    event_date: z.string().min(1, "Choose a date."),
+    event_date: z
+      .string()
+      .min(1, "Choose a date.")
+      .refine(
+        (value) => !Number.isNaN(new Date(`${value}T00:00:00`).getTime()),
+        "Choose a valid date.",
+      ),
     account_id: optionalTextFromForm,
     reduces_side: z
       .enum(["given_side", "received_side", "net"])

@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-import { TRANSACTION_TYPES } from "@/features/transactions/domain/constants";
+import "@/shared/domain/plain-errors";
+
+import { ENTRY_TYPES } from "@/features/transactions/domain/constants";
 
 import {
   RECURRING_FREQUENCIES,
@@ -57,7 +59,7 @@ export const recurringRuleFormSchema = z
   .object({
     schedule_kind: z.enum(SCHEDULE_KINDS),
     name: z.string().trim().min(1, "Schedule name is required."),
-    type: z.enum(TRANSACTION_TYPES, "Choose income or expense."),
+    type: z.enum(ENTRY_TYPES, "Choose income or expense."),
     amount_type: z.enum(SCHEDULE_AMOUNT_TYPES),
     amount: optionalAmountFromForm,
     ledger_action: z.enum(SCHEDULE_LEDGER_ACTIONS),

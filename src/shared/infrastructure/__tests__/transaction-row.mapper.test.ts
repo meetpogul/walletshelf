@@ -124,6 +124,22 @@ describe("shared transaction-row.mapper", () => {
       expect(record.deleted_at).toBeNull();
     });
 
+    it("keeps a transfer and where it goes", () => {
+      const record = mutationTransactionFromRow({
+        id: "tx-3",
+        account_id: "acc-1",
+        to_account_id: "acc-2",
+        amount: "10",
+        date: "2026-05-18",
+        type: "transfer",
+      });
+
+      expect(record).toMatchObject({
+        type: "transfer",
+        to_account_id: "acc-2",
+      });
+    });
+
     it("defaults unknown type to 'expense'", () => {
       const raw = {
         id: "tx-2",
@@ -136,7 +152,7 @@ describe("shared transaction-row.mapper", () => {
         merchant_name: null,
         note: null,
         recurring_id: null,
-        type: "transfer", // not income or expense
+        type: "refund", // not a known type
       };
 
       const record = mutationTransactionFromRow(raw);

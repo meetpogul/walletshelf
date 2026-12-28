@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { DEVICE_TYPES } from "./constants";
 
 const optionalTextFromForm = z.preprocess((value) => {

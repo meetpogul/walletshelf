@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { localDateKey } from "@/features/transactions/domain/format";
 import {
   actionStateMock,
   resetActionState,
@@ -27,198 +28,268 @@ import {
   transactionsFixture,
 } from "./fixtures";
 
+const goals = [
+  {
+    color: null,
+    created_at: "created",
+    current_amount: 0,
+    deadline: null,
+    icon: null,
+    id: "goal-1",
+    is_achieved: false,
+    name: "Emergency",
+    target_amount: 1000,
+    updated_at: "updated",
+    user_id: "user-1",
+  },
+];
+const projects = [
+  {
+    budget: 1000,
+    color: null,
+    created_at: "created",
+    end_date: null,
+    icon: null,
+    id: "project-1",
+    is_active: true,
+    name: "Trip",
+    notes: null,
+    start_date: null,
+    updated_at: "updated",
+    user_id: "user-1",
+  },
+];
+
+function renderForm(
+  props: Partial<Parameters<typeof TransactionFormContainer>[0]> = {},
+) {
+  const view = render(
+    <TransactionFormContainer
+      accounts={accountsFixture}
+      categories={categoriesFixture}
+      {...props}
+    />,
+  );
+
+  return { ...view, form: () => view.container.querySelector("form")! };
+}
+
+const save = () => screen.getByRole("button", { name: /^(save|update)/i });
+
 describe("TransactionFormContainer", () => {
   beforeEach(() => {
     resetActionState();
+    actionStateMock.formAction.mockClear();
   });
 
-  it("renders a quick expense form with smart defaults", () => {
-    const { container } = render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
+  it("needs only an amount: account, category and date are preselected", () => {
+    const { form } = renderForm();
 
-    expect(screen.getByRole("button", { name: "Expense" })).toHaveClass(
-      "bg-background",
+    expect(screen.getByRole("button", { name: "Expense" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
     expect(screen.getByLabelText("Amount")).toHaveFocus();
-    expect(screen.getByLabelText("Account")).toHaveValue("account-bank");
-    expect(screen.getByLabelText("Category")).toHaveValue("category-food");
-    expect(
-      screen.getByRole("button", { name: /save transaction/i }),
-    ).toBeEnabled();
-    expect(container.querySelector("form")).toHaveFormValues({
+    expect(form()).toHaveFormValues({
       type: "expense",
+      account_id: "account-bank",
+      category_id: "category-food",
+      date: localDateKey(),
+    });
+    expect(save()).toBeEnabled();
+  });
+
+  it.each(["Expense", "Income", "Transfer"])(
+    "moves to a second screen on Next without saving (%s)",
+    async (type) => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query.includes("max-width"),
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }));
+      const user = userEvent.setup();
+      renderForm();
+      await user.click(screen.getByRole("button", { name: type }));
+      await user.type(screen.getByLabelText("Amount"), "321");
+      const next = screen.getByRole("button", { name: "Next" });
+
+      await user.click(next);
+
+      // A new button, not Next turned into Save under the same click.
+      expect(save()).not.toBe(next);
+      expect(next).not.toBeInTheDocument();
+      expect(actionStateMock.formAction).not.toHaveBeenCalled();
+      vi.unstubAllGlobals();
+    },
+  );
+
+  it("shows the amount on the save button and sends the entry", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.type(screen.getByLabelText("Amount"), "250");
+    expect(save()).toHaveTextContent("Save expense · ₹250");
+
+    await user.selectOptions(
+      screen.getByLabelText("Paid from"),
+      "account-cash",
+    );
+    await user.type(screen.getByLabelText("Merchant"), "Chai");
+    await user.click(save());
+    await user.click(save());
+
+    // A second tap right away adds nothing.
+    expect(actionStateMock.formAction).toHaveBeenCalledTimes(1);
+    const sent = actionStateMock.formAction.mock.calls[0]![0] as FormData;
+    expect(Object.fromEntries(sent)).toMatchObject({
+      type: "expense",
+      amount: "250",
+      account_id: "account-cash",
+      category_id: "category-food",
+      merchant_name: "Chai",
     });
   });
 
-  it("switches to income mode and narrows category options", async () => {
+  it("switches to income with its own categories, Salary preselected", async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
+    const { form } = renderForm();
 
     await user.click(screen.getByRole("button", { name: "Income" }));
 
-    const category = screen.getByLabelText("Category");
-    expect(container.querySelector("form")).toHaveFormValues({
+    const group = screen.getByRole("group", { name: "Category" });
+    expect(within(group).queryByRole("radio", { name: /Food/ })).toBeNull();
+    expect(within(group).getByRole("radio", { name: "None" })).toBeVisible();
+    expect(form()).toHaveFormValues({
       type: "income",
+      category_id: "category-salary",
     });
-    expect(
-      within(category).getByRole("option", { name: "No category" }),
-    ).toBeInTheDocument();
-    expect(
-      within(category).queryByRole("option", { name: "FD Food & Dining" }),
-    ).not.toBeInTheDocument();
   });
 
-  it("shows planning links by transaction type and clears incompatible links", async () => {
+  it("moves money between two accounts without a category", async () => {
     const user = userEvent.setup();
-    const { container } = render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-        goals={[
-          {
-            color: null,
-            created_at: "created",
-            current_amount: 0,
-            deadline: null,
-            icon: null,
-            id: "goal-1",
-            is_achieved: false,
-            name: "Emergency",
-            target_amount: 1000,
-            updated_at: "updated",
-            user_id: "user-1",
-          },
-        ]}
-        projects={[
-          {
-            budget: 1000,
-            color: null,
-            created_at: "created",
-            end_date: null,
-            icon: null,
-            id: "project-1",
-            is_active: true,
-            name: "Trip",
-            notes: null,
-            start_date: null,
-            updated_at: "updated",
-            user_id: "user-1",
-          },
-        ]}
-      />,
-    );
+    const { form } = renderForm();
 
-    expect(screen.getByLabelText("Project")).toHaveValue("");
-    expect(screen.getByRole("option", { name: "Trip" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Transfer" }));
 
+    expect(screen.queryByRole("group", { name: "Category" })).toBeNull();
+    expect(screen.queryByLabelText("Merchant")).toBeNull();
+    expect(screen.getByLabelText("From")).toBeVisible();
+    expect(form()).toHaveFormValues({
+      type: "transfer",
+      account_id: "account-bank",
+      to_account_id: "account-cash",
+    });
+
+    // Picking the destination as the source moves the destination along.
+    await user.selectOptions(screen.getByLabelText("From"), "account-cash");
+    expect(form()).toHaveFormValues({ to_account_id: "account-bank" });
+
+    await user.type(screen.getByLabelText("Amount"), "500");
+    await user.click(save());
+
+    const sent = actionStateMock.formAction.mock.calls[0]![0] as FormData;
+    expect(Object.fromEntries(sent)).toMatchObject({
+      type: "transfer",
+      account_id: "account-cash",
+      to_account_id: "account-bank",
+    });
+  });
+
+  it("asks for a second account before a transfer", () => {
+    renderForm({
+      accounts: [accountsFixture[0]!],
+      initialType: "transfer",
+    });
+
+    expect(screen.getByText(/Add a second account/)).toBeVisible();
+    expect(save()).toBeDisabled();
+  });
+
+  it("keeps note, project and goal under More options", async () => {
+    const user = userEvent.setup();
+    const { form } = renderForm({ goals, projects });
+
+    expect(screen.getByLabelText("Project")).not.toBeVisible();
+    await user.click(screen.getByText("More options"));
     await user.selectOptions(screen.getByLabelText("Project"), "project-1");
-    expect(container.querySelector("form")).toHaveFormValues({
+    await user.type(screen.getByLabelText("Note"), "Lunch");
+    expect(form()).toHaveFormValues({
       project_id: "project-1",
+      note: "Lunch",
     });
 
     await user.click(screen.getByRole("button", { name: "Income" }));
 
+    expect(screen.queryByLabelText("Project")).toBeNull();
     expect(screen.getByLabelText("Savings goal")).toHaveValue("");
     expect(screen.getByRole("option", { name: "Emergency" })).toBeVisible();
-    expect(screen.queryByLabelText("Project")).not.toBeInTheDocument();
   });
 
-  it("switches to income mode and resets category if selected category is hidden", async () => {
+  const typed = (iso: string) => iso.split("-").reverse().join("-");
+
+  it("starts on today and steps a day at a time", async () => {
     const user = userEvent.setup();
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
+    renderForm();
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const date = screen.getByLabelText("Date");
 
-    // Initial category is expense (Food)
-    expect(screen.getByLabelText("Category")).toHaveValue("category-food");
+    expect(date).toHaveValue(typed(localDateKey()));
+    await user.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(date).toHaveValue(typed(localDateKey(yesterday)));
+    await user.click(screen.getByRole("button", { name: "Next day" }));
+    expect(date).toHaveValue(typed(localDateKey()));
 
-    await user.click(screen.getByRole("button", { name: "Income" }));
-
-    // Now category should be reset to empty because Food is hidden
-    expect(screen.getByLabelText("Category")).toHaveValue("");
+    // A half-typed date steps from today.
+    await user.clear(date);
+    await user.type(date, "1");
+    await user.click(screen.getByRole("button", { name: "Previous day" }));
+    expect(date).toHaveValue(typed(localDateKey(yesterday)));
   });
 
-  it("renders with category without icon", () => {
-    const noIconCategories = [{ ...categoriesFixture[0]!, icon: null }];
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={noIconCategories}
-      />,
-    );
-    expect(screen.getByRole("option", { name: "Food & Dining" })).toBeVisible(); // no icon space
-  });
-
-  it("renders edit mode values and submit copy", () => {
-    const transaction = transactionsFixture[0]!;
-
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-        transaction={transaction}
-      />,
-    );
-
-    expect(screen.getByLabelText("Amount")).toHaveValue("450");
-    expect(screen.getByLabelText("Account")).toHaveValue("account-bank");
-    expect(screen.getByLabelText("Category")).toHaveValue("category-food");
-    expect(screen.getByLabelText("Merchant")).toHaveValue("Swiggy");
-    expect(screen.getByLabelText("Note")).toHaveValue("Dinner");
-    expect(
-      screen.getByRole("button", { name: /update transaction/i }),
-    ).toBeEnabled();
-  });
-
-  it("toggles the mobile keypad for amount entry", async () => {
+  it("types with the number pad, and hides it for text fields", async () => {
     const user = userEvent.setup();
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
+    renderForm();
 
-    const keypadToggle = screen.getByTitle("Hide numeric keypad");
-    expect(screen.getByTestId("keypad-btn-done")).toBeVisible();
+    await user.click(screen.getByTestId("keypad-btn-7"));
+    await user.click(screen.getByRole("button", { name: "Delete last digit" }));
+    await user.click(screen.getByTestId("keypad-btn-5"));
+    expect(screen.getByLabelText("Amount")).toHaveValue("5");
 
-    await user.click(keypadToggle);
-
-    expect(screen.getByTitle("Show numeric keypad")).toBeVisible();
-    expect(screen.queryByTestId("keypad-btn-done")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByTestId("keypad-btn-5")).toBeNull();
 
     await user.click(screen.getByTitle("Show numeric keypad"));
-
-    expect(screen.getByTitle("Hide numeric keypad")).toBeVisible();
-
-    await user.click(screen.getByTestId("keypad-btn-done"));
-
-    expect(screen.getByTitle("Show numeric keypad")).toBeVisible();
+    await user.click(screen.getByLabelText("Merchant"));
+    expect(screen.queryByTestId("keypad-btn-5")).toBeNull();
   });
 
-  it("disables submit when no account exists", () => {
-    render(
-      <TransactionFormContainer accounts={[]} categories={categoriesFixture} />,
-    );
+  it("shows the saved values when editing", () => {
+    const { form } = renderForm({ transaction: transactionsFixture[0]! });
+
+    expect(screen.getByLabelText("Amount")).toHaveValue("450");
+    expect(screen.getByLabelText("Merchant")).toHaveValue("Swiggy");
+    expect(screen.getByLabelText("Note")).toBeVisible();
+    expect(form()).toHaveFormValues({
+      account_id: "account-bank",
+      category_id: "category-food",
+    });
+    expect(save()).toHaveTextContent("Update transaction");
+    // Editing starts without the number pad in the way.
+    expect(screen.queryByTestId("keypad-btn-done")).toBeNull();
+  });
+
+  it("keeps the offline queued status visible for a pending edit", () => {
+    renderForm({
+      transaction: { ...transactionsFixture[0]!, syncPending: true },
+    });
 
     expect(
-      screen.getByRole("button", { name: /save transaction/i }),
-    ).toBeDisabled();
+      screen.getByText("Saved offline. It will sync when you're back online."),
+    ).toBeVisible();
   });
 
-  it("shows server action field errors and status messages", () => {
+  it("shows field errors and status messages", () => {
     resetActionState({
       ok: false,
       message: "Check the highlighted fields.",
@@ -227,53 +298,31 @@ describe("TransactionFormContainer", () => {
         account_id: "Choose an account.",
       },
     });
-
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
+    renderForm();
 
     expect(screen.getByText("Check the highlighted fields.")).toBeVisible();
     expect(screen.getByText("Enter an amount greater than 0.")).toBeVisible();
     expect(screen.getByText("Choose an account.")).toBeVisible();
   });
 
-  it("shows pending state from useActionState", () => {
+  it("disables saving while it runs or without an account", () => {
     actionStateMock.pending = true;
-
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
-
+    renderForm();
     expect(screen.getByRole("button", { name: /^saving/i })).toBeDisabled();
+
+    actionStateMock.pending = false;
+    renderForm({ accounts: [], categories: [] });
+    expect(
+      screen.getAllByRole("button", { name: /^save/i }).at(-1),
+    ).toBeDisabled();
   });
 
-  it("handles fallback gracefully when no categories exist", () => {
-    render(
-      <TransactionFormContainer accounts={accountsFixture} categories={[]} />,
-    );
+  it("clears the amount for the next entry after a save", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderForm();
+    await user.type(screen.getByLabelText("Amount"), "90");
 
-    expect(screen.getByLabelText("Category")).toBeEmptyDOMElement();
-  });
-
-  it("resets form on successful creation", () => {
-    // Set initial values that should be reset
-    const { rerender } = render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-      />,
-    );
-
-    expect(screen.getByLabelText("Amount")).toHaveValue("");
-
-    // Rerender with successful action state to trigger the useEffect
-    actionStateMock.state = { ok: true, message: "Created successfully." };
+    actionStateMock.state = { ok: true, message: "Saved." };
     rerender(
       <TransactionFormContainer
         accounts={accountsFixture}
@@ -281,89 +330,6 @@ describe("TransactionFormContainer", () => {
       />,
     );
 
-    // Form should reset
     expect(screen.getByLabelText("Amount")).toHaveValue("");
-  });
-
-  it("resets form on successful creation with no default account and no default category", () => {
-    const noDefaultAccounts = [{ ...accountsFixture[0]!, is_default: false }];
-    const noDefaultCategories = [
-      {
-        ...categoriesFixture[0]!,
-        name: "Some Expense",
-        type: "expense" as const,
-      },
-    ];
-
-    actionStateMock.state = { ok: true, message: "Created successfully." };
-    render(
-      <TransactionFormContainer
-        accounts={noDefaultAccounts}
-        categories={noDefaultCategories}
-      />,
-    );
-
-    expect(screen.getByLabelText("Account")).toHaveValue(
-      noDefaultAccounts[0]!.id,
-    );
-    expect(screen.getByLabelText("Category")).toHaveValue(
-      noDefaultCategories[0]!.id,
-    );
-  });
-
-  it("resets form on successful creation with completely empty accounts and categories", () => {
-    actionStateMock.state = { ok: true, message: "Created successfully." };
-    render(<TransactionFormContainer accounts={[]} categories={[]} />);
-
-    // Form should reset to empty states because arrays are empty
-    expect(screen.getByLabelText("Account")).toBeEmptyDOMElement();
-  });
-
-  it("renders an income transaction without resetting category", () => {
-    // This hits the false branch of `if (currentCategory && !categoryIsVisible)`
-    // because it's initialized as income and category is visible.
-    const incomeTransaction = {
-      ...transactionsFixture[0]!,
-      type: "income" as const,
-      category_id: "category-salary", // Assume visible
-    };
-    const incomeCategories = [
-      {
-        id: "category-salary",
-        name: "Salary",
-        type: "income" as const,
-        icon: "💰",
-        color: "green",
-        user_id: "u1",
-        created_at: "",
-        updated_at: "",
-        deleted_at: null,
-        is_system: false,
-        is_default: false,
-      },
-    ];
-
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={incomeCategories}
-        transaction={incomeTransaction}
-      />,
-    );
-    expect(screen.getByLabelText("Category")).toHaveValue("category-salary");
-  });
-
-  it("keeps the offline queued status visible for a pending edit", () => {
-    render(
-      <TransactionFormContainer
-        accounts={accountsFixture}
-        categories={categoriesFixture}
-        transaction={{ ...transactionsFixture[0]!, syncPending: true }}
-      />,
-    );
-
-    expect(
-      screen.getByText("Saved offline. It will sync when you're back online."),
-    ).toBeVisible();
   });
 });

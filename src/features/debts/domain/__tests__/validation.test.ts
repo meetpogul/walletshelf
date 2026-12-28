@@ -79,6 +79,20 @@ describe("debt domain", () => {
     expect(() => DebtId.from(" ")).toThrow("debt id is required.");
   });
 
+  it("accepts a debt saved with the advanced section closed", () => {
+    const result = validateDebtForm(
+      form({
+        account_id: "account-1",
+        amount: "500",
+        opening_date: "2026-05-01",
+        person_name: "Friend",
+        type: "they_owe",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+  });
+
   it("normalizes repayment and interest settings", () => {
     const result = debtFormSchema.parse({
       account_id: " account-1 ",

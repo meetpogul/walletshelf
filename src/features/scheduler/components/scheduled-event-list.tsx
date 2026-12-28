@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/empty";
+import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import {
@@ -85,9 +86,9 @@ export function ScheduledEventList({
                     <Badge
                       className={cn(
                         isOverdue &&
-                          "border-amber-500/20 bg-amber-500/10 text-amber-700",
+                          "border-warning/20 bg-warning/10 text-warning",
                         event.status === "confirmed" &&
-                          "border-emerald-500/20 bg-emerald-500/10 text-emerald-700",
+                          "border-positive/20 bg-positive/10 text-positive",
                       )}
                     >
                       {isOverdue ? "Overdue" : statusLabels[event.status]}
@@ -209,11 +210,10 @@ function ScheduledEventActions({
         ) : (
           <input name="applyPenalty" type="hidden" value="false" />
         )}
-        <Input
+        <DateInput
           aria-label="Posting date"
           defaultValue={today}
           name="postedDate"
-          type="date"
         />
         {(event.rule?.amount_type === "variable" ||
           event.rule?.schedule_kind === "subscription") &&
@@ -259,12 +259,11 @@ function ScheduledEventActions({
         store="scheduled_events"
       >
         <input name="id" type="hidden" value={event.id} />
-        <Input
+        <DateInput
           aria-label="New due date"
           defaultValue={suggestedRescheduleDate(event)}
           min={event.due_date}
           name="newDueDate"
-          type="date"
         />
         <Button
           className="w-full sm:w-auto"

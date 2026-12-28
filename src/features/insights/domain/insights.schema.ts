@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import { NOTIFICATION_THRESHOLD_LIMITS } from "./constants";
 
 const checkedBoolean = z.preprocess(

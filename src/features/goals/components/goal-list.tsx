@@ -41,7 +41,7 @@ export function GoalList({ goals }: GoalListProps) {
   }
 
   return (
-    <div className="grid gap-3">
+    <div className="grid items-start gap-3 md:grid-cols-2">
       {goals.map((goal) => {
         const progress = calculateGoalProgress(goal);
 
@@ -50,7 +50,7 @@ export function GoalList({ goals }: GoalListProps) {
             className="border-border/80 bg-card rounded-lg border p-4 shadow-sm shadow-black/5"
             key={goal.id}
           >
-            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-4">
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-semibold">{goal.name}</h2>
@@ -69,8 +69,8 @@ export function GoalList({ goals }: GoalListProps) {
                     : "No deadline"}
                 </p>
               </div>
-              <div className="flex items-center justify-between gap-3 md:justify-end">
-                <div className="text-right">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-semibold tabular-nums">
                     {formatCurrency(goal.current_amount)} /{" "}
                     {formatCurrency(goal.target_amount)}
@@ -124,6 +124,7 @@ export function GoalList({ goals }: GoalListProps) {
                   <OfflineActionForm
                     action={deleteGoalAction}
                     actionName="deleteGoalAction"
+                    confirmMessage={`Delete the goal ${goal.name}? You can't undo this.`}
                     invalidateKeys={[["goals"], ["insights"]]}
                     store="goals"
                   >

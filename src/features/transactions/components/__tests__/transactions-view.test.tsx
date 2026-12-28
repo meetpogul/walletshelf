@@ -1,16 +1,8 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const accountsQueryMock = vi.hoisted(() => ({
-  result: { data: [] as unknown[], isLoading: false },
-}));
 const categoriesQueryMock = vi.hoisted(() => ({
-  result: { data: [] as unknown[], isLoading: false },
-}));
-const goalsQueryMock = vi.hoisted(() => ({
-  result: { data: [] as unknown[], isLoading: false },
-}));
-const projectsQueryMock = vi.hoisted(() => ({
   result: { data: [] as unknown[], isLoading: false },
 }));
 const transactionsQueryMock = vi.hoisted(() => ({
@@ -27,30 +19,26 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/features/accounts/hooks/use-accounts", () => ({
-  useAccounts: () => accountsQueryMock.result,
+  useAccounts: () => ({ data: undefined }),
 }));
 vi.mock("@/features/categories/hooks/use-categories", () => ({
   useCategories: () => categoriesQueryMock.result,
-}));
-vi.mock("@/features/goals/hooks/use-goals", () => ({
-  useGoals: () => goalsQueryMock.result,
-}));
-vi.mock("@/features/projects/hooks/use-projects", () => ({
-  useProjects: () => projectsQueryMock.result,
 }));
 vi.mock("@/features/transactions/hooks/use-transactions", () => ({
   useTransactions: () => transactionsQueryMock.result,
 }));
 
 vi.mock("../transaction-filters", () => ({
-  TransactionFilters: ({ type }: { type?: string }) => (
-    <div>Filters {type ?? "all"}</div>
-  ),
-}));
-
-vi.mock("../transaction-form", () => ({
-  TransactionFormContainer: ({ accounts }: { accounts: unknown[] }) => (
-    <div>Form accounts {accounts.length}</div>
+  TransactionFilters: ({
+    filters,
+    onChange,
+  }: {
+    filters: { type?: string };
+    onChange: (next: { accountId?: string; type?: string }) => void;
+  }) => (
+    <button onClick={() => onChange({ accountId: "a1", type: "income" })}>
+      Filters {filters.type ?? "all"}
+    </button>
   ),
 }));
 
@@ -62,26 +50,10 @@ vi.mock("../transaction-list", () => ({
 
 import { TransactionsView } from "../transactions-view";
 
-const account = {
-  balance: 100,
-  created_at: "2026-05-01T00:00:00.000Z",
-  deleted_at: null,
-  id: "account-1",
-  is_active: true,
-  is_default: true,
-  name: "Main",
-  type: "bank",
-  updated_at: "2026-05-01T00:00:00.000Z",
-  user_id: "user-1",
-};
-
 describe("TransactionsView", () => {
   beforeEach(() => {
     navigationMock.values = new Map();
-    accountsQueryMock.result = { data: [], isLoading: false };
     categoriesQueryMock.result = { data: [], isLoading: false };
-    goalsQueryMock.result = { data: [], isLoading: false };
-    projectsQueryMock.result = { data: [], isLoading: false };
     transactionsQueryMock.result = { data: [], isLoading: false };
   });
 
@@ -96,43 +68,69 @@ describe("TransactionsView", () => {
     );
   });
 
-  it("renders cached transactions with the add form", () => {
+  it("shows cached transactions with the filters in use", () => {
     navigationMock.values.set("type", "expense");
-    accountsQueryMock.result = { data: [account], isLoading: false };
     transactionsQueryMock.result = { data: [{ id: "tx-1" }], isLoading: false };
 
     render(<TransactionsView />);
 
     expect(screen.getByText("Filters expense")).toBeVisible();
     expect(screen.getByText("Transactions 1")).toBeVisible();
-    expect(screen.getByText("Form accounts 1")).toBeVisible();
   });
 
-  it("renders no-account empty state for the side form", () => {
+  it("puts chosen filters in the address", async () => {
+    const replace = vi.spyOn(window.history, "replaceState");
     render(<TransactionsView />);
 
-    expect(screen.getByText("Transactions 0")).toBeVisible();
-    expect(screen.getByText("No account yet")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Add account" })).toHaveAttribute(
-      "href",
-      "/accounts",
+    await userEvent.click(screen.getByRole("button", { name: /Filters/ }));
+
+    expect(replace).toHaveBeenCalledWith(
+      null,
+      "",
+      "/transactions?type=income&account=a1",
     );
+    replace.mockRestore();
+  });
+
+  it("offers to clear filters that match nothing", async () => {
+    const replace = vi.spyOn(window.history, "replaceState");
+    navigationMock.values.set("type", "transfer");
+    render(<TransactionsView />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Clear filters" }),
+    );
+
+    expect(replace).toHaveBeenCalledWith(null, "", "/transactions");
+    replace.mockRestore();
+  });
+
+  it("searches by name, category, account or amount", async () => {
+    const user = userEvent.setup();
+    transactionsQueryMock.result = {
+      data: [
+        { id: "tx-1", merchant_name: "Swiggy", amount: 450 },
+        { id: "tx-2", categories: { name: "Travel" }, amount: 90 },
+        { id: "tx-3", to_accounts: { name: "Wallet" }, amount: 500 },
+      ],
+      isLoading: false,
+    };
+    render(<TransactionsView />);
+    const search = screen.getByLabelText("Search transactions");
+
+    for (const term of ["swig", "travel", "wallet", "450"]) {
+      await user.clear(search);
+      await user.type(search, term);
+      expect(screen.getByText("Transactions 1")).toBeVisible();
+    }
+
+    await user.clear(search);
+    await user.type(search, "zzz");
+    expect(screen.getByText(/Nothing matches/)).toBeVisible();
   });
 
   it("falls back to empty arrays before query data exists", () => {
-    accountsQueryMock.result = {
-      data: undefined as unknown as unknown[],
-      isLoading: false,
-    };
     categoriesQueryMock.result = {
-      data: undefined as unknown as unknown[],
-      isLoading: false,
-    };
-    goalsQueryMock.result = {
-      data: undefined as unknown as unknown[],
-      isLoading: false,
-    };
-    projectsQueryMock.result = {
       data: undefined as unknown as unknown[],
       isLoading: false,
     };
@@ -143,7 +141,7 @@ describe("TransactionsView", () => {
 
     render(<TransactionsView />);
 
-    expect(screen.getByText("Filters all")).toBeVisible();
+    expect(screen.getByText("Filters all")).toBeInTheDocument();
     expect(screen.getByText("Transactions 0")).toBeVisible();
   });
 });

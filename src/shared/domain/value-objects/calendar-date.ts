@@ -1,3 +1,4 @@
+import { indiaDateKey } from "@/shared/domain/india-date";
 import { DomainError } from "../domain-error";
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -27,7 +28,7 @@ export class CalendarDate {
   }
 
   static today() {
-    return new CalendarDate(new Date().toISOString().slice(0, 10));
+    return new CalendarDate(indiaDateKey());
   }
 
   get value() {

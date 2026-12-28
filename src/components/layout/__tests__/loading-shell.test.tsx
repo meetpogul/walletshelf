@@ -11,7 +11,7 @@ describe("LoadingShell", () => {
       </LoadingShell>,
     );
 
-    expect(screen.getByText("Expense Manager")).toBeVisible();
+    expect(screen.getByText("WalletShelf")).toBeVisible();
     expect(screen.getByText("Loading content")).toBeVisible();
     expect(screen.queryByTestId("fab-add-transaction")).toBeNull();
     expect(screen.queryByTestId("bottom-nav-more")).toBeNull();

@@ -1,5 +1,7 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
 import { revalidatePath } from "next/cache";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
@@ -11,6 +13,7 @@ import { SupabaseGoalRepository } from "@/features/goals/infrastructure/supabase
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 import { APP_ROUTES } from "@/shared/constants/routes";
+import { untouchedFields } from "@/shared/domain/untouched-fields";
 
 import { validateGoalForm } from "../domain/validation";
 
@@ -36,6 +39,7 @@ export async function createGoalAction(
 
     return { ok: true, message: "Goal saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -62,11 +66,13 @@ export async function updateGoalAction(
     await new UpdateGoalUseCase(new SupabaseGoalRepository(supabase)).execute(
       id,
       parsed.data,
+      untouchedFields(formData, ["current_amount"]),
     );
     revalidatePlanningPaths(id);
 
     return { ok: true, message: "Goal updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );

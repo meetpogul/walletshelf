@@ -6,6 +6,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { ActionStatus } from "@/components/ui/action-status";
 import { Button } from "@/components/ui/button";
+import { FormDateInput } from "@/components/ui/form-date-input";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -27,9 +28,21 @@ import {
 } from "@/features/transactions/domain/format";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
+import { announce } from "@/platform/sync/sync-state";
 
 import type { Account } from "@/features/accounts/domain/types";
 import type { Debt } from "@/features/debts/domain/types";
+
+// Settling a debt takes its card out of the list, so the confirmation is shown
+// app-wide rather than inside the card.
+async function recordAndAnnounce(
+  ...args: Parameters<typeof recordDebtEventAction>
+) {
+  const result = await recordDebtEventAction(...args);
+  if (result.ok) announce(result.message);
+
+  return result;
+}
 
 export function DebtEventPanel({
   accounts,
@@ -40,7 +53,7 @@ export function DebtEventPanel({
 }) {
   const events = useDebtEvents(debt.id);
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
-    recordDebtEventAction,
+    recordAndAnnounce,
     {
       actionName: "recordDebtEventAction",
       invalidateKeys: [
@@ -132,111 +145,115 @@ export function DebtEventPanel({
             ) : null}
           </div>
         </div>
-        <form
-          className="border-border flex flex-col gap-3 border-t pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"
-          onSubmit={handleSubmit(submitFormData)}
-          ref={formRef}
-        >
-          <input type="hidden" {...register("debt_id")} />
-          <h3 className="text-sm font-semibold">Add event</h3>
-          <FormField
-            error={errors.event_type?.message ?? state.fieldErrors?.event_type}
-            htmlFor={`debt_event_type_${debt.id}`}
-            label="Direction"
+        {debt.status === "archived" ? null : (
+          <form
+            className="border-border flex flex-col gap-3 border-t pt-3 lg:border-l lg:border-t-0 lg:pl-4 lg:pt-0"
+            onSubmit={handleSubmit(submitFormData)}
+            ref={formRef}
           >
-            <Select
-              id={`debt_event_type_${debt.id}`}
-              {...register("event_type")}
-            >
-              {DEBT_EVENT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {DEBT_EVENT_TYPE_LABELS[type]}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <div className="grid grid-cols-2 gap-3">
-            <FormField
-              error={errors.amount?.message ?? state.fieldErrors?.amount}
-              htmlFor={`debt_event_amount_${debt.id}`}
-              label="Amount"
-            >
-              <Input
-                id={`debt_event_amount_${debt.id}`}
-                inputMode="decimal"
-                {...register("amount")}
-              />
-            </FormField>
+            <input type="hidden" {...register("debt_id")} />
+            <h3 className="text-sm font-semibold">Add event</h3>
             <FormField
               error={
-                errors.event_date?.message ?? state.fieldErrors?.event_date
+                errors.event_type?.message ?? state.fieldErrors?.event_type
               }
-              htmlFor={`debt_event_date_${debt.id}`}
-              label="Date"
-            >
-              <Input
-                id={`debt_event_date_${debt.id}`}
-                type="date"
-                {...register("event_date")}
-              />
-            </FormField>
-          </div>
-          {cashEvent ? (
-            <FormField
-              error={
-                errors.account_id?.message ?? state.fieldErrors?.account_id
-              }
-              htmlFor={`debt_event_account_${debt.id}`}
-              label="Account"
+              htmlFor={`debt_event_type_${debt.id}`}
+              label="Direction"
             >
               <Select
-                id={`debt_event_account_${debt.id}`}
-                {...register("account_id")}
+                id={`debt_event_type_${debt.id}`}
+                {...register("event_type")}
               >
-                <option value="">Choose account</option>
-                {accounts.map((account) => (
-                  <option key={account.id} value={account.id}>
-                    {account.name}
+                {DEBT_EVENT_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {DEBT_EVENT_TYPE_LABELS[type]}
                   </option>
                 ))}
               </Select>
             </FormField>
-          ) : (
-            <input name="account_id" type="hidden" value="" />
-          )}
-          <input type="hidden" {...register("reduces_side")} />
-          {exceedsOutstanding ? (
-            <label className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-md border p-3 text-sm">
-              <input
-                className="border-input mt-0.5 size-4 rounded"
-                type="checkbox"
-                {...register("allow_overpayment")}
+            <div className="grid grid-cols-2 gap-3">
+              <FormField
+                error={errors.amount?.message ?? state.fieldErrors?.amount}
+                htmlFor={`debt_event_amount_${debt.id}`}
+                label="Amount"
+              >
+                <Input
+                  id={`debt_event_amount_${debt.id}`}
+                  inputMode="decimal"
+                  {...register("amount")}
+                />
+              </FormField>
+              <FormField
+                error={
+                  errors.event_date?.message ?? state.fieldErrors?.event_date
+                }
+                htmlFor={`debt_event_date_${debt.id}`}
+                label="Date"
+              >
+                <FormDateInput
+                  control={control}
+                  name="event_date"
+                  id={`debt_event_date_${debt.id}`}
+                />
+              </FormField>
+            </div>
+            {cashEvent ? (
+              <FormField
+                error={
+                  errors.account_id?.message ?? state.fieldErrors?.account_id
+                }
+                htmlFor={`debt_event_account_${debt.id}`}
+                label="Account"
+              >
+                <Select
+                  id={`debt_event_account_${debt.id}`}
+                  {...register("account_id")}
+                >
+                  <option value="">Choose account</option>
+                  {accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {account.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            ) : (
+              <input name="account_id" type="hidden" value="" />
+            )}
+            <input type="hidden" {...register("reduces_side")} />
+            {exceedsOutstanding ? (
+              <label className="border-warning/40 bg-warning/10 flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input
+                  className="border-input mt-0.5 size-4 rounded"
+                  type="checkbox"
+                  {...register("allow_overpayment")}
+                />
+                <span>
+                  This settlement exceeds the current outstanding balance.
+                  Record it as an intentional overpayment.
+                </span>
+              </label>
+            ) : (
+              <input name="allow_overpayment" type="hidden" value="false" />
+            )}
+            <FormField htmlFor={`debt_event_notes_${debt.id}`} label="Note">
+              <Textarea
+                id={`debt_event_notes_${debt.id}`}
+                placeholder={
+                  eventType === "settlement"
+                    ? "e.g. Repaid via services, forgiven, settled in goods"
+                    : "Optional"
+                }
+                {...register("notes")}
               />
-              <span>
-                This settlement exceeds the current outstanding balance. Record
-                it as an intentional overpayment.
-              </span>
-            </label>
-          ) : (
-            <input name="allow_overpayment" type="hidden" value="false" />
-          )}
-          <FormField htmlFor={`debt_event_notes_${debt.id}`} label="Note">
-            <Textarea
-              id={`debt_event_notes_${debt.id}`}
-              placeholder={
-                eventType === "settlement"
-                  ? "e.g. Repaid via services, forgiven, settled in goods"
-                  : "Optional"
-              }
-              {...register("notes")}
-            />
-          </FormField>
-          <ActionStatus state={state} />
-          <Button disabled={isPending}>
-            <CheckIcon data-icon="inline-start" />
-            {isPending ? "Saving..." : "Record event"}
-          </Button>
-        </form>
+            </FormField>
+            {state.ok ? null : <ActionStatus state={state} />}
+            <Button disabled={isPending}>
+              <CheckIcon data-icon="inline-start" />
+              {isPending ? "Saving..." : "Record event"}
+            </Button>
+          </form>
+        )}
       </div>
     </div>
   );

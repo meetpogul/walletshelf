@@ -9,6 +9,7 @@ import type {
   BudgetWithUsage,
 } from "./types";
 import type { Transaction } from "@/features/transactions/domain/types";
+import { localDateKey } from "@/features/transactions/domain/format";
 
 const dayMs = 24 * 60 * 60 * 1000;
 const statusPriority: Record<BudgetStatus, number> = {
@@ -62,7 +63,8 @@ function addPeriodFromAnchor(
 
 export function getBudgetPeriodWindow(
   budget: Pick<Budget, "period" | "start_date" | "end_date">,
-  todayKey = dateKey(new Date()),
+  // The day where the person is: UTC is still on last month early on the 1st.
+  todayKey = localDateKey(),
 ): BudgetPeriodWindow {
   const today = dateFromKey(todayKey);
   const anchor = dateFromKey(budget.start_date);

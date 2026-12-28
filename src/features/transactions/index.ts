@@ -58,9 +58,6 @@ export type { TransactionFilters } from "./hooks/use-transaction-filters";
 export { useTransaction, useTransactions } from "./hooks/use-transactions";
 
 // Components
-export {
-  TransactionForm,
-  TransactionFormContainer,
-} from "./components/transaction-form";
+export { TransactionFormContainer } from "./components/transaction-form";
 export { TransactionList } from "./components/transaction-list";
 export { TransactionFilters as TransactionFiltersForm } from "./components/transaction-filters";

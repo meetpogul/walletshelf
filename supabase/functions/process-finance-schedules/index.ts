@@ -102,8 +102,10 @@ async function generateOccurrences(
 
   let created = 0;
   let duplicates = 0;
+  const failures: Array<{ ruleId: string; message: string }> = [];
 
-  for (const rule of (data ?? []) as Rule[]) {
+  // One schedule that cannot run must not stop everyone else's.
+  const generate = async (rule: Rule) => {
     let dueDate = rule.next_due_date;
     let active = true;
     let guard = 0;
@@ -123,6 +125,13 @@ async function generateOccurrences(
         )
         .select("id")
         .maybeSingle();
+      // A rescheduled event can already sit on this date.
+      if (eventError?.code === "23505") {
+        duplicates += 1;
+        dueDate = advanceDate(rule, dueDate);
+        active = !rule.end_date || dueDate <= rule.end_date;
+        continue;
+      }
       if (eventError) throw eventError;
 
       const eventId =
@@ -163,9 +172,21 @@ async function generateOccurrences(
       .update({ is_active: active, next_due_date: dueDate })
       .eq("id", rule.id);
     if (updateError) throw updateError;
+  };
+
+  for (const rule of (data ?? []) as Rule[]) {
+    try {
+      await generate(rule);
+    } catch (error) {
+      failures.push({ message: errorMessage(error), ruleId: rule.id });
+    }
   }
 
-  return { created, duplicates, rules: data?.length ?? 0 };
+  return { created, duplicates, failures, rules: data?.length ?? 0 };
+}
+
+function errorMessage(error: unknown) {
+  return (error as { message?: string })?.message ?? "Unknown error.";
 }
 
 async function ruleWithEffectiveAmount(
@@ -249,10 +270,14 @@ async function autoPost(
 ) {
   const { data, error } = await supabase
     .from("scheduled_events")
-    .select("id,user_id,due_date,recurring_rules!inner(ledger_action)")
+    .select(
+      "id,user_id,due_date,recurring_rules!inner(ledger_action,is_deleted)",
+    )
     .in("status", ["pending", "overdue", "rescheduled"])
     .lte("due_date", today)
     .eq("recurring_rules.ledger_action", "auto_post")
+    // Cancelled schedules stay cancelled.
+    .eq("recurring_rules.is_deleted", false)
     .limit(1000);
   if (error) throw error;
 
@@ -288,6 +313,11 @@ async function deliverPendingNotifications(
     .eq("status", "pending")
     .limit(500);
   if (error) throw error;
+
+  // Phone alerts are optional. Without them the alerts still show in the app.
+  if (!Deno.env.get("FIREBASE_PROJECT_ID")) {
+    return { failed: 0, sent: 0, skipped: data?.length ?? 0 };
+  }
 
   const accessToken = data?.length ? await firebaseAccessToken() : null;
   let failed = 0;

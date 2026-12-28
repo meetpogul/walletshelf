@@ -6,7 +6,7 @@ import { SettingsView } from "./settings-view";
 
 export const metadata: Metadata = {
   title: "Settings",
-  description: "Configure your Expense Manager preferences, data, and profile.",
+  description: "Configure your WalletShelf preferences, data, and profile.",
 };
 
 export default function SettingsPage() {

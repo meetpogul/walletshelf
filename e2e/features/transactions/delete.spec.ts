@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { TEST_ACCOUNT } from "../../helpers/constants";
+import { openAddForm, addTransaction } from "../../helpers/forms";
 
 test.describe("Transactions - Delete", () => {
   const uid = String(Math.random()).slice(2, 8);
@@ -8,50 +9,37 @@ test.describe("Transactions - Delete", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto("/accounts");
+    await openAddForm(page);
     await page.waitForTimeout(1500);
     await page
       .getByLabel("Name")
       .waitFor({ state: "attached", timeout: 10_000 });
     await page.getByLabel("Name").fill(accountName);
     await page.getByRole("button", { name: "Save account" }).click();
-    await page.waitForTimeout(500);
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page
-        .getByLabel("Name")
-        .waitFor({ state: "attached", timeout: 10_000 });
-      await page.getByLabel("Name").fill(accountName);
-      await page.getByRole("button", { name: "Save account" }).click();
-    }
-    await expect(page.getByText("Account saved.")).toBeVisible({
+    await expect(page.getByText("Account saved.").first()).toBeVisible({
       timeout: 10_000,
     });
   });
 
   test("deletes a transaction from the list", async ({ page }) => {
+    await addTransaction(page, { amount: "1500", merchant });
     await page.goto("/transactions");
-    await page.waitForTimeout(1500);
-    await page.getByLabel("Amount").fill("1500");
-    await page.getByLabel("Merchant").fill(merchant);
-    await page.getByRole("button", { name: "Save transaction" }).click();
-    if (page.url().includes("?")) {
-      await page.reload();
-      await page.waitForTimeout(1500);
-      await page.getByLabel("Amount").fill("1500");
-      await page.getByLabel("Merchant").fill(merchant);
-      await page.getByRole("button", { name: "Save transaction" }).click();
-    }
-    await expect(page.getByText("Transaction saved.")).toBeVisible({
-      timeout: 10_000,
-    });
 
-    await page
-      .getByLabel("Delete transaction")
-      .first()
-      .waitFor({ state: "attached", timeout: 10_000 });
-    await page.getByLabel("Delete transaction").first().click();
-    // Note: soft-delete is blocked by Supabase RLS policy on "transactions" table.
-    // The test verifies the delete button exists and can be clicked (UI interaction works).
+    const rows = page
+      .getByTestId("transaction-row")
+      .filter({ hasText: merchant });
+    await expect(rows).toHaveCount(1);
+
+    // With a mouse the buttons appear on the row; swiping is for touch.
+    await rows.hover();
+    await rows
+      .locator('[data-testid^="transaction-item-"]')
+      .getByRole("button", { name: "Delete transaction" })
+      .click();
+
+    await expect(rows).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(rows).toHaveCount(0);
   });
 });

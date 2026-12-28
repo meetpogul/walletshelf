@@ -20,7 +20,13 @@ type NotificationsListProps = {
 const severityClasses: Record<AlertSeverity, string> = {
   critical: "border-destructive/20 bg-destructive/10 text-destructive",
   info: "border-primary/20 bg-primary/10 text-primary",
-  warning: "border-amber-500/20 bg-amber-500/10 text-amber-700",
+  warning: "border-warning/20 bg-warning/10 text-warning",
+};
+
+const severityLabels: Record<AlertSeverity, string> = {
+  critical: "Urgent",
+  info: "Tip",
+  warning: "Check",
 };
 
 const severityIcons = {
@@ -66,7 +72,7 @@ export function NotificationsList({ alerts }: NotificationsListProps) {
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-medium">{alert.title}</p>
                       <Badge className={severityClasses[alert.severity]}>
-                        {alert.severity}
+                        {severityLabels[alert.severity]}
                       </Badge>
                     </div>
                     <p className="text-muted-foreground mt-1 text-sm">

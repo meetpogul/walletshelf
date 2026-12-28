@@ -36,6 +36,25 @@
         line-height: 1;
       }
 
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      a {
+        display: inline-block;
+        min-width: 120px;
+        padding: 12px 20px;
+        border: 1px solid currentColor;
+        border-radius: 10px;
+        color: inherit;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+      }
+
       p {
         margin: 0;
         color: color-mix(in srgb, CanvasText 72%, transparent);
@@ -47,9 +66,17 @@
     <main>
       <h1>You are offline.</h1>
       <p>
-        The app shell is available. Reconnect to refresh pages that were not
-        cached during your previous session.
+        This page has not been saved on your device yet. It reloads by itself
+        when you are back online, or you can open the home screen.
       </p>
+      <nav>
+        <a href="">Try again</a>
+        <a href="/dashboard">Go to home</a>
+      </nav>
     </main>
+    <script>
+      // Back online: load the page asked for, so waiting entries are sent.
+      window.addEventListener("online", () => location.reload());
+    </script>
   </body>
 </html>

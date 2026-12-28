@@ -12,61 +12,85 @@ import { triggerHaptic } from "@/lib/haptics";
 export function PwaInstallPrompt({
   variant = "drawer",
 }: {
-  variant?: "drawer" | "banner" | "header" | "grid";
+  // "button" is offered even when the browser cannot install on its own, and
+  // then explains how to do it by hand.
+  variant?: "drawer" | "banner" | "header" | "grid" | "button";
 }) {
   const { isInstallable, isStandalone, isIOS } = usePWA();
-  const [showIOSPrompt, setShowIOSPrompt] = useState(false);
+  const [showSteps, setShowSteps] = useState(false);
 
-  if (isStandalone || !isInstallable) return null;
+  // Hidden by CSS for the button, so the server and browser render the same.
+  if (variant !== "button" && (isStandalone || !isInstallable)) return null;
 
   const handleInstallClick = async () => {
     triggerHaptic(20);
-    if (isIOS) {
-      setShowIOSPrompt(true);
-    } else {
-      await promptInstall();
-    }
+    if (isIOS || !(await promptInstall()).available) setShowSteps(true);
   };
 
-  const iOSDrawer = (
+  const stepsDrawer = (
     <Drawer
-      open={showIOSPrompt}
-      onClose={() => setShowIOSPrompt(false)}
+      open={showSteps}
+      onClose={() => setShowSteps(false)}
       title="Install App"
     >
       <div className="flex flex-col gap-5 pt-4 pb-8 px-2 text-center">
         <div className="mx-auto bg-muted p-4 rounded-full mb-2">
-          <DownloadIcon className="size-8 text-teal-600" />
+          <DownloadIcon className="size-8 text-primary" />
         </div>
-        <h3 className="text-xl font-bold">Install Expense Manager</h3>
+        <h3 className="text-xl font-bold">Install WalletShelf</h3>
         <p className="text-muted-foreground text-sm px-4">
           Install this app on your home screen for quick, native access and
           offline support.
         </p>
-        <ol className="text-left mt-4 flex flex-col gap-4 bg-muted/30 p-4 rounded-xl border border-border/50">
-          <li className="flex items-center gap-3">
-            <div className="bg-background border p-2 rounded-lg shadow-sm">
-              <ShareIcon className="size-5 text-blue-500" />
-            </div>
-            <span className="text-sm font-medium">
-              1. Tap the Share button at the bottom of Safari.
-            </span>
-          </li>
-          <li className="flex items-center gap-3">
-            <div className="bg-background border p-2 rounded-lg shadow-sm">
-              <PlusSquareIcon className="size-5 text-foreground" />
-            </div>
-            <span className="text-sm font-medium">
-              2. Tap <strong>Add to Home Screen</strong>.
-            </span>
-          </li>
-        </ol>
-        <Button className="mt-4 w-full" onClick={() => setShowIOSPrompt(false)}>
+        {isIOS ? (
+          <ol className="text-left mt-4 flex flex-col gap-4 bg-muted/30 p-4 rounded-xl border border-border/50">
+            <li className="flex items-center gap-3">
+              <div className="bg-background border p-2 rounded-lg shadow-sm">
+                <ShareIcon className="size-5 text-primary" />
+              </div>
+              <span className="text-sm font-medium">
+                1. Tap the Share button at the bottom of Safari.
+              </span>
+            </li>
+            <li className="flex items-center gap-3">
+              <div className="bg-background border p-2 rounded-lg shadow-sm">
+                <PlusSquareIcon className="size-5 text-foreground" />
+              </div>
+              <span className="text-sm font-medium">
+                2. Tap <strong>Add to Home Screen</strong>.
+              </span>
+            </li>
+          </ol>
+        ) : (
+          <p className="bg-muted/30 border-border/50 mt-4 rounded-xl border p-4 text-sm">
+            Open your browser menu and choose <strong>Install app</strong> or{" "}
+            <strong>Add to Home screen</strong>. If it is already installed,
+            open it from your apps.
+          </p>
+        )}
+        <Button className="mt-4 w-full" onClick={() => setShowSteps(false)}>
           Got it
         </Button>
       </div>
     </Drawer>
   );
+
+  if (variant === "button") {
+    return (
+      <>
+        <Button
+          className="h-12 px-6 text-base sm:self-start [@media(display-mode:standalone)]:hidden"
+          onClick={handleInstallClick}
+          type="button"
+          variant="outline"
+        >
+          <DownloadIcon data-icon="inline-start" />
+          Install app
+        </Button>
+        {stepsDrawer}
+      </>
+    );
+  }
 
   if (variant === "banner") {
     return (
@@ -88,7 +112,7 @@ export function PwaInstallPrompt({
             Install App
           </Button>
         </div>
-        {iOSDrawer}
+        {stepsDrawer}
       </>
     );
   }
@@ -105,7 +129,7 @@ export function PwaInstallPrompt({
         >
           <DownloadIcon className="size-4" />
         </Button>
-        {iOSDrawer}
+        {stepsDrawer}
       </>
     );
   }
@@ -119,12 +143,12 @@ export function PwaInstallPrompt({
           aria-label="Download App"
           className="active:scale-95 hover:bg-muted flex flex-col items-center justify-center gap-2 rounded-2xl border p-4 text-center transition-all duration-100 bg-background text-muted-foreground hover:text-foreground border-border cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <DownloadIcon className="size-5 text-teal-600" />
+          <DownloadIcon className="size-5 text-teal-700" />
           <span className="text-[0.72rem] font-semibold leading-tight">
             Download
           </span>
         </button>
-        {iOSDrawer}
+        {stepsDrawer}
       </>
     );
   }
@@ -140,7 +164,7 @@ export function PwaInstallPrompt({
         <DownloadIcon className="size-5" />
         <span className="font-semibold">Install App</span>
       </Button>
-      {iOSDrawer}
+      {stepsDrawer}
     </>
   );
 }

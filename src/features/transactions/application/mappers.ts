@@ -16,6 +16,7 @@ export function transactionDraftFromInput(
   return {
     accountId: AccountId.from(input.accountId),
     amount: Money.positive(input.amount),
+    toAccountId: input.toAccountId ? AccountId.from(input.toAccountId) : null,
     categoryId: input.categoryId ? CategoryId.from(input.categoryId) : null,
     date: CalendarDate.from(input.date),
     merchantName: input.merchantName,
@@ -35,9 +36,7 @@ export function transactionFromInput(
 ) {
   const draft = transactionDraftFromInput(input, userId, transactionId);
 
-  return input.type === "income"
-    ? Transaction.createIncome(draft)
-    : Transaction.createExpense(draft);
+  return Transaction.create(draft);
 }
 
 export function changesFromTransaction(transaction: Transaction) {
@@ -53,6 +52,9 @@ export function changesFromTransaction(transaction: Transaction) {
     project_id: snapshot.projectId,
     savings_goal_id: snapshot.savingsGoalId,
     type: snapshot.type,
+    ...(snapshot.toAccountId
+      ? { to_account_id: snapshot.toAccountId.value }
+      : {}),
   };
 }
 
@@ -72,6 +74,7 @@ export function transactionFromRecord(row: TransactionRecord) {
   return Transaction.restoreFromPersistence({
     accountId: AccountId.from(row.account_id),
     amount: Money.positive(row.amount),
+    toAccountId: row.to_account_id ? AccountId.from(row.to_account_id) : null,
     categoryId: row.category_id ? CategoryId.from(row.category_id) : null,
     date: CalendarDate.from(row.date),
     deletedAt: row.deleted_at ?? null,

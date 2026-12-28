@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import "@/shared/domain/plain-errors";
+
 import {
   INTEREST_TYPES,
   INFORMAL_LOAN_MODES,

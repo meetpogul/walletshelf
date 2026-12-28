@@ -19,19 +19,10 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-vi.mock("@/components/ui/mobile-form-drawer", () => ({
-  MobileFormDrawer: ({
-    children,
-    title,
-    trigger,
-  }: {
-    children: ReactNode;
-    title: string;
-    trigger: ReactNode;
-  }) => (
+vi.mock("@/components/ui/form-sheet", () => ({
+  FormSheet: ({ children, title }: { children: ReactNode; title: string }) => (
     <div>
       <span>{title}</span>
-      {trigger}
       {children}
     </div>
   ),
@@ -42,6 +33,8 @@ vi.mock("@/features/accounts/components/account-form", () => ({
     <div>{account ? `Form ${account.name}` : "Form create"}</div>
   ),
 }));
+
+vi.mock("@/platform/sync/use-outbox", () => ({ useOutbox: () => [] }));
 
 vi.mock("@/features/accounts/hooks/use-accounts", () => ({
   useAccounts: () => accountsQueryMock.result,
@@ -101,7 +94,7 @@ describe("AccountsView", () => {
     render(<AccountsView />);
 
     expect(screen.getByText("No accounts yet")).toBeVisible();
-    expect(screen.getAllByText("Add account")).toHaveLength(2);
+    expect(screen.getByText("Add account")).toBeVisible();
   });
 
   it("renders cached accounts and edit form state", () => {
@@ -118,7 +111,7 @@ describe("AccountsView", () => {
       "/accounts?edit=account-2",
     );
     expect(screen.getByLabelText("Delete Main Bank")).toBeVisible();
-    expect(screen.getAllByText("Edit account")).toHaveLength(2);
-    expect(screen.getAllByText("Form Credit Card")).toHaveLength(2);
+    expect(screen.getByText("Edit account")).toBeVisible();
+    expect(screen.getByText("Form Credit Card")).toBeVisible();
   });
 });

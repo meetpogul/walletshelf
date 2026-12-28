@@ -1,5 +1,8 @@
 "use server";
 
+import { unstable_rethrow } from "next/navigation";
+
+import { indiaDateKey } from "@/shared/domain/india-date";
 import { revalidatePath } from "next/cache";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
@@ -35,6 +38,7 @@ export async function createWishlistItemAction(
 
     return { ok: true, message: "Wishlist item saved." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not save.",
     );
@@ -65,6 +69,7 @@ export async function updateWishlistItemAction(
 
     return { ok: true, message: "Wishlist item updated." };
   } catch (error) {
+    unstable_rethrow(error);
     return actionError(
       error instanceof Error ? error.message : "Could not update.",
     );
@@ -98,7 +103,7 @@ export async function setWishlistPurchasedAction(formData: FormData) {
   const { supabase } = await getSupabaseAndUser();
   await new SetWishlistPurchasedUseCase(
     new SupabaseWishlistRepository(supabase),
-  ).execute(id, isPurchased, new Date().toISOString().slice(0, 10));
+  ).execute(id, isPurchased, indiaDateKey());
   revalidatePlanningPaths(goalId || null);
 }
 
