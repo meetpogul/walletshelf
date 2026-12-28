@@ -21,6 +21,21 @@ beforeEach(() => {
 });
 
 describe("landing page", () => {
+  it("opens the installed app in its own window", async () => {
+    const installed = vi.fn().mockResolvedValue([{ platform: "webapp" }]);
+    vi.stubGlobal("navigator", { getInstalledRelatedApps: installed });
+    render(<LandingPage />);
+
+    for (const link of await screen.findAllByRole("link", {
+      name: "Open app",
+    })) {
+      expect(link).toHaveAttribute("href", "/dashboard");
+      expect(link).toHaveAttribute("target", "_blank");
+    }
+    expect(screen.queryByRole("button", { name: "Install app" })).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("offers to open the web app or sign in", () => {
     render(<LandingPage />);
 
