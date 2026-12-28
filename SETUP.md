@@ -120,6 +120,7 @@ times can reach that; run it on its own, or one test at a time with `-g`.
    - add `<address>/auth/update-password` and `<address>/auth/callback` to the
      redirect URLs;
    - paste `supabase/templates/recovery.html` into the "Reset password" email;
+   - paste `supabase/templates/confirmation.html` into the "Confirm signup" email;
    - connect your own email sender (SMTP).
 4. Decide whether new accounts must confirm their email (Authentication ->
    Providers -> Email -> Confirm email). Leaving it on needs the email sender.
