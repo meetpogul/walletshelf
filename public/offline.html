@@ -65,16 +65,23 @@
   <body>
     <main>
       <h1>You are offline.</h1>
-      <p>
+      <p id="why">
         This page has not been saved on your device yet. It reloads by itself
         when you are back online, or you can open the home screen.
       </p>
       <nav>
         <a href="">Try again</a>
-        <a href="/dashboard">Go to home</a>
+        <a id="home" href="/dashboard">Go to home</a>
       </nav>
     </main>
     <script>
+      // Signed out: there is no saved page to go to, only signing in.
+      if (!document.cookie.includes("ws-uid=")) {
+        document.getElementById("why").textContent =
+          "Connect to the internet to sign in. This page reloads by itself.";
+        document.getElementById("home").remove();
+      }
+
       // Back online: load the page asked for, so waiting entries are sent.
       window.addEventListener("online", () => location.reload());
     </script>

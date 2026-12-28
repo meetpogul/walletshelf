@@ -42,7 +42,7 @@ const SECTIONS = [
     points: [
       "Download your data at any time from Settings.",
       "Delete your account from Settings. Your records are removed from the database; copies in our providers' logs or backups expire on their own schedules.",
-      "Cookies are used only to keep you signed in.",
+      "Cookies are used to keep you signed in and, for a week, to remember your answer about opening or installing the app.",
       "Questions go through the message box in Settings.",
     ],
   },

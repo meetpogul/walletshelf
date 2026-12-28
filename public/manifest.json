@@ -11,6 +11,13 @@
   "background_color": "#ffffff",
   "theme_color": "#0f766e",
   "categories": ["productivity", "utilities"],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "/manifest.json",
+      "id": "https://walletshelf.vercel.app/"
+    }
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",

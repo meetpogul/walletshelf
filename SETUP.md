@@ -126,6 +126,9 @@ times can reach that; run it on its own, or one test at a time with `-g`.
    Providers -> Email -> Confirm email). Leaving it on needs the email sender.
 5. Set `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` for Production. Without
    them no recurring payment, renewal, instalment or repayment ever becomes due.
+6. On an address of your own, change the `id` under `related_applications` in
+   `public/manifest.json` to that address. It is how the landing page knows the
+   app is installed and offers **Open app**.
 
 `vercel.json` schedules two daily calls; Vercel runs them on production only:
 

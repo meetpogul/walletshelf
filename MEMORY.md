@@ -329,3 +329,37 @@ option `--db-url`.
 
 **Decision:** SETUP.md pins 3.8.0 and passes `--remote` with `SUPABASE_DB_URL`
 from `.env`. Not yet run against a hosted project.
+
+## 2026-12-28: Can the website open the installed app?
+
+**Question:** a browser tab should hand over to the installed app, both from our
+own button and from a direct link. What does the browser allow?
+
+**Evidence:** Chrome's guide says desktop Chrome 139+ (Windows, Mac, Linux)
+opens an installed app for a captured navigation by default, and a navigation is
+capturable only if it "creates a new frame and does not open in an auxiliary
+browsing context". So a same-tab link stays in the tab. On Android, links from
+other apps reach an installed (WebAPK) app; a typed address is documented for
+neither. `getInstalledRelatedApps()` answers for a web app on Android Chrome 84+
+and desktop Chrome/Edge 140+, only if the manifest names itself, and desktop
+needs an absolute `id`. Not tried on a real installed app.
+
+**Decision:** when the app is reported installed, the landing page offers "Open
+app" and every app and sign-in page asks in a drawer: "Open app" or "Continue
+here". Both are a `target="_blank" rel="noopener"` link or nothing, and the
+answer is kept in a cookie for a week. A browser that can install and has not
+is asked to install in the same drawer. Never asked inside the app, on `/` or on
+the legal pages. Nothing tries to redirect a typed address.
+
+## 2026-12-28: Why did an offline test still load the live login page?
+
+**Question:** after signing out offline, a browser test sometimes got the real
+sign-in form instead of the offline page.
+
+**Evidence:** Playwright's `context.setOffline(true)` cut the page
+(`navigator.onLine` false) but the service worker still reached the server the
+second time round. With a local relay dropping every connection as well, both
+sign-outs ended on the offline page.
+
+**Decision:** to test offline behaviour that goes through the service worker,
+cut the connection itself, not only `setOffline`.

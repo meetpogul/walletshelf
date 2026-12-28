@@ -8,6 +8,17 @@ export const DEVICE_USER_COOKIE_OPTIONS = {
   sameSite: "lax",
 } as const;
 
+// Signing out with no server to ask: this browser forgets the sign-in itself.
+// The sign-in cookies are readable here, or the page could not have used them.
+export function forgetSignIn() {
+  for (const entry of document.cookie.split("; ")) {
+    const name = entry.split("=")[0];
+    if (name === DEVICE_USER_COOKIE || /^sb-.+-auth-token/.test(name)) {
+      document.cookie = `${name}=; path=/; max-age=0`;
+    }
+  }
+}
+
 export function readDeviceUserId() {
   if (typeof document === "undefined") return null;
 
