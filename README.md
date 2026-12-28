@@ -8,6 +8,7 @@ device and sync when you are back online, across all your devices.
 | ---------------------- | ---------------------------------------------------------- |
 | [SETUP.md](SETUP.md)   | Run it locally, set up the database, deploy, run the tests |
 | [PRD.md](PRD.md)       | Who it is for, what it does and the rules it follows       |
+| [COLORS.md](COLORS.md) | Colours, logo files and icons                              |
 | [TODO.md](TODO.md)     | Open items, known limits and later plans                   |
 | [MEMORY.md](MEMORY.md) | Why things are built the way they are                      |
 
