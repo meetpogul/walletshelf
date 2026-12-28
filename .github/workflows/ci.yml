@@ -359,7 +359,7 @@ jobs:
 
             if [ "$mode" = "warnings" ] && [ -f "$output_file" ]; then
               if ! grep -Eiq "warning|warnings" "$output_file"; then
-                return
+                return 0
               fi
               summary="${label} warnings"
             elif [ "$status" = "failed" ]; then
@@ -367,7 +367,7 @@ jobs:
             elif [ "$status" = "missing" ]; then
               summary="${label} report missing"
             else
-              return
+              return 0
             fi
 
             echo "" >> pr-quality-report.md
