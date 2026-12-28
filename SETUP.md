@@ -145,8 +145,13 @@ Jobs, Run) and read the function log.
    site itself is down. Database trouble arrives as error reports.
 
 The app removes names, emails, amounts, cookies and request contents before a
-report is sent (`src/shared/application/error-report.ts`). Errors from the
-browser show minified code, because no source maps are uploaded.
+report is sent (`src/shared/application/error-report.ts`).
+
+Without source maps, a browser error shows minified code. To upload them,
+create an organization token in Sentry and set it as `SENTRY_AUTH_TOKEN` for
+Production in your host. Set `SENTRY_ORG` and `SENTRY_PROJECT` to your own
+names; the defaults in `next.config.ts` belong to this app. The maps are
+deleted after the upload.
 
 ## 8. Optional parts
 

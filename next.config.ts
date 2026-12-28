@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 import path from "path";
 
@@ -67,4 +68,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// With a token, the build sends source maps to Sentry so its error reports name
+// the real file and line, then deletes them. Without one the build is unchanged.
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      org: process.env.SENTRY_ORG ?? "meet-f5",
+      project: process.env.SENTRY_PROJECT ?? "walletshelf",
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      telemetry: false,
+      sourcemaps: { delete: true },
+      // A failed upload must not stop a deploy.
+      errorHandler: (error) =>
+        console.warn("Sentry source map upload failed:", error.message),
+    })
+  : nextConfig;
