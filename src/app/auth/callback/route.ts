@@ -31,6 +31,14 @@ export async function GET(request: Request) {
     if (!error) {
       return NextResponse.redirect(next);
     }
+
+    // Started in another browser, as when the confirmation email is opened on a
+    // phone: the address is confirmed, only this browser cannot sign in by itself.
+    if (error.code === "pkce_code_verifier_not_found") {
+      return NextResponse.redirect(
+        new URL("/auth/login?error=other-browser", url.origin),
+      );
+    }
   }
 
   return NextResponse.redirect(

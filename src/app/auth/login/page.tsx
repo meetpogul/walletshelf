@@ -18,6 +18,7 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const user = await getUser();
+  const { error } = await searchParams;
 
   if (user) {
     redirect("/dashboard");
@@ -25,14 +26,24 @@ export default async function LoginPage({
 
   return (
     <AuthShell title="Welcome back">
-      {/* A fixed message: the address bar is anyone's to write. */}
-      {(await searchParams).error ? (
-        <AuthMessage
-          state={{
-            ok: false,
-            message: "Sign-in did not finish. Please try again.",
-          }}
-        />
+      {/* Fixed messages only: the address bar is anyone's to write. */}
+      {error ? (
+        <div className="mb-4">
+          <AuthMessage
+            state={
+              error === "other-browser"
+                ? {
+                    ok: true,
+                    message:
+                      "If you were confirming your email, that is done. Sign in below to continue.",
+                  }
+                : {
+                    ok: false,
+                    message: "Sign-in did not finish. Please try again.",
+                  }
+            }
+          />
+        </div>
       ) : null}
       <AuthFormContainer />
     </AuthShell>
