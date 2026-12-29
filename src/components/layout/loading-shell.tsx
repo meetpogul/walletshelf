@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import Link from "next/link";
 import {
+  BellIcon,
   FolderIcon,
   GoalIcon,
   HomeIcon,
@@ -14,6 +15,7 @@ import {
   WalletCardsIcon,
 } from "lucide-react";
 
+import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +63,10 @@ export function LoadingShell({ children }: LoadingShellProps) {
               <Skeleton className="hidden h-6 w-24 rounded-full sm:block" />
             </div>
             <div className="flex items-center gap-2">
+              <PwaInstallPrompt variant="header" />
+              <div className="text-muted-foreground flex size-9 items-center justify-center">
+                <BellIcon className="size-4" />
+              </div>
               <Skeleton className="hidden h-9 w-20 sm:block" />
               <div className="text-muted-foreground hidden size-9 items-center justify-center rounded-md md:flex">
                 <SettingsIcon className="size-4" />

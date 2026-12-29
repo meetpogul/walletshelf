@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LandmarkIcon,
   FolderIcon,
@@ -13,6 +13,7 @@ import {
   LogOutIcon,
 } from "lucide-react";
 
+import { LinkPendingIcon } from "@/components/layout/link-pending";
 import { Drawer } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -25,8 +26,27 @@ import { TransactionFormContainer } from "@/features/transactions/components/tra
 import { signOutFromDevice } from "@/features/auth/hooks/sign-out-from-device";
 import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 
+// The pages only the More menu links to on a phone.
+const MORE_PAGES = [
+  "/accounts",
+  "/categories",
+  "/planning",
+  "/advanced-finance",
+  "/insights",
+  "/settings",
+];
+
 export function AppDrawers() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Fetched ahead, so a tap in the menu does not wait for the server.
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      for (const page of MORE_PAGES) router.prefetch(page);
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [router]);
   const {
     isTransactionDrawerOpen,
     isMoreDrawerOpen,
@@ -115,7 +135,10 @@ export function AppDrawers() {
                       : "bg-background text-muted-foreground hover:text-foreground border-border",
                   )}
                 >
-                  <Icon className="size-5 text-primary" />
+                  <LinkPendingIcon
+                    className="size-5 text-primary"
+                    icon={Icon}
+                  />
                   <span className="text-[0.72rem] font-semibold leading-tight">
                     {item.label}
                   </span>
