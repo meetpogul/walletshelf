@@ -3,6 +3,14 @@
 Why things are the way they are, with the evidence. Commands and rules are in
 [AGENTS.md](AGENTS.md).
 
+## 2026-12-29: A foreign key is not an ownership check
+
+**Question:** with row level security on all 26 tables, can one account reach another?
+
+**Evidence:** yes, if it knew a record id. On a local copy, a user with no right to read another account could still insert a transaction pointing at its bank account (`INSERT 0 1`). That blocked the other account's deletion, and the scheduler, which runs with the service role, joined the other person's schedule name and amount. A probe of 43 links accepted 41 of them.
+
+**Decision:** `enforce_same_owner` triggers check every link between owned records, including the ones with no foreign key (`to_account_id`, `linked_entity_id`, `related_entity_id`). A new column that points at another owned record must be added to that trigger's list. Only links being set are checked, so a delete that clears one column cannot fail because of another.
+
 ## Where should account balances be changed? (2026-12-26)
 
 **Evidence:** the app read the balance, changed it in code and wrote it back.
