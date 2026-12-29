@@ -9,6 +9,7 @@ import {
   WalletCardsIcon,
 } from "lucide-react";
 
+import { AppCard } from "@/components/layout/app-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -91,6 +92,7 @@ export function SettingsView() {
           </form>
         </CardContent>
       </Card>
+      <AppCard />
       <PasswordCard hasPassword={user.data?.hasPassword} />
       <FeedbackCard />
       <YourDataCard />

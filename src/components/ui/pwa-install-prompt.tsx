@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { DownloadIcon, ShareIcon, PlusSquareIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { OpenAppButton } from "@/components/ui/open-app-button";
+import { useInstalledApp } from "@/lib/pwa/use-installed-app";
 import { usePWA } from "@/lib/pwa/use-pwa";
 import { promptInstall } from "@/platform/pwa/install";
 import { Drawer } from "@/components/ui/drawer";
 import { triggerHaptic } from "@/lib/haptics";
+
+const never = () => () => {};
 
 export function PwaInstallPrompt({
   variant = "drawer",
@@ -17,10 +21,22 @@ export function PwaInstallPrompt({
   variant?: "drawer" | "banner" | "header" | "grid" | "button";
 }) {
   const { isInstallable, isStandalone, isIOS } = usePWA();
+  const installed = useInstalledApp();
   const [showSteps, setShowSteps] = useState(false);
+  const onClient = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
+  if (installed) return <OpenAppButton variant={variant} />;
+
+  // An iPhone has no install prompt, so the header explains the steps there.
+  const offered = isInstallable || (variant === "header" && isIOS);
   // Hidden by CSS for the button, so the server and browser render the same.
-  if (variant !== "button" && (isStandalone || !isInstallable)) return null;
+  if (variant !== "button" && (!onClient || isStandalone || !offered)) {
+    return null;
+  }
 
   const handleInstallClick = async () => {
     triggerHaptic(20);

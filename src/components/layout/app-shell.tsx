@@ -48,6 +48,7 @@ export function AppShell({ children }: AppShellProps) {
               <SyncStatus />
             </div>
             <div className="flex items-center gap-2">
+              <PwaInstallPrompt variant="header" />
               <NotificationBell />
               <Button
                 className="hidden sm:inline-flex"
@@ -69,9 +70,6 @@ export function AppShell({ children }: AppShellProps) {
                   <SettingsIcon />
                 </Link>
               </Button>
-              <div className="hidden md:inline-flex">
-                <PwaInstallPrompt variant="header" />
-              </div>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
