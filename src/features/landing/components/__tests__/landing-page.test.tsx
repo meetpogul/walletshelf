@@ -15,7 +15,11 @@ const pwa = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/pwa/use-pwa", () => ({ usePWA: () => pwa.state }));
-vi.mock("@/platform/pwa/install", () => ({ promptInstall: pwa.prompt }));
+vi.mock("@/platform/pwa/install", () => ({
+  getDeferredInstallPrompt: () => null,
+  listenForInstallPrompt: () => () => {},
+  promptInstall: pwa.prompt,
+}));
 
 const replace = vi.fn();
 

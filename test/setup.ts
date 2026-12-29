@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { afterEach, vi } from "vitest";
+
+// What one test leaves on the "device" must not reach the next.
+afterEach(() => globalThis.window?.localStorage?.clear());
 
 // Stub Next.js / Node server-only guard so Vitest (jsdom) doesn't reject it.
 vi.mock("server-only", () => ({}));

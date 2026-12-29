@@ -166,13 +166,23 @@ nextjs-portal {
 .nav-progress-bar {
   height: 100%;
   background: linear-gradient(90deg, var(--primary), oklch(0.7 0.15 180));
-  transition: width 300ms ease;
+  animation: nav-progress-fill 8s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+
+@keyframes nav-progress-fill {
+  from {
+    width: 10%;
+  }
+  to {
+    width: 90%;
+  }
 }
 
 /* ── Respect reduced motion ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   .nav-progress-bar {
-    transition: none;
+    animation: none;
+    width: 60%;
   }
 }
 

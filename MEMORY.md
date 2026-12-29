@@ -62,6 +62,21 @@ the loan or debt showing the payment.
 and marks a linked scheduled event as skipped so it is not posted again. Changing
 the amount or type of such an entry is refused; delete it and record it again.
 
+## 2026-12-29: Why did a tap in the More menu seem to do nothing?
+
+With 1.5s added to each page request, a tap showed nothing for 3.4-3.9s: the
+drawer closes only once the address changes, and the top progress bar ran after
+that. Its links are drawn only when the drawer opens, so nothing was fetched in
+time. Once fetched ahead, a page showed in under 0.2s with no request.
+
+**Decision:** spin the tapped icon (`useLinkStatus`) and fetch the More menu
+pages 1.5s after a page opens.
+
+The same day the owner saw no Open app icon in Chrome on their phone although
+the app was installed; the cause on the phone itself was not observed. The app
+now notes in storage that it has run, which its browser shares on Android and
+computers, and forgets when the browser offers to install again.
+
 ## 2026-12-29: Why did the screen blink on each change of page?
 
 Three causes, seen on a local production build with a phone-sized screen.

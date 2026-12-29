@@ -15,6 +15,7 @@ import {
   MoreHorizontalIcon,
 } from "lucide-react";
 
+import { LinkPendingIcon } from "@/components/layout/link-pending";
 import { cn } from "@/lib/utils";
 import { useAppUiState } from "@/lib/ui/use-app-ui-state";
 import { usePrefetchRoute } from "@/lib/query/use-route-prefetch";
@@ -197,10 +198,10 @@ function NavLink({
               : "text-muted-foreground",
           )}
         >
-          <Icon className="size-5" />
+          <LinkPendingIcon className="size-5" icon={Icon} />
         </div>
       ) : (
-        <Icon className="size-4" />
+        <LinkPendingIcon className="size-4" icon={Icon} />
       )}
       <span
         className={cn(

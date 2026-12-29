@@ -3,7 +3,6 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { AccountWatch } from "@/components/layout/account-watch";
 import { AppPromptDrawer } from "@/components/layout/app-prompt-drawer";
 import { ServiceWorkerRegistration } from "@/components/service-worker-registration";
-import { NavProgress } from "@/components/layout/nav-progress";
 import { QueryProvider } from "@/providers/query-provider";
 import { siteUrl } from "@/shared/constants/site";
 import "./globals.css";
@@ -70,7 +69,6 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground antialiased">
         <QueryProvider>
-          <NavProgress />
           {children}
           <ServiceWorkerRegistration />
           <AccountWatch />
