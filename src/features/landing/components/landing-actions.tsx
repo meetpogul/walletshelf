@@ -32,7 +32,7 @@ export function LandingActions() {
     <div className="flex flex-col gap-3 sm:flex-row">
       <Button asChild className="group h-12 px-6 text-base">
         <Link href={APP_ROUTES.dashboard}>
-          Open web app
+          Open app
           <ArrowRightIcon
             className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
             data-icon="inline-end"

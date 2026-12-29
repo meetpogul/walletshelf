@@ -13,7 +13,7 @@ test.describe("Landing page", () => {
       page.getByRole("button", { name: "Install app" }).first(),
     ).toBeVisible();
 
-    await page.getByRole("link", { name: "Open web app" }).first().click();
+    await page.getByRole("link", { name: "Open app" }).first().click();
 
     // Signed out, the app asks for a sign in first.
     await expect(page).toHaveURL(/\/auth\/login/);

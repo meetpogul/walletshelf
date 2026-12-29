@@ -1,7 +1,10 @@
 import { WalletCardsIcon } from "lucide-react";
 import Link from "next/link";
 
-import { Button } from "@/components/ui/button";
+import {
+  FooterSignInLink,
+  HeaderAccountButton,
+} from "@/features/landing/components/landing-account";
 import { SECTIONS } from "@/features/landing/components/landing-content";
 import { APP_ROUTES } from "@/shared/constants/routes";
 
@@ -32,9 +35,7 @@ export function LandingHeader() {
             </a>
           ))}
         </nav>
-        <Button asChild className="h-11" variant="ghost">
-          <Link href={APP_ROUTES.login}>Sign in</Link>
-        </Button>
+        <HeaderAccountButton />
       </div>
     </header>
   );
@@ -64,12 +65,7 @@ export function LandingFooter() {
         </nav>
         <nav aria-label="Account" className="flex flex-col text-sm">
           <p className="mb-1 font-semibold">Account</p>
-          <Link
-            className="text-muted-foreground hover:text-foreground flex min-h-9 items-center"
-            href={APP_ROUTES.login}
-          >
-            Sign in or create one
-          </Link>
+          <FooterSignInLink className="text-muted-foreground hover:text-foreground flex min-h-9 items-center" />
           <Link
             className="text-muted-foreground hover:text-foreground flex min-h-9 items-center"
             href={APP_ROUTES.dashboard}
