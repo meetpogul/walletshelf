@@ -351,6 +351,14 @@ answer is kept in a cookie for a week. A browser that can install and has not
 is asked to install in the same drawer. Never asked inside the app, on `/` or on
 the legal pages. Nothing tries to redirect a typed address.
 
+**Corrected 2026-12-29:** on an Android phone the live `_blank` link opened only
+the browser. Chromium's `ExternalNavigationHandler.shouldStayWithinHost` keeps
+a same-host link from a page in scope in the tab, but returns early for external
+protocols, so an `intent://` link can reach the installed app (read from the
+code, not documented). `src/lib/pwa/app-link.ts` uses one on Android, with the
+https page as the fallback. Not yet tried on the phone; computer and iPhone
+never tried.
+
 ## 2026-12-28: Why did an offline test still load the live login page?
 
 **Question:** after signing out offline, a browser test sometimes got the real
