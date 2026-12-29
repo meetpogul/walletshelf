@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { NeedsInternet } from "@/components/ui/needs-internet";
 import { PageSkeleton } from "@/components/ui/page-skeleton";
-import { PwaInstallPrompt } from "@/components/ui/pwa-install-prompt";
 import { useAccountBalances } from "@/features/accounts/hooks/use-account-balances";
 import { AccountBalances } from "@/features/dashboard/components/account-balances";
 import { MonthOverview } from "@/features/dashboard/components/month-overview";
@@ -56,7 +55,6 @@ export function DashboardView() {
         </div>
 
         <QuickActions />
-        <PwaInstallPrompt variant="button" />
         <AccountBalances accounts={accountRows} />
 
         <section

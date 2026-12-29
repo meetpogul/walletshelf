@@ -356,8 +356,9 @@ the browser. Chromium's `ExternalNavigationHandler.shouldStayWithinHost` keeps
 a same-host link from a page in scope in the tab, but returns early for external
 protocols, so an `intent://` link can reach the installed app (read from the
 code, not documented). `src/lib/pwa/app-link.ts` uses one on Android, with the
-https page as the fallback. Not yet tried on the phone; computer and iPhone
-never tried.
+https page as the fallback. It opened the app on an Android phone on
+2026-12-29; computer and iPhone never tried. A website cannot uninstall an
+app, so Settings only gives the steps.
 
 ## 2026-12-28: Why did an offline test still load the live login page?
 

@@ -5,6 +5,16 @@ import { useEffect, useState } from "react";
 const IN_APP =
   "(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)";
 
+/** Whether this is the installed app and not a browser tab. Browser only. */
+export function isInApp() {
+  return (
+    Boolean(window.matchMedia?.(IN_APP).matches) ||
+    // How an iPhone says it was opened from the home screen.
+    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+      true
+  );
+}
+
 type RelatedAppsNavigator = Navigator & {
   getInstalledRelatedApps?: () => Promise<unknown[]>;
 };
@@ -19,7 +29,7 @@ export function useInstalledApp() {
   useEffect(() => {
     // Inside the installed app there is nothing to open. On a computer it may
     // run with its own title bar, which does not count as "standalone".
-    if (window.matchMedia?.(IN_APP).matches) return;
+    if (isInApp()) return;
 
     const found = () => setInstalled(true);
     (navigator as RelatedAppsNavigator).getInstalledRelatedApps?.().then(
