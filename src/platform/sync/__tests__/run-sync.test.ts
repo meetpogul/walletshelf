@@ -6,6 +6,7 @@ import { getQueuedMutations, removeAppliedMutations } from "../queue-manager";
 import { runSync, savePagesAgain } from "../run-sync";
 import { getSyncState } from "../sync-state";
 
+vi.mock("../pull-insights", () => ({ pullInsights: vi.fn() }));
 vi.mock("../pull-sync", () => ({ pullSync: vi.fn() }));
 vi.mock("../push-sync", () => ({ pushSync: vi.fn() }));
 vi.mock("../queue-manager", () => ({

@@ -9,6 +9,10 @@ export function InsightsView() {
   const insights = useInsights();
   const online = useOnline();
 
+  if (!insights.data && !insights.hydrated) {
+    return <PageSkeleton variant="dashboard" />;
+  }
+
   // Insights are worked out by the server, so the first view needs it.
   if (!insights.data && !online) {
     return <NeedsInternet />;
