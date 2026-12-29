@@ -2,11 +2,11 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { DownloadIcon, SquareArrowOutUpRightIcon } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
+import { appLink } from "@/lib/pwa/app-link";
 import { useInstalledApp } from "@/lib/pwa/use-installed-app";
 import { usePWA } from "@/lib/pwa/use-pwa";
 import { promptInstall } from "@/platform/pwa/install";
@@ -75,15 +75,10 @@ export function AppPromptDrawer() {
         {offer === "open" ? (
           <Button asChild className="h-12">
             {/* Closed a moment later: a link taken off the page is not followed. */}
-            <Link
-              href={address}
-              onClick={() => window.setTimeout(answer)}
-              rel="noopener"
-              target="_blank"
-            >
+            <a {...appLink(address)} onClick={() => window.setTimeout(answer)}>
               <SquareArrowOutUpRightIcon data-icon="inline-start" />
               Open app
-            </Link>
+            </a>
           </Button>
         ) : isIOS ? null : (
           <Button
