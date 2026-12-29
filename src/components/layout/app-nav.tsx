@@ -18,7 +18,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useAppUiState } from "@/lib/ui/use-app-ui-state";
 import { usePrefetchRoute } from "@/lib/query/use-route-prefetch";
-import { useViewTransitionRouter } from "@/lib/transitions/use-view-transition";
 
 const navItems = [
   { href: "/dashboard", label: "Dashboard", icon: HomeIcon },
@@ -173,20 +172,13 @@ function NavLink({
 }) {
   const Icon = item.icon;
   const prefetchRoute = usePrefetchRoute();
-  const transitionRouter = useViewTransitionRouter();
   const active = pathname.startsWith(item.href);
-
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    transitionRouter.push(item.href);
-  };
 
   return (
     <Link
       aria-current={active ? "page" : undefined}
       prefetch={true}
       onPointerEnter={() => prefetchRoute(item.href)}
-      onClick={handleClick}
       className={cn(
         variant === "top"
           ? "text-muted-foreground hover:text-foreground hover:bg-muted/70 flex h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-1 text-[11px] font-semibold transition-all duration-100 active:scale-98 lg:h-9 lg:shrink-0 lg:flex-row lg:gap-2 lg:px-3 lg:text-sm"

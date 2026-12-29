@@ -43,6 +43,8 @@ export type SyncMeta = {
   lastSyncedAt: string | null;
   status: SyncStatus;
   error: string | null;
+  // The IDs of a list as the server last sent it.
+  order?: string[];
 };
 
 export type QueuedMutation = {

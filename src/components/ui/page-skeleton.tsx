@@ -19,7 +19,7 @@ export function PageSkeleton({ className, variant }: PageSkeletonProps) {
   return (
     <div
       aria-hidden="true"
-      className={cn("w-full", className)}
+      className={cn("page-skeleton w-full", className)}
       data-testid="page-skeleton"
       data-variant={variant}
     >

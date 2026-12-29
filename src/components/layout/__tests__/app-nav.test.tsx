@@ -162,12 +162,6 @@ describe("AppNav", () => {
     expect(getUiState().activeModal).toBe("loans");
   });
 
-  it("uses view transition router on NavLink click", () => {
-    renderNav(<AppNav variant="top" />);
-    fireEvent.click(screen.getByRole("link", { name: /transactions/i }));
-    expect(navigationMock.push).toHaveBeenCalledWith("/transactions");
-  });
-
   it("prefetches route on NavLink pointer enter", () => {
     renderNav(<AppNav variant="top" />);
     const link = screen.getByRole("link", { name: /transactions/i });

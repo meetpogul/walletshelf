@@ -13,6 +13,7 @@ import {
   getSyncMeta,
   readAll,
   readOne,
+  setSyncMeta,
   upsertMany,
   writeAll,
 } from "@/platform/indexed-db/crud";
@@ -56,6 +57,18 @@ function showWhileLoading(
   }
 }
 
+// The device keeps rows by ID. Shown that way they would jump into the server's
+// order a moment later, so that order is kept beside them. A row added since
+// goes last.
+const idOf = (row: unknown) => (row as { id?: string }).id ?? "";
+
+function inServerOrder<TRow>(rows: TRow[], order: string[] = []) {
+  const place = new Map(order.map((id, index) => [id, index]));
+  const at = (row: TRow) => place.get(idOf(row)) ?? order.length;
+
+  return [...rows].sort((a, b) => at(a) - at(b));
+}
+
 export function useIndexedListQuery<TStore extends StoreName>({
   queryKey,
   store,
@@ -75,13 +88,17 @@ export function useIndexedListQuery<TStore extends StoreName>({
     // is not. Only the download record can tell them apart.
     Promise.all([
       readAll(store),
-      getSyncMeta(store).catch(() => ({ lastSyncedAt: null })),
+      getSyncMeta(store).catch(() => ({
+        lastSyncedAt: null,
+        order: undefined,
+      })),
     ])
-      .then(([cached, meta]) => {
+      .then(([stored, meta]) => {
         if (!active) {
           return;
         }
 
+        const cached = inServerOrder(stored, meta.order);
         const known = cached.length > 0 || Boolean(meta.lastSyncedAt);
         setCachedData(known ? cached : undefined);
 
@@ -109,6 +126,7 @@ export function useIndexedListQuery<TStore extends StoreName>({
     queryFn: async () => {
       const rows = await fetchJson<StoreValue<TStore>[]>(url);
       await writeAll(store, rows);
+      await setSyncMeta(store, { order: rows.map(idOf) });
 
       return rows;
     },

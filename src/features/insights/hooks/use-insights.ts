@@ -35,7 +35,7 @@ export function useInsights() {
     };
   }, []);
 
-  return useQuery({
+  const query = useQuery({
     enabled: hydrated,
     initialData: cachedData,
     queryKey: ["insights"],
@@ -46,6 +46,8 @@ export function useInsights() {
       return overview;
     },
   });
+
+  return { ...query, hydrated };
 }
 
 export function useNotificationSettings() {

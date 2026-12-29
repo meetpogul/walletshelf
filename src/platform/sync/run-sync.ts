@@ -1,5 +1,6 @@
 "use client";
 
+import { pullInsights } from "./pull-insights";
 import { pullSync } from "./pull-sync";
 import { pushSync } from "./push-sync";
 import { getQueuedMutations, removeAppliedMutations } from "./queue-manager";
@@ -141,6 +142,7 @@ function download(queryClient: QueryClient, force: boolean) {
       for (const root of roots) {
         void queryClient.invalidateQueries({ queryKey: [root] });
       }
+      await pullInsights(queryClient, pull.stores);
     } finally {
       pulling = null;
     }

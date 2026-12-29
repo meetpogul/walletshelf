@@ -8,10 +8,15 @@ import { useIndexedListQuery } from "../use-indexed-query";
 const device = vi.hoisted(() => ({
   rows: [] as { id: string }[],
   lastSyncedAt: null as string | null,
+  order: undefined as string[] | undefined,
 }));
 
 vi.mock("@/platform/indexed-db/crud", () => ({
-  getSyncMeta: vi.fn(async () => ({ lastSyncedAt: device.lastSyncedAt })),
+  getSyncMeta: vi.fn(async () => ({
+    lastSyncedAt: device.lastSyncedAt,
+    order: device.order,
+  })),
+  setSyncMeta: vi.fn(),
   readAll: vi.fn(async () => device.rows),
   readOne: vi.fn(),
   upsertMany: vi.fn(),
@@ -49,6 +54,7 @@ describe("useIndexedListQuery", () => {
   beforeEach(() => {
     device.rows = [];
     device.lastSyncedAt = null;
+    device.order = undefined;
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => new Response('[{"id":"server"}]')),
@@ -68,6 +74,22 @@ describe("useIndexedListQuery", () => {
       expect(result.current.data).toEqual([{ id: "server" }]),
     );
     expect(fetch).toHaveBeenCalledWith("/api/accounts", expect.anything());
+  });
+
+  it("shows the device copy in the order the server last sent", async () => {
+    device.rows = [{ id: "a" }, { id: "added" }, { id: "b" }];
+    device.order = ["b", "a"];
+    goOffline();
+
+    const { result } = renderAccounts();
+
+    await waitFor(() =>
+      expect(result.current.data).toEqual([
+        { id: "b" },
+        { id: "a" },
+        { id: "added" },
+      ]),
+    );
   });
 
   it("treats a downloaded empty list as an answer when offline", async () => {

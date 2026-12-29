@@ -62,6 +62,20 @@ the loan or debt showing the payment.
 and marks a linked scheduled event as skipped so it is not posted again. Changing
 the amount or type of such an entry is refused; delete it and record it again.
 
+## 2026-12-29: Why did the screen blink on each change of page?
+
+Three causes, seen on a local production build with a phone-sized screen.
+Custom `::view-transition` fade-out (120ms) and fade-in (180ms) let the whole
+screen pale, header and bar included. The browser's default cross-fade keeps it
+bright but draws both pages over each other, which the owner rejected.
+Each page builds its own header, so state starting at `false` hid the Open app
+button for 0.1-0.2s per switch. A cold open showed saved lists in ID order, then
+reordered when the server answered (Categories: 780ms, then 1472ms).
+
+**Decision:** no page transition at all, placeholders wait 200ms before showing,
+remember the installed answer, and save the server's order beside each saved list. Moving the header into a shared
+layout would also end the rebuild, but touches every page.
+
 ## 2026-12-26: Browser tests show "Too many requests"
 
 **Question:** why do e2e specs fail with missing text, passing when run alone?

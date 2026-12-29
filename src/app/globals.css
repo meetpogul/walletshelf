@@ -136,36 +136,20 @@ nextjs-portal {
   }
 }
 
-/* ── View Transitions ─────────────────────────────────────── */
-::view-transition-old(root) {
-  animation: vt-fade-out 120ms ease-out;
+/* ── Loading placeholders ─────────────────────────────────── */
+/* Data kept on the device arrives in a few frames. Placeholders drawn for that
+   long only flash, so they wait before showing. */
+.page-skeleton {
+  animation: page-skeleton-wait 0s linear 200ms both;
 }
 
-::view-transition-new(root) {
-  animation: vt-fade-in 180ms ease-in;
-}
-
-@keyframes vt-fade-out {
+@keyframes page-skeleton-wait {
   from {
-    opacity: 1;
+    visibility: hidden;
   }
   to {
-    opacity: 0;
+    visibility: visible;
   }
-}
-
-@keyframes vt-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Shared element transition for card → detail pages */
-.transition-card {
-  view-transition-name: card-hero;
 }
 
 /* ── Navigation progress bar ──────────────────────────────── */
@@ -187,12 +171,6 @@ nextjs-portal {
 
 /* ── Respect reduced motion ───────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
-
   .nav-progress-bar {
     transition: none;
   }
