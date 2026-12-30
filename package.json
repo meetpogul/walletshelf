@@ -29,11 +29,6 @@
     "cap:android": "pnpm exec cap open android",
     "cap:ios": "pnpm exec cap open ios"
   },
-  "pnpm": {
-    "overrides": {
-      "@grpc/grpc-js": "^1.14.4"
-    }
-  },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
       "eslint --fix",

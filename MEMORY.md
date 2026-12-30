@@ -409,3 +409,15 @@ sign-outs ended on the offline page.
 
 **Decision:** to test offline behaviour that goes through the service worker,
 cut the connection itself, not only `setOffline`.
+
+## 2026-12-30: Why did every Dependabot pull request fail to install?
+
+**Evidence:** all five failed at `pnpm install --frozen-lockfile` with
+`ERR_PNPM_LOCKFILE_CONFIG_MISMATCH`: their lockfiles had lost the `overrides`
+block, and `@grpc/grpc-js` was back to 1.9.16 from 1.14.7. pnpm 11 and 12 no
+longer read the `pnpm` field in `package.json`, where the override was. On a
+copy, both reproduced the error before moving it and passed after; pnpm 10.33.2
+passed with the lockfile unchanged.
+
+**Decision:** pnpm settings go in `pnpm-workspace.yaml`, never in
+`package.json`. With no `packageManager` field, Dependabot picks its own pnpm.
