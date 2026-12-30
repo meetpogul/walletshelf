@@ -57,10 +57,10 @@ One person tracking their own money, in rupees, mostly on a phone.
 
 After the first sign-in the app opens without a network, shows saved data, and
 takes new and changed income, expense and transfer entries, which are sent later.
+Insights are saved on the device too, and show the figures from the last download.
 
-Needs a network: signing in, password reset, export, account deletion, the first
-view of Insights, exchange rates, phone alerts, and any detail page that was
-never opened online.
+Needs a network: signing in, password reset, export, account deletion, exchange
+rates, phone alerts, and any detail page that was never opened online.
 
 ## Not in scope for now
 
