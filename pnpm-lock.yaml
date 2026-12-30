@@ -3840,8 +3840,8 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tar@8.2.1:
-    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   through2@4.0.2:
@@ -4357,7 +4357,7 @@ snapshots:
       prompts: 2.4.2
       rimraf: 6.1.7
       semver: 7.8.6
-      tar: 8.2.1
+      tar: 8.2.3
       tslib: 2.8.1
       xcode: 4.0.0
       xml2js: 0.6.2
@@ -7985,7 +7985,7 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  tar@8.2.1: {}
+  tar@8.2.3: {}
 
   through2@4.0.2:
     dependencies:
