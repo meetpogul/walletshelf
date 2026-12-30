@@ -4,3 +4,5 @@ ignoredBuiltDependencies:
 onlyBuiltDependencies:
   - "@firebase/util"
   - protobufjs
+overrides:
+  "@grpc/grpc-js": ^1.14.4
