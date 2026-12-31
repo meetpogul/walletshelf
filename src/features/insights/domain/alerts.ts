@@ -155,18 +155,25 @@ function generateEmiAlerts(
       reminder.insufficient_balance || reminder.low_balance_warning,
     );
     const amount = Number(reminder.emi_amount ?? 0);
+    const count = `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"}`;
+    const when =
+      days < 0
+        ? `was due ${count} ago`
+        : days === 0
+          ? "is due today"
+          : `is due in ${count}`;
 
     return {
       description: [
-        `${reminder.loan_name ?? "Loan"} EMI${amount > 0 ? ` of ${formatCurrency(amount)}` : ""} is due in ${days} day${days === 1 ? "" : "s"}.`,
+        `${reminder.loan_name ?? "Loan"} EMI${amount > 0 ? ` of ${formatCurrency(amount)}` : ""} ${when}.`,
         short ? "The linked account may not have enough money." : "",
       ]
         .filter(Boolean)
         .join(" "),
       id: `emi-${reminder.loan_id ?? reminder.loan_name ?? "loan"}`,
-      severity: short ? "critical" : "info",
+      severity: short || days < 0 ? "critical" : "info",
       status: "active",
-      title: "Upcoming EMI",
+      title: days < 0 ? "EMI overdue" : "Upcoming EMI",
       type: "emi",
     };
   });
@@ -181,7 +188,7 @@ function generateRecurringAlerts(
   }
 
   return rules.slice(0, 5).map<GeneratedAlert>((rule) => ({
-    description: `${rule.note ?? "Recurring transaction"}${rule.amount ? ` of ${formatCurrency(rule.amount)}` : ""} is due on ${formatDate(rule.next_due_date)}.`,
+    description: `${rule.name || rule.note || "Recurring transaction"}${rule.amount ? ` of ${formatCurrency(rule.amount)}` : ""} is due on ${formatDate(rule.next_due_date)}.`,
     id: `recurring-${rule.id}`,
     severity: "info",
     status: "active",

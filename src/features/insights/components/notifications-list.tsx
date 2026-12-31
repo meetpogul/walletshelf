@@ -41,7 +41,7 @@ export function NotificationsList({ alerts }: NotificationsListProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-base">
           <BellIcon className="size-4" />
-          Notifications
+          Alerts
         </CardTitle>
       </CardHeader>
       <CardContent>
