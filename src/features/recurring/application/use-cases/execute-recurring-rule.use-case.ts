@@ -34,6 +34,7 @@ export class ExecuteRecurringRuleUseCase {
     const nextDueDate = advanceRecurringDueDate(
       rule.next_due_date,
       rule.frequency,
+      rule.anchor_day,
     );
     const isActive = isRecurringRuleActiveAfterAdvance(
       nextDueDate,

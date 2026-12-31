@@ -20,7 +20,7 @@ test.describe("Accounts - Edit", () => {
     });
   });
 
-  test("edits account name and balance", async ({ page }) => {
+  test("edits the account name", async ({ page }) => {
     test.setTimeout(60_000);
     await page.getByRole("link", { name: `Edit ${name}` }).click();
     await page.waitForURL(/edit=/);

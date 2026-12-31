@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { listDueAfterSave } from "@/features/scheduler/server/processor";
 import { SupabaseRecurringRuleRepository } from "@/features/recurring/infrastructure/supabase-recurring-rule.repository";
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
@@ -28,6 +29,7 @@ export async function createRecurringRuleAction(
       userId,
     });
 
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return { ok: true, message: "Schedule saved." };
@@ -58,6 +60,7 @@ export async function updateRecurringRuleAction(
     const { supabase } = await getSupabaseAndUser();
     await new SupabaseRecurringRuleRepository(supabase).update(id, parsed.data);
 
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return { ok: true, message: "Schedule updated." };

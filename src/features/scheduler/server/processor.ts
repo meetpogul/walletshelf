@@ -82,6 +82,16 @@ export async function generateDueScheduledEvents(
   };
 }
 
+// A bill saved on its due day gets its pay buttons now, not after tonight's run.
+// The save has already happened, so a failure here is only logged.
+export async function listDueAfterSave(supabase: SupabaseClient) {
+  try {
+    await generateDueScheduledEvents(supabase);
+  } catch (error) {
+    console.error("Could not list what is due:", error);
+  }
+}
+
 export async function markOverdueScheduledEvents(
   supabase: SupabaseClient,
   dueOn = todayKey(),
@@ -122,8 +132,9 @@ export async function processFinanceSchedules(
   dueOn = todayKey(),
 ) {
   const generated = await generateDueScheduledEvents(supabase, dueOn);
-  const overdue = await markOverdueScheduledEvents(supabase, dueOn);
+  // Post first: a bill that is about to be paid is not overdue.
   const autoPosted = await autoPostDueScheduledEvents(supabase, dueOn);
+  const overdue = await markOverdueScheduledEvents(supabase, dueOn);
 
   return { autoPosted, generated, overdue };
 }

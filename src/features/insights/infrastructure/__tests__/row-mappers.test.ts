@@ -1,42 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { mapEmiReminderRow } from "../alert-row.mapper";
-import { mapFinancialHealthRow } from "../financial-health-row.mapper";
 import { mapNotificationSettingsRow } from "../notification-settings-row.mapper";
 
 describe("insights row mappers", () => {
-  it("maps financial health numeric strings and missing nullable values", () => {
-    const health = mapFinancialHealthRow({
-      budget_score: "20",
-      debt_score: "25",
-      emergency_fund_score: null,
-      monthly_expense: "800",
-      monthly_income: "1200",
-      savings_rate_score: "18",
-      total_monthly_emi: "100",
-      total_saved: "400",
-      total_score: "63",
-      user_id: "user-1",
-    });
-
-    expect(health).toMatchObject({
-      monthlyExpense: 800,
-      monthlyIncome: 1200,
-      totalMonthlyEmi: 100,
-      totalSaved: 400,
-      totalScore: 63,
-      user_id: "user-1",
-    });
-    expect(health.breakdown[3]?.score).toBe(0);
-  });
-
-  it("maps a missing financial health row to a safe default", () => {
-    expect(mapFinancialHealthRow(null)).toMatchObject({
-      totalScore: 0,
-      user_id: null,
-    });
-  });
-
   it("maps notification settings and nullable large transaction amount", () => {
     const settings = mapNotificationSettingsRow({
       budget_alert: true,

@@ -109,9 +109,14 @@ function matches(transaction: Transaction, search: string) {
     transaction.accounts?.name,
     transaction.to_accounts?.name,
     String(transaction.amount),
+    transaction.amount.toFixed(2),
   ]
     .join(" ")
     .toLowerCase();
+  const wanted = search.trim().toLowerCase();
 
-  return text.includes(search.trim().toLowerCase());
+  // "85,000" is how the amount is shown, so it finds 85000 too.
+  return (
+    text.includes(wanted) || text.includes(wanted.replace(/(\d),(?=\d)/g, "$1"))
+  );
 }

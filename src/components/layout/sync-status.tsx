@@ -16,8 +16,9 @@ export function SyncStatus() {
     getSyncState,
     getServerSyncState,
   );
+  // A change skipped for a newer one is told in the bar; nothing waits to send.
   const unsynced = useOutbox().filter(
-    (mutation) => mutation.status !== "applied",
+    (mutation) => mutation.status !== "applied" && !mutation.skipped,
   );
   const failed = unsynced.some((mutation) => mutation.status === "failed");
   const label = !isOnline

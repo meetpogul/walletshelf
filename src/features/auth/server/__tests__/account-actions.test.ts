@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deleteAccountAction } from "../account-actions";
+import { deleteAccountAction, resetDataAction } from "../account-actions";
 
 const { rpc, signOut, cookieDelete } = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -53,5 +53,37 @@ describe("deleteAccountAction", () => {
 
     expect(result.ok).toBe(false);
     expect(signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("resetDataAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    rpc.mockResolvedValue({ error: null });
+  });
+
+  it("does nothing until the word is typed", async () => {
+    const result = await resetDataAction(idle, confirm("DELETE"));
+
+    expect(result.ok).toBe(false);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("removes the records and keeps the session", async () => {
+    const result = await resetDataAction(idle, confirm("RESET"));
+
+    expect(result.ok).toBe(true);
+    expect(rpc).toHaveBeenCalledWith("reset_my_data");
+    expect(signOut).not.toHaveBeenCalled();
+    expect(cookieDelete).not.toHaveBeenCalled();
+  });
+
+  it("says so when resetting fails", async () => {
+    rpc.mockResolvedValue({ error: { message: "boom" } });
+
+    const result = await resetDataAction(idle, confirm("RESET"));
+
+    expect(result.ok).toBe(false);
   });
 });

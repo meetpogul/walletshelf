@@ -31,6 +31,7 @@ test.describe("Transactions - Delete", () => {
     await expect(rows).toHaveCount(1);
 
     // With a mouse the buttons appear on the row; swiping is for touch.
+    page.once("dialog", (dialog) => void dialog.accept());
     await rows.hover();
     await rows
       .locator('[data-testid^="transaction-item-"]')

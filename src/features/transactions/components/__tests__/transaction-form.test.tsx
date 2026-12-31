@@ -123,6 +123,22 @@ describe("TransactionFormContainer", () => {
     },
   );
 
+  it("edits on two screens too where the form would not fit", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const user = userEvent.setup();
+    renderForm({ transaction: transactionsFixture[0]! });
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(save()).toHaveTextContent("Update transaction");
+    expect(actionStateMock.formAction).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("shows the amount on the save button and sends the entry", async () => {
     const user = userEvent.setup();
     renderForm();
@@ -277,6 +293,22 @@ describe("TransactionFormContainer", () => {
     expect(save()).toHaveTextContent("Update transaction");
     // Editing starts without the number pad in the way.
     expect(screen.queryByTestId("keypad-btn-done")).toBeNull();
+  });
+
+  it("fixes the amount of a loan or debt entry and picks no category", () => {
+    const { form } = renderForm({
+      transaction: {
+        ...transactionsFixture[0]!,
+        category_id: null,
+        debt_event_id: "event-1",
+        type: "income",
+      },
+    });
+
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Expense" })).toBeDisabled();
+    expect(screen.getByText(/belongs to a loan or debt/i)).toBeVisible();
+    expect(form()).toHaveFormValues({ category_id: "" });
   });
 
   it("keeps the offline queued status visible for a pending edit", () => {

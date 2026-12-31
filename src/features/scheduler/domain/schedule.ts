@@ -58,7 +58,10 @@ export function resolveScheduledEventAmount(
 }
 
 export function advanceSchedulerDueDate(
-  rule: Pick<SchedulerRule, "frequency" | "custom_interval_days">,
+  rule: Pick<
+    SchedulerRule,
+    "frequency" | "custom_interval_days" | "anchor_day"
+  >,
   dueDate: string,
 ) {
   if (rule.frequency === "custom") {
@@ -69,11 +72,14 @@ export function advanceSchedulerDueDate(
     return dateKey(addDays(dateFromKey(dueDate), rule.custom_interval_days));
   }
 
-  return advanceRecurringDueDate(dueDate, rule.frequency);
+  return advanceRecurringDueDate(dueDate, rule.frequency, rule.anchor_day);
 }
 
 export function nextRuleStateAfterEvent(
-  rule: Pick<SchedulerRule, "end_date" | "frequency" | "custom_interval_days">,
+  rule: Pick<
+    SchedulerRule,
+    "end_date" | "frequency" | "custom_interval_days" | "anchor_day"
+  >,
   dueDate: string,
 ) {
   const nextDueDate = advanceSchedulerDueDate(rule, dueDate);

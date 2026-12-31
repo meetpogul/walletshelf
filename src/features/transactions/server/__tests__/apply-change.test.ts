@@ -17,6 +17,7 @@ vi.mock("@/shared/application/revalidation", () => ({
 }));
 
 const store = vi.hoisted(() => ({
+  createAdjustment: vi.fn(),
   createTransaction: vi.fn(),
   deleteTransaction: vi.fn(),
   getTransaction: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock(
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     SupabaseTransactionRepository: class {
+      createAdjustment = store.createAdjustment;
       createTransaction = store.createTransaction;
       deleteTransaction = store.deleteTransaction;
       getTransaction = store.getTransaction;
@@ -85,6 +87,33 @@ describe("applyTransactionChange", () => {
     expect(store.createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ id: ID }),
     );
+  });
+
+  it("records a balance correction without a category", async () => {
+    const correction = {
+      account_id: fields.account_id,
+      amount: "250.5",
+      client_id: ROW,
+      date: "2027-03-01",
+      is_adjustment: "true",
+      type: "expense",
+    };
+
+    await expect(apply("createTransactionAction", correction)).resolves.toEqual(
+      { id: ID, status: "applied" },
+    );
+    expect(store.createAdjustment).toHaveBeenCalledWith({
+      account_id: fields.account_id,
+      amount: 250.5,
+      date: "2027-03-01",
+      id: ROW,
+      type: "expense",
+    });
+    expect(store.createTransaction).not.toHaveBeenCalled();
+
+    await expect(
+      apply("createTransactionAction", { ...correction, amount: "-1" }),
+    ).resolves.toMatchObject({ status: "rejected" });
   });
 
   it("updates and refreshes both the old and new goal", async () => {

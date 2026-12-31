@@ -40,7 +40,19 @@ test.describe("Offline", () => {
     page,
   }) => {
     await page.goto("/dashboard");
-    await page.waitForTimeout(2000);
+    // The worker has to be in charge, with the offline page saved.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () =>
+            Boolean(
+              navigator.serviceWorker.controller &&
+              (await caches.match("/offline.html")),
+            ),
+          ),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
 
     await page.context().setOffline(true);
 

@@ -4,14 +4,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { YourDataCard } from "../your-data-card";
 
-const { remove, clear, online } = vi.hoisted(() => ({
+const { remove, reset, clear, online } = vi.hoisted(() => ({
   remove: vi.fn(),
+  reset: vi.fn(),
   clear: vi.fn(),
   online: { value: true },
 }));
 
 vi.mock("@/features/auth/server/account-actions", () => ({
   deleteAccountAction: remove,
+  resetDataAction: reset,
 }));
 vi.mock("@/lib/ui/use-online", () => ({ useOnline: () => online.value }));
 vi.mock("@/platform/indexed-db/config", () => ({
@@ -75,6 +77,23 @@ describe("YourDataCard", () => {
 
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/"));
     expect(clear).toHaveBeenCalled();
+  });
+
+  it("resets the records, clears the device and goes to the accounts", async () => {
+    reset.mockResolvedValue({ ok: true, message: "Reset." });
+    render(<YourDataCard />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Start over (reset records)" }),
+    );
+    await userEvent.type(screen.getByLabelText("Type RESET"), "RESET");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reset my records" }),
+    );
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/accounts"));
+    expect(clear).toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
   });
 
   it("needs a connection", () => {

@@ -75,7 +75,9 @@ export function DateInput({
   const problem =
     min && !max
       ? `Enter a date from ${toTyped(min)}, as DD-MM-YYYY.`
-      : "Enter a date as DD-MM-YYYY.";
+      : max && !min
+        ? `Enter a date up to ${toTyped(max)}, as DD-MM-YYYY.`
+        : "Enter a date as DD-MM-YYYY.";
 
   React.useEffect(() => {
     inputRef.current?.setCustomValidity(invalid ? problem : "");

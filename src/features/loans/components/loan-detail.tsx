@@ -12,6 +12,7 @@ import {
   formatDate,
 } from "@/features/transactions/domain/format";
 
+import { indiaDateKey } from "@/shared/domain/india-date";
 import type { LoanDetail as LoanDetailType } from "@/features/loans/domain/types";
 
 export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
@@ -27,8 +28,14 @@ export function LoanDetailView({ loan }: { loan: LoanDetailType }) {
               <Badge>{LOAN_STATUS_LABELS[loan.progress.status]}</Badge>
             </div>
             <p className="text-muted-foreground mt-1 text-sm">
-              {loan.lender_name ?? "No lender"} - Next EMI{" "}
-              {formatDate(loan.next_emi_date)}
+              {loan.lender_name ?? "No lender"} -{" "}
+              {loan.is_active && loan.next_emi_date < indiaDateKey() ? (
+                <span className="text-destructive font-medium">
+                  EMI overdue since {formatDate(loan.next_emi_date)}
+                </span>
+              ) : (
+                <>Next EMI {formatDate(loan.next_emi_date)}</>
+              )}
             </p>
           </div>
           <Button asChild size="sm" variant="outline">

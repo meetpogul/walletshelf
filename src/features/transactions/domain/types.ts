@@ -27,6 +27,12 @@ export type Transaction = {
   recurring_id?: string | null;
   savings_goal_id?: string | null;
   project_id?: string | null;
+  // Set on an entry made by lending, borrowing or paying back.
+  debt_event_id?: string | null;
+  // Set on a loan instalment or prepayment.
+  loan_id?: string | null;
+  // A correction to match the bank, not money anyone earned or spent.
+  is_adjustment?: boolean;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

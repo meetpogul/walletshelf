@@ -192,6 +192,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
         .locator('button[aria-label="Delete transaction"]:visible')
         .last();
       await expect(deleteButton).toBeVisible();
+      page.once("dialog", (dialog) => void dialog.accept());
       await deleteButton.click();
 
       // Verify transaction disappears immediately
@@ -336,16 +337,14 @@ test.describe("Mobile-First PWA Enhancements", () => {
         window.dispatchEvent(event);
       });
 
-      const installBtn = page
-        .getByRole("button", { name: /install/i })
-        .first()
-        .or(page.locator("[data-testid='install-pwa-button']"))
-        .first();
-      if (await installBtn.isVisible()) {
-        await installBtn.click().catch(() => {});
-        vibrations = await page.evaluate(() => window.__vibrations || []);
-        expect(vibrations.length).toBeGreaterThanOrEqual(5);
-      }
+      // A browser that can install is asked in a drawer.
+      await page
+        .getByRole("dialog", { name: "Install WalletShelf?" })
+        .getByRole("button", { name: "Install app" })
+        .click();
+      await expect
+        .poll(() => page.evaluate(() => (window.__vibrations || []).length))
+        .toBeGreaterThanOrEqual(5);
     });
 
     test("fails silently when navigator.vibrate is unsupported without throwing errors", async ({

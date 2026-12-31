@@ -69,6 +69,7 @@ export function schedulerRuleFromRow(
         ? null
         : numberFromNumeric(row.amount),
     amount_type: (row.amount_type ?? "fixed") as SchedulerRule["amount_type"],
+    anchor_day: row.anchor_day ? Number(row.anchor_day) : null,
     category_id: nullableString(row.category_id),
     custom_interval_days:
       row.custom_interval_days === null ||

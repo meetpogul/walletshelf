@@ -26,15 +26,15 @@ async function createMoneySchedule(
 
   await page.getByRole("button", { name: "Save schedule" }).click();
   await expect(page.getByText("Schedule saved.").first()).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: input.name, exact: true }),
-  ).toBeVisible();
+  // Due today, so it shows twice: waiting to be paid, and as the schedule.
+  await expect(scheduleCard(page, input.name)).toBeVisible();
 }
 
 function scheduleCard(page: Page, name: string) {
   return page
     .getByRole("heading", { name, exact: true })
-    .locator("xpath=ancestor::div[contains(@class,'bg-card')]");
+    .locator("xpath=ancestor::div[contains(@class,'bg-card')]")
+    .filter({ has: page.getByRole("link", { name: "Edit schedule" }) });
 }
 
 test.describe.serial("Finance schedules", () => {

@@ -7,6 +7,7 @@ import { SupabaseBudgetRepository } from "@/features/budgets/infrastructure/supa
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
+import { SAME_BUDGET_MESSAGE } from "../domain/constants";
 import { validateBudgetForm } from "../domain/validation";
 
 import type { ActionState } from "@/lib/actions/state";
@@ -23,10 +24,11 @@ export async function createBudgetAction(
 
   try {
     const { supabase, userId } = await getSupabaseAndUser();
-    await new SupabaseBudgetRepository(supabase).create({
-      ...parsed.data,
-      userId,
-    });
+    const budgets = new SupabaseBudgetRepository(supabase);
+    if (await budgets.hasSame(parsed.data)) {
+      return actionError(SAME_BUDGET_MESSAGE);
+    }
+    await budgets.create({ ...parsed.data, userId });
 
     revalidateFinancePaths();
 
@@ -56,7 +58,11 @@ export async function updateBudgetAction(
 
   try {
     const { supabase } = await getSupabaseAndUser();
-    await new SupabaseBudgetRepository(supabase).update(id, parsed.data);
+    const budgets = new SupabaseBudgetRepository(supabase);
+    if (await budgets.hasSame(parsed.data, id)) {
+      return actionError(SAME_BUDGET_MESSAGE);
+    }
+    await budgets.update(id, parsed.data);
 
     revalidateFinancePaths();
 

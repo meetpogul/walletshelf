@@ -19,14 +19,14 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
 }));
 
-const { mockCreate, mockUpdate, mockSoftDelete, mockSetActive } = vi.hoisted(
-  () => ({
+const { mockCreate, mockUpdate, mockSoftDelete, mockSetActive, mockHasSame } =
+  vi.hoisted(() => ({
     mockCreate: vi.fn(),
     mockUpdate: vi.fn(),
     mockSoftDelete: vi.fn(),
     mockSetActive: vi.fn(),
-  }),
-);
+    mockHasSame: vi.fn(),
+  }));
 
 vi.mock("@/features/budgets/infrastructure/supabase-budget.repository", () => ({
   SupabaseBudgetRepository: class {
@@ -34,6 +34,7 @@ vi.mock("@/features/budgets/infrastructure/supabase-budget.repository", () => ({
     update = mockUpdate;
     softDelete = mockSoftDelete;
     setActive = mockSetActive;
+    hasSame = mockHasSame;
   },
 }));
 
@@ -57,6 +58,16 @@ describe("budgets server actions", () => {
   });
 
   describe("createBudgetAction", () => {
+    it("refuses a second budget for the same category and period", async () => {
+      mockHasSame.mockResolvedValueOnce(true);
+
+      const state = await createBudgetAction(initialState, form(validFields));
+
+      expect(state.ok).toBe(false);
+      expect(state.message).toMatch(/already a budget/);
+      expect(mockCreate).not.toHaveBeenCalled();
+    });
+
     it("returns field errors on validation failure", async () => {
       const result = await createBudgetAction(initialState, form({}));
       expect(result.ok).toBe(false);

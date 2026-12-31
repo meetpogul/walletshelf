@@ -83,7 +83,13 @@ export function DebtList({
               </div>
               <div className="flex items-center justify-between gap-3 md:justify-end">
                 <p className="text-sm font-semibold tabular-nums">
-                  {(debt.net_balance ?? debt.amount) < 0 ? "-" : ""}
+                  {/* Paid back past zero: say who owes now, not a minus. */}
+                  {debt.type === "they_owe" &&
+                  (debt.net_balance ?? debt.amount) < 0
+                    ? "You owe "
+                    : (debt.net_balance ?? debt.amount) < 0
+                      ? "-"
+                      : ""}
                   {formatCurrency(Math.abs(debt.net_balance ?? debt.amount))}
                 </p>
                 {archived ? null : (

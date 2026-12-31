@@ -30,6 +30,7 @@ const schedulerRuleColumns = `
   type,
   schedule_kind,
   amount_type,
+  anchor_day,
   amount,
   ledger_action,
   frequency,

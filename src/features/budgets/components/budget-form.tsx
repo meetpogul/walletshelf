@@ -17,6 +17,7 @@ import {
 import {
   BUDGET_PERIOD_LABELS,
   BUDGET_PERIODS,
+  SAME_BUDGET_MESSAGE,
 } from "@/features/budgets/domain/constants";
 import {
   createBudgetAction,
@@ -35,6 +36,7 @@ import type { ActionState } from "@/lib/actions/state";
 type BudgetFormProps = {
   budget?: Budget;
   categories: Category[];
+  others?: Budget[];
   formRef: RefObject<HTMLFormElement | null>;
   isPending: boolean;
   state: ActionState;
@@ -44,6 +46,7 @@ type BudgetFormProps = {
 export function BudgetForm({
   budget,
   categories,
+  others = [],
   formRef,
   isPending,
   state,
@@ -54,6 +57,7 @@ export function BudgetForm({
     formState: { errors },
     handleSubmit,
     register,
+    setError,
   } = useForm<BudgetFormValues>({
     resolver: zodResolver(budgetFormSchema, undefined, { raw: true }),
     defaultValues: {
@@ -62,7 +66,8 @@ export function BudgetForm({
       end_date: budget?.end_date ?? "",
       is_active: budget?.is_active ?? true,
       period: budget?.period ?? "monthly",
-      start_date: budget?.start_date ?? todayInputValue(),
+      // A month's limit counts from the 1st, not from the day it was typed in.
+      start_date: budget?.start_date ?? `${todayInputValue().slice(0, 8)}01`,
     },
   });
   const expenseCategories = categories.filter(
@@ -72,7 +77,20 @@ export function BudgetForm({
   return (
     <form
       className="flex flex-col gap-4"
-      onSubmit={handleSubmit(submitFormData)}
+      onSubmit={handleSubmit((values) => {
+        // Said here as well, so it is heard before anything is queued offline.
+        const same = others.some(
+          (other) =>
+            other.id !== budget?.id &&
+            (other.category_id ?? "") === (values.category_id ?? "") &&
+            other.period === values.period,
+        );
+        if (same) {
+          setError("category_id", { message: SAME_BUDGET_MESSAGE });
+          return;
+        }
+        submitFormData();
+      })}
       ref={formRef}
     >
       {budget ? <input name="id" type="hidden" value={budget.id} /> : null}
@@ -174,9 +192,11 @@ export function BudgetForm({
 export function BudgetFormContainer({
   budget,
   categories,
+  others,
 }: {
   budget?: Budget;
   categories: Category[];
+  others?: Budget[];
 }) {
   const action = budget ? updateBudgetAction : createBudgetAction;
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
@@ -193,6 +213,7 @@ export function BudgetFormContainer({
     <BudgetForm
       budget={budget}
       categories={categories}
+      others={others}
       formRef={formRef}
       isPending={isPending}
       state={state}

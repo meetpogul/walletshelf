@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { addNetworkListener, getNetworkStatus } from "@/lib/native";
@@ -76,6 +77,12 @@ export function useSync() {
       removeListener?.();
     };
   }, [sync]);
+
+  // So is moving between pages of an app left open. Both wait out the usual gap.
+  const pathname = usePathname();
+  useEffect(() => {
+    void sync();
+  }, [pathname, sync]);
 
   // Coming back to the app is when the other device's entries matter.
   useEffect(() => {

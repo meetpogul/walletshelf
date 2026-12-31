@@ -40,6 +40,26 @@ export class SupabaseTransactionRepository implements TransactionStore {
     return { id: String(data) };
   }
 
+  async createAdjustment(adjustment: {
+    id: string;
+    account_id: string;
+    type: "income" | "expense";
+    amount: number;
+    date: string;
+  }) {
+    const { error } = await this.supabase.rpc("record_adjustment", {
+      p_account_id: adjustment.account_id,
+      p_amount: adjustment.amount,
+      p_date: adjustment.date,
+      p_id: adjustment.id,
+      p_type: adjustment.type,
+    });
+
+    if (error) {
+      throw new TransactionWriteError(error.message, error.code);
+    }
+  }
+
   async getTransaction(transactionId: string): Promise<TransactionRecord> {
     const { data, error } = await this.supabase
       .from("transactions")

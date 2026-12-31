@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useWatch } from "react-hook-form";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react";
 
 import { ActionStatus } from "@/components/ui/action-status";
@@ -47,6 +48,7 @@ type TransactionFormProps = {
   transaction?: Transaction;
   initialType?: TransactionType;
   onSaved?: () => void;
+  onTypedChange?: (typed: boolean) => void;
 };
 
 export function TransactionFormContainer({
@@ -57,11 +59,14 @@ export function TransactionFormContainer({
   transaction,
   initialType,
   onSaved,
+  onTypedChange,
 }: TransactionFormProps) {
   const formRef = React.useRef<HTMLFormElement>(null);
   const lastSubmitAt = React.useRef(0);
   const handledState = React.useRef<ActionState | null>(null);
   const [showKeypad, setShowKeypad] = React.useState(!transaction);
+  // A loan or debt keeps its own record of this figure, so it is fixed here.
+  const linked = Boolean(transaction?.debt_event_id || transaction?.loan_id);
   const [state, formAction, isPending] = React.useActionState(
     async (_previous: ActionState, formData: FormData) => {
       const result = await queueTransactionSave(formData, transaction);
@@ -86,16 +91,25 @@ export function TransactionFormContainer({
       askCategory: small && !transaction,
     });
   const { type } = values;
+  // "349+20" left on the pad is added up before it is checked or saved.
+  const addUp = () => {
+    const typed = String(form.getValues("amount") ?? "");
+    const total = evaluateExpression(typed);
+    if (total !== typed) form.setValue("amount", total);
+  };
   const steps = useFormSteps({
     fields: STEP_FIELDS,
     errors: Object.keys({ ...state.fieldErrors, ...form.formState.errors }),
-    validate: () => form.trigger([...FIRST_SCREEN]),
-    stepped: small && !transaction,
+    validate: () => {
+      addUp();
+      return form.trigger([...FIRST_SCREEN]);
+    },
+    stepped: small,
   });
   const onDetails = steps.stepped && steps.step === 1;
   const onAmount = steps.stepped && steps.step === 0;
   // In two screens the pad is the only way to type the amount.
-  const padShown = steps.stepped ? onAmount : showKeypad;
+  const padShown = !linked && (steps.stepped ? onAmount : showKeypad);
   const resetSteps = steps.reset;
 
   React.useEffect(() => {
@@ -109,6 +123,18 @@ export function TransactionFormContainer({
       }
     }
   }, [resetForNextEntry, resetSteps, state, transaction]);
+
+  // Tells the drawer whether closing it would lose something.
+  const [merchant, note] = useWatch({
+    control: form.control,
+    name: ["merchant_name", "note"],
+  });
+  const typed = transaction
+    ? form.formState.isDirty
+    : Boolean(values.amount || merchant || note);
+  React.useEffect(() => {
+    onTypedChange?.(typed);
+  }, [onTypedChange, typed]);
 
   // A problem in a field the pad is covering has to be seen.
   const fieldError =
@@ -168,6 +194,7 @@ export function TransactionFormContainer({
           void steps.next();
           return;
         }
+        addUp();
         void form.handleSubmit((data) => submitFormData(String(data.amount)))(
           event,
         );
@@ -189,7 +216,9 @@ export function TransactionFormContainer({
         {TRANSACTION_TYPES.map((item) => (
           <button
             aria-pressed={type === item}
+            disabled={linked && type !== item}
             className={cn(
+              "disabled:opacity-40",
               "min-h-11 flex-1 rounded-lg text-sm font-semibold",
               type === item
                 ? "bg-background text-foreground shadow-sm"
@@ -234,9 +263,16 @@ export function TransactionFormContainer({
           error={errors.amount}
           form={form}
           keypadOnly={steps.stepped}
+          readOnly={linked}
           setShowKeypad={setShowKeypad}
           showKeypad={padShown}
         />
+        {linked ? (
+          <p className="text-muted-foreground mt-1 text-xs">
+            This entry belongs to a loan or debt. To change the amount, delete
+            it and record the payment again.
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2.5" data-testid="transaction-fields">

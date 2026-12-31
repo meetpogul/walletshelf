@@ -27,6 +27,7 @@ export type RecurringRule = {
     | "debt"
     | "subscription";
   name?: string;
+  anchor_day?: number | null;
   note: string | null;
   frequency: RecurringFrequency;
   custom_interval_days?: number | null;

@@ -14,13 +14,13 @@ function addDays(date: Date, days: number) {
   return new Date(date.getTime() + days * dayMs);
 }
 
-function addMonthsClamped(date: Date, monthsToAdd: number) {
+function addMonthsClamped(date: Date, monthsToAdd: number, anchorDay: number) {
   const targetMonth = date.getUTCMonth() + monthsToAdd;
   const targetStart = new Date(Date.UTC(date.getUTCFullYear(), targetMonth, 1));
   const lastDayOfTargetMonth = new Date(
     Date.UTC(targetStart.getUTCFullYear(), targetStart.getUTCMonth() + 1, 0),
   ).getUTCDate();
-  const targetDay = Math.min(date.getUTCDate(), lastDayOfTargetMonth);
+  const targetDay = Math.min(anchorDay, lastDayOfTargetMonth);
 
   return new Date(
     Date.UTC(
@@ -31,11 +31,15 @@ function addMonthsClamped(date: Date, monthsToAdd: number) {
   );
 }
 
+// anchorDay is the day of the month the bill belongs to. Without it, a bill due
+// on the 31st would stay on the 28th after February.
 export function advanceRecurringDueDate(
   dueDate: string,
   frequency: RecurringFrequency,
+  anchorDay?: number | null,
 ) {
   const date = dateFromKey(dueDate);
+  const day = anchorDay || date.getUTCDate();
 
   if (frequency === "custom") {
     throw new Error("Custom schedules must provide an interval.");
@@ -54,14 +58,14 @@ export function advanceRecurringDueDate(
   }
 
   if (frequency === "monthly") {
-    return dateKey(addMonthsClamped(date, 1));
+    return dateKey(addMonthsClamped(date, 1, day));
   }
 
   if (frequency === "quarterly") {
-    return dateKey(addMonthsClamped(date, 3));
+    return dateKey(addMonthsClamped(date, 3, day));
   }
 
-  return dateKey(addMonthsClamped(date, 12));
+  return dateKey(addMonthsClamped(date, 12, day));
 }
 
 export function isRecurringRuleDue(

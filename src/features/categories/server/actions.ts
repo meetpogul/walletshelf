@@ -7,6 +7,10 @@ import { SupabaseCategoryRepository } from "@/features/categories/infrastructure
 import { actionError } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
+import {
+  hasSameCategory,
+  SAME_CATEGORY_MESSAGE,
+} from "../domain/same-category";
 import { validateCategoryForm } from "../domain/validation";
 
 import type { ActionState } from "@/lib/actions/state";
@@ -23,10 +27,11 @@ export async function createCategoryAction(
 
   try {
     const { supabase, userId } = await getSupabaseAndUser();
-    await new SupabaseCategoryRepository(supabase).create({
-      ...parsed.data,
-      userId,
-    });
+    const categories = new SupabaseCategoryRepository(supabase);
+    if (hasSameCategory(await categories.list(), parsed.data)) {
+      return actionError(SAME_CATEGORY_MESSAGE);
+    }
+    await categories.create({ ...parsed.data, userId });
 
     revalidateFinancePaths();
 
@@ -56,7 +61,11 @@ export async function updateCategoryAction(
 
   try {
     const { supabase } = await getSupabaseAndUser();
-    await new SupabaseCategoryRepository(supabase).update(id, parsed.data);
+    const categories = new SupabaseCategoryRepository(supabase);
+    if (hasSameCategory(await categories.list(), parsed.data, id)) {
+      return actionError(SAME_CATEGORY_MESSAGE);
+    }
+    await categories.update(id, parsed.data);
 
     revalidateFinancePaths();
 

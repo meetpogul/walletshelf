@@ -61,6 +61,17 @@ export function AppDrawers() {
   const goals = useGoals();
   const projects = useProjects();
 
+  // A tap beside a half-filled entry must not throw it away.
+  const typed = React.useRef(false);
+  const noteTyping = React.useCallback((value: boolean) => {
+    typed.current = value;
+  }, []);
+  const closeEntry = () => {
+    if (typed.current && !window.confirm("Discard what you typed?")) return;
+    typed.current = false;
+    setTransactionDrawerOpen(false);
+  };
+
   // Close drawers when navigating
   React.useEffect(() => {
     setTransactionDrawerOpen(false);
@@ -82,7 +93,7 @@ export function AppDrawers() {
       {/* Transaction Creator Drawer */}
       <Drawer
         open={isTransactionDrawerOpen}
-        onClose={() => setTransactionDrawerOpen(false)}
+        onClose={closeEntry}
         title="Add Transaction"
       >
         <div>
@@ -93,6 +104,7 @@ export function AppDrawers() {
               accounts={accounts.data ?? []}
               categories={categories.data ?? []}
               onSaved={() => setTransactionDrawerOpen(false)}
+              onTypedChange={noteTyping}
               goals={goals.data ?? []}
               projects={projects.data ?? []}
             />
@@ -106,7 +118,12 @@ export function AppDrawers() {
                 Please create an account first.
               </p>
               <Button asChild size="sm">
-                <Link href="/accounts">Add Account</Link>
+                <Link
+                  href="/accounts?add=1"
+                  onClick={() => setTransactionDrawerOpen(false)}
+                >
+                  Add Account
+                </Link>
               </Button>
             </div>
           )}

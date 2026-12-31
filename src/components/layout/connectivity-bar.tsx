@@ -79,111 +79,115 @@ export function ConnectivityBar() {
                 : `${count(waiting)} waiting to sync.`;
 
   return (
-    <div
-      className={cn(
-        "border-border bg-background/95 text-foreground fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] flex flex-col gap-2 rounded-md border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur md:bottom-3 md:left-auto md:right-3 md:w-96",
-        warning && !notice && "border-warning/50 text-warning",
-      )}
-    >
-      <div className="flex items-center justify-center gap-2">
-        {notice ? (
-          <CheckIcon className="size-4 shrink-0" />
-        ) : syncing ? (
-          <RefreshCwIcon className="size-4 shrink-0 animate-spin" />
-        ) : (
-          <CloudOffIcon className="size-4 shrink-0" />
+    <>
+      {/* Room at the end of the page, so the bar hides nothing for good. */}
+      <div aria-hidden="true" className="h-16 shrink-0" />
+      <div
+        className={cn(
+          "border-border bg-background/95 text-foreground fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[60] flex flex-col gap-2 rounded-md border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur md:bottom-3 md:left-auto md:right-3 md:w-96",
+          warning && !notice && "border-warning/50 text-warning",
         )}
-        <span role="status">{message}</span>
-        {loadMessage ? (
-          <Button
-            className="ml-auto"
-            onClick={load.retry}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Retry
-          </Button>
-        ) : null}
-        {notice && undo ? (
-          <Button
-            className="ml-auto"
-            onClick={() => {
-              undo();
-            }}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Undo
-          </Button>
-        ) : null}
-        {needsSignIn && isOnline && !unreachable && !notice ? (
-          <Button asChild size="sm" variant="outline">
-            <a href="/auth/login">Sign in</a>
-          </Button>
-        ) : null}
-        {failed.length && !notice ? (
-          <Button
-            aria-expanded={showFailed}
-            onClick={() => setShowFailed((open) => !open)}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            Review
-          </Button>
-        ) : null}
-      </div>
+      >
+        <div className="flex items-center justify-center gap-2">
+          {notice ? (
+            <CheckIcon className="size-4 shrink-0" />
+          ) : syncing ? (
+            <RefreshCwIcon className="size-4 shrink-0 animate-spin" />
+          ) : (
+            <CloudOffIcon className="size-4 shrink-0" />
+          )}
+          <span role="status">{message}</span>
+          {loadMessage ? (
+            <Button
+              className="ml-auto"
+              onClick={load.retry}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Retry
+            </Button>
+          ) : null}
+          {notice && undo ? (
+            <Button
+              className="ml-auto"
+              onClick={() => {
+                undo();
+              }}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Undo
+            </Button>
+          ) : null}
+          {needsSignIn && isOnline && !unreachable && !notice ? (
+            <Button asChild size="sm" variant="outline">
+              <a href="/auth/login">Sign in</a>
+            </Button>
+          ) : null}
+          {failed.length && !notice ? (
+            <Button
+              aria-expanded={showFailed}
+              onClick={() => setShowFailed((open) => !open)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Review
+            </Button>
+          ) : null}
+        </div>
 
-      {showFailed && failed.length ? (
-        <ul className="divide-border max-h-[50svh] divide-y overflow-y-auto">
-          {failed.map((mutation) => (
-            <li className="flex items-center gap-2 py-2" key={mutation.id}>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{describe(mutation)}</span>
-                <span className="text-muted-foreground block text-xs">
-                  {mutation.error}
+        {showFailed && failed.length ? (
+          <ul className="divide-border max-h-[50svh] divide-y overflow-y-auto">
+            {failed.map((mutation) => (
+              <li className="flex items-center gap-2 py-2" key={mutation.id}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate">{describe(mutation)}</span>
+                  <span className="text-muted-foreground block text-xs">
+                    {mutation.error}
+                  </span>
                 </span>
-              </span>
-              {mutation.skipped ? (
-                <Button
-                  onClick={() => void discardMutation(mutation.id)}
-                  size="sm"
-                  type="button"
-                  variant="outline"
-                >
-                  OK
-                </Button>
-              ) : (
-                <>
+                {mutation.skipped ? (
                   <Button
-                    onClick={() => void retryFailedMutation(mutation.id)}
+                    onClick={() => void discardMutation(mutation.id)}
                     size="sm"
                     type="button"
                     variant="outline"
                   >
-                    Retry
+                    OK
                   </Button>
-                  <Button
-                    onClick={() => {
-                      if (window.confirm("Discard this unsaved change?")) {
-                        void discardMutation(mutation.id);
-                      }
-                    }}
-                    size="sm"
-                    type="button"
-                    variant="ghost"
-                  >
-                    Discard
-                  </Button>
-                </>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
+                ) : (
+                  <>
+                    <Button
+                      onClick={() => void retryFailedMutation(mutation.id)}
+                      size="sm"
+                      type="button"
+                      variant="outline"
+                    >
+                      Retry
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        if (window.confirm("Discard this unsaved change?")) {
+                          void discardMutation(mutation.id);
+                        }
+                      }}
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                    >
+                      Discard
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </>
   );
 }
 

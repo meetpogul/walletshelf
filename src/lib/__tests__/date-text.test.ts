@@ -33,6 +33,10 @@ describe("date text", () => {
     expect(maskTyped("07", "07-")).toBe("07");
     expect(maskTyped("2026", "202")).toBe("2026");
     expect(maskTyped("07/0", "07/")).toBe("07/0");
+    // Typing the dash the box has already added does not double it.
+    expect(maskTyped("31--", "31-")).toBe("31-");
+    expect(maskTyped("31-/", "31-")).toBe("31-");
+    expect(maskTyped("31-12--", "31-12-")).toBe("31-12-");
   });
 
   it("turns a calendar day into text and back", () => {

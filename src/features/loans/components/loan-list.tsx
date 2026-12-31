@@ -23,6 +23,7 @@ import {
   formatDate,
 } from "@/features/transactions/domain/format";
 import { cn } from "@/lib/utils";
+import { indiaDateKey } from "@/shared/domain/india-date";
 
 import type {
   LoanAnalytics,
@@ -78,7 +79,13 @@ export function LoanList({ loans }: LoanListProps) {
               <p className="text-muted-foreground mt-1 truncate text-xs">
                 {loan.lender_name ?? "No lender"}
                 {" - "}
-                Next EMI {formatDate(loan.next_emi_date)}
+                {loan.is_active && loan.next_emi_date < indiaDateKey() ? (
+                  <span className="text-destructive font-medium">
+                    EMI overdue since {formatDate(loan.next_emi_date)}
+                  </span>
+                ) : (
+                  <>Next EMI {formatDate(loan.next_emi_date)}</>
+                )}
               </p>
             </div>
             <div className="flex items-center justify-between gap-3 lg:justify-end">

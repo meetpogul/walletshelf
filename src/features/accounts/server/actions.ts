@@ -60,7 +60,10 @@ export async function updateAccountAction(
     await new SupabaseAccountRepository(supabase).update(
       id,
       parsed.data,
-      untouchedFields(formData, ["balance"]),
+      // A change between card and other account turns the sign of the figure.
+      formData.get("type") === formData.get("loaded_type")
+        ? untouchedFields(formData, ["balance"])
+        : [],
     );
 
     revalidateFinancePaths();

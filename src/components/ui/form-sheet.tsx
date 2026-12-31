@@ -78,10 +78,13 @@ export function RouteSheet({
   title,
   closeTo,
   children,
+  mayClose,
 }: {
   title: string;
   closeTo: string;
   children: React.ReactNode;
+  // Asked when the user closes it; saving and deleting close without asking.
+  mayClose?: () => boolean;
 }) {
   const router = useRouter();
   const close = () => router.push(closeTo);
@@ -91,7 +94,13 @@ export function RouteSheet({
   };
 
   return (
-    <Drawer open onClose={close} title={title}>
+    <Drawer
+      open
+      onClose={() => {
+        if (!mayClose || mayClose()) close();
+      }}
+      title={title}
+    >
       <FormDoneContext.Provider value={done}>
         <div className="flex flex-col gap-3 pt-2">{children}</div>
       </FormDoneContext.Provider>

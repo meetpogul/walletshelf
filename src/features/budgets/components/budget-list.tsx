@@ -6,6 +6,7 @@ import {
   PauseCircleIcon,
   PencilIcon,
   PlayCircleIcon,
+  Trash2Icon,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,10 @@ import {
   BUDGET_STATUS_LABELS,
 } from "@/features/budgets/domain/constants";
 import { clampProgressPercent } from "@/features/budgets/domain/usage";
-import { setBudgetActiveAction } from "@/features/budgets/server/actions";
+import {
+  setBudgetActiveAction,
+  softDeleteBudgetAction,
+} from "@/features/budgets/server/actions";
 import {
   formatCurrency,
   formatDate,
@@ -147,6 +151,23 @@ export function BudgetList({ budgets }: BudgetListProps) {
                       ) : (
                         <PlayCircleIcon />
                       )}
+                    </Button>
+                  </OfflineActionForm>
+                  <OfflineActionForm
+                    action={softDeleteBudgetAction}
+                    actionName="softDeleteBudgetAction"
+                    confirmMessage={`Delete the budget for ${budget.categories?.name ?? "overall spending"}? Your entries stay.`}
+                    invalidateKeys={[["budgets"], ["dashboard"], ["insights"]]}
+                    store="budgets"
+                  >
+                    <input name="id" type="hidden" value={budget.id} />
+                    <Button
+                      aria-label="Delete budget"
+                      size="icon"
+                      type="submit"
+                      variant="ghost"
+                    >
+                      <Trash2Icon />
                     </Button>
                   </OfflineActionForm>
                 </div>

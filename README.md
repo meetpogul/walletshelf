@@ -21,8 +21,9 @@ device and sync when you are back online, across all your devices.
 | Everyday    | Accounts and wallets, income, expense and transfer entries, your own categories, filters, monthly overview       |
 | Planning    | Budgets, savings goals, projects, wishlist                                                                       |
 | Commitments | Loans and EMIs, money lent or borrowed, subscriptions, recurring payments and reminders                          |
+| Catching up | Check a balance against the bank, see the difference and record it, without filling in every missed day          |
 | Offline     | Installable web app, offline entry, automatic sync; when two devices change the same entry, the newest edit wins |
-| Your data   | Download as CSV or JSON, delete your account, set, change or reset your password                                 |
+| Your data   | Download as CSV or JSON, reset your records or delete your account, set, change or reset your password           |
 
 ## Built with
 

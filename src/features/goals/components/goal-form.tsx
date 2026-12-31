@@ -20,6 +20,7 @@ import {
 } from "@/features/goals/server/actions";
 import { useServerActionForm } from "@/lib/actions/use-server-action-form";
 import { useActionInvalidation } from "@/lib/actions/use-action-invalidation";
+import { todayInputValue } from "@/features/transactions/domain/format";
 
 import type { Goal } from "@/features/goals/domain/types";
 import type { ActionState } from "@/lib/actions/state";
@@ -57,6 +58,10 @@ export function GoalForm({
       target_amount: goal ? String(goal.target_amount) : "",
     },
   });
+
+  const pastDeadline = Boolean(
+    goal?.deadline && goal.deadline < todayInputValue(),
+  );
 
   return (
     <form
@@ -116,20 +121,17 @@ export function GoalForm({
         htmlFor="deadline"
         label="Deadline"
       >
-        <FormDateInput control={control} name="deadline" id="deadline" />
+        {/* A goal whose date has already gone by can still be edited. */}
+        <FormDateInput
+          control={control}
+          id="deadline"
+          min={pastDeadline ? undefined : todayInputValue()}
+          name="deadline"
+        />
       </FormField>
-      <div className="grid grid-cols-2 gap-3">
-        <FormField htmlFor="goal_icon" label="Icon">
-          <Input id="goal_icon" placeholder="Optional" {...register("icon")} />
-        </FormField>
-        <FormField htmlFor="goal_color" label="Color">
-          <Input
-            id="goal_color"
-            placeholder="Optional"
-            {...register("color")}
-          />
-        </FormField>
-      </div>
+      {/* Not shown anywhere yet; kept so that editing does not clear them. */}
+      <input type="hidden" {...register("icon")} />
+      <input type="hidden" {...register("color")} />
       <label className="flex items-center gap-2 text-sm">
         <input
           className="border-input size-4 rounded"

@@ -39,10 +39,16 @@ export function DateField({
     });
   };
 
+  // Money is entered once it has moved. An entry already dated ahead keeps it.
+  const today = todayInputValue();
+  const max = form.formState.defaultValues?.date;
+  const latest = max && max > today ? max : today;
+
   const [previous, next] = STEPS.map(({ label, days, icon: Icon }) => (
     <button
       aria-label={label}
-      className="border-border flex size-11 shrink-0 items-center justify-center rounded-xl border"
+      className="border-border flex size-11 shrink-0 items-center justify-center rounded-xl border disabled:opacity-40"
+      disabled={days > 0 && value >= latest}
       key={label}
       onClick={() => shift(days)}
       type="button"
@@ -61,6 +67,7 @@ export function DateField({
           className="h-11 rounded-xl text-center text-sm"
           control={form.control}
           id="date"
+          max={latest}
           name="date"
           onFocus={onFocus}
           pickerOnly={pickerOnly}

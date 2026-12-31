@@ -1,3 +1,4 @@
+import { isOutsideTotals } from "@/features/transactions/domain/lending";
 import { BUDGET_ALERT_THRESHOLD, BUDGET_WARNING_THRESHOLD } from "./constants";
 
 import type {
@@ -107,7 +108,12 @@ export function transactionAppliesToBudget(
   budget: Pick<Budget, "category_id">,
   transaction: Pick<
     Transaction,
-    "type" | "category_id" | "date" | "deleted_at"
+    | "type"
+    | "category_id"
+    | "date"
+    | "deleted_at"
+    | "debt_event_id"
+    | "is_adjustment"
   >,
   window: BudgetPeriodWindow,
 ) {
@@ -115,7 +121,7 @@ export function transactionAppliesToBudget(
     return false;
   }
 
-  if (transaction.type !== "expense") {
+  if (transaction.type !== "expense" || isOutsideTotals(transaction)) {
     return false;
   }
 

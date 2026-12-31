@@ -10,21 +10,19 @@ import { getTransactions } from "@/features/transactions/server/queries";
 import { createClient } from "@/platform/supabase/server";
 
 import { generateAlerts } from "../domain/alerts";
+import { scoreFinancialHealth } from "../domain/health";
+import { isOutsideTotals } from "@/features/transactions/domain/lending";
 import {
   buildMonthlyReport,
   buildTrendInsights,
   buildTrendPoints,
 } from "../domain/metrics";
 import { mapEmiReminderRow } from "../infrastructure/alert-row.mapper";
-import { mapFinancialHealthRow } from "../infrastructure/financial-health-row.mapper";
 import { mapNotificationSettingsRow } from "../infrastructure/notification-settings-row.mapper";
 
-import type {
-  HealthScoreRow,
-  InsightsOverview,
-  NotificationSettings,
-} from "../domain/types";
+import type { InsightsOverview, NotificationSettings } from "../domain/types";
 import type { RecurringRule } from "@/features/recurring/domain/types";
+import type { Transaction } from "@/features/transactions/domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -34,8 +32,7 @@ export async function getInsightsOverview(
   const now = new Date();
   const settings = await getNotificationSettings(supabase);
   const [
-    health,
-    transactions,
+    entries,
     budgets,
     recurringRules,
     dailyLimit,
@@ -44,7 +41,6 @@ export async function getInsightsOverview(
     goals,
     loans,
   ] = await Promise.all([
-    getFinancialHealth(supabase),
     getTransactions(supabase, { from: getMonthsAgoDate(now, 5) }),
     getBudgets(supabase),
     getRecurringRules(supabase),
@@ -54,6 +50,9 @@ export async function getInsightsOverview(
     getGoals(supabase),
     getLoans(supabase),
   ]);
+  const transactions = (entries as Transaction[]).filter(
+    (entry) => !isOutsideTotals(entry),
+  );
   const report = buildMonthlyReport(transactions, now);
   const trendPoints = buildTrendPoints(transactions, now);
   const dueRecurringRules = getDueRecurringRules(
@@ -73,6 +72,15 @@ export async function getInsightsOverview(
     recurringRules: dueRecurringRules,
     settings,
     transactions: getCurrentMonthTransactions(transactions, now),
+  });
+
+  const health = scoreFinancialHealth({
+    budgets,
+    expense: report.expense,
+    goals,
+    income: report.income,
+    loans,
+    trendPoints,
   });
 
   return {
@@ -98,19 +106,6 @@ export async function getNotificationSettings(
   }
 
   return mapNotificationSettingsRow(data);
-}
-
-async function getFinancialHealth(supabase: SupabaseClient) {
-  const { data, error } = await supabase
-    .from("financial_health")
-    .select("*")
-    .maybeSingle();
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return mapFinancialHealthRow(data as HealthScoreRow | null);
 }
 
 export async function getDailyLimit(supabase: SupabaseClient) {

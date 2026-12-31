@@ -13,6 +13,8 @@ type AmountFieldProps = {
   showKeypad: boolean;
   // No phone keyboard and no toggle: the pad is always there.
   keypadOnly?: boolean;
+  // Shown but not changeable.
+  readOnly?: boolean;
   setShowKeypad: (show: boolean) => void;
 };
 
@@ -21,6 +23,7 @@ export function AmountField({
   error,
   showKeypad,
   keypadOnly,
+  readOnly,
   setShowKeypad,
 }: AmountFieldProps) {
   return (
@@ -41,6 +44,7 @@ export function AmountField({
           id="amount"
           inputMode={showKeypad ? "none" : "decimal"}
           placeholder="0"
+          readOnly={readOnly}
           {...form.register("amount", {
             onBlur: (e) => {
               form.setValue("amount", evaluateExpression(e.target.value), {
@@ -55,7 +59,7 @@ export function AmountField({
           className={cn(
             "text-muted-foreground size-11 shrink-0 items-center justify-center rounded-xl [@media(hover:hover)_and_(pointer:fine)]:hidden",
             showKeypad && "bg-primary/10 text-primary",
-            keypadOnly ? "hidden" : "flex",
+            keypadOnly || readOnly ? "hidden" : "flex",
           )}
           onClick={() => setShowKeypad(!showKeypad)}
           title={showKeypad ? "Hide numeric keypad" : "Show numeric keypad"}

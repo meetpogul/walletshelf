@@ -42,6 +42,7 @@ export function CategoriesView() {
             title={editingCategory ? "Edit category" : "Add category"}
           >
             <CategoryFormContainer
+              others={categories}
               category={editingCategory}
               key={editingCategory?.id ?? "new"}
             />

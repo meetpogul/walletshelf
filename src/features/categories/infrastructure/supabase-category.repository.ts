@@ -1,6 +1,7 @@
 import type { createClient } from "@/platform/supabase/server";
 import type { CategoryRepository } from "../application/ports";
 import type { CategoryInput } from "../domain/category.schema";
+import type { Category } from "../domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -18,6 +19,19 @@ export class SupabaseCategoryRepository implements CategoryRepository {
     if (error) {
       throw new Error(error.message);
     }
+  }
+
+  async list() {
+    const { data, error } = await this.supabase
+      .from("categories")
+      .select("id, name, type")
+      .is("deleted_at", null);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data as Pick<Category, "id" | "name" | "type">[];
   }
 
   async update(categoryId: string, input: CategoryInput) {

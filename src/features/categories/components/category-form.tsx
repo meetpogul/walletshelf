@@ -19,6 +19,10 @@ import {
   type CategoryFormValues,
 } from "@/features/categories/domain/category.schema";
 import {
+  hasSameCategory,
+  SAME_CATEGORY_MESSAGE,
+} from "@/features/categories/domain/same-category";
+import {
   createCategoryAction,
   updateCategoryAction,
 } from "@/features/categories/server/actions";
@@ -32,6 +36,7 @@ import type { ActionState } from "@/lib/actions/state";
 
 type CategoryFormProps = {
   category?: Category;
+  others?: Category[];
   formRef: RefObject<HTMLFormElement | null>;
   isPending: boolean;
   state: ActionState;
@@ -40,6 +45,7 @@ type CategoryFormProps = {
 
 export function CategoryForm({
   category,
+  others = [],
   formRef,
   isPending,
   state,
@@ -49,6 +55,7 @@ export function CategoryForm({
     formState: { errors },
     handleSubmit,
     register,
+    setError,
   } = useForm<CategoryFormValues>({
     resolver: zodResolver(categoryFormSchema, undefined, { raw: true }),
     defaultValues: {
@@ -61,7 +68,15 @@ export function CategoryForm({
   return (
     <form
       className="flex flex-col gap-4"
-      onSubmit={handleSubmit(submitFormData)}
+      onSubmit={handleSubmit((values) => {
+        // Said here as well, so it is heard before anything is queued offline.
+        const input = { name: String(values.name), type: values.type };
+        if (hasSameCategory(others, input as Category, category?.id)) {
+          setError("name", { message: SAME_CATEGORY_MESSAGE });
+          return;
+        }
+        submitFormData();
+      })}
       ref={formRef}
     >
       {category ? <input name="id" type="hidden" value={category.id} /> : null}
@@ -130,7 +145,13 @@ function IconPicker({ registration }: { registration: UseFormRegisterReturn }) {
   );
 }
 
-export function CategoryFormContainer({ category }: { category?: Category }) {
+export function CategoryFormContainer({
+  category,
+  others,
+}: {
+  category?: Category;
+  others?: Category[];
+}) {
   const action = category ? updateCategoryAction : createCategoryAction;
   const { formRef, isPending, state, submitFormData } = useServerActionForm(
     action,
@@ -145,6 +166,7 @@ export function CategoryFormContainer({ category }: { category?: Category }) {
   return (
     <CategoryForm
       category={category}
+      others={others}
       formRef={formRef}
       isPending={isPending}
       state={state}

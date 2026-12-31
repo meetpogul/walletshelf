@@ -44,6 +44,15 @@ async function recordAndAnnounce(
   return result;
 }
 
+// The most a payment of this kind can be before it is an overpayment.
+function outstandingFor(eventType: string, balance: number) {
+  if (eventType === "settlement") return Math.abs(balance);
+  if (eventType === "they_repaid") return Math.max(balance, 0);
+  if (eventType === "i_repaid") return Math.max(-balance, 0);
+
+  return Infinity;
+}
+
 export function DebtEventPanel({
   accounts,
   debt,
@@ -94,9 +103,8 @@ export function DebtEventPanel({
   const eventAmount = useWatch({ control, name: "amount" });
   const numericAmount = Number(String(eventAmount ?? "").replace(/,/g, ""));
   const exceedsOutstanding =
-    eventType === "settlement" &&
-    Number.isFinite(numericAmount) &&
-    numericAmount > Math.abs(debt.net_balance ?? debt.amount) + 0.01;
+    numericAmount >
+    outstandingFor(eventType, debt.net_balance ?? debt.amount) + 0.01;
   const cashEvent = [
     "i_gave",
     "they_gave",
@@ -229,8 +237,8 @@ export function DebtEventPanel({
                   {...register("allow_overpayment")}
                 />
                 <span>
-                  This settlement exceeds the current outstanding balance.
-                  Record it as an intentional overpayment.
+                  This is more than what is owed. Record it as an intentional
+                  overpayment.
                 </span>
               </label>
             ) : (

@@ -352,6 +352,11 @@ any page was saved. Poll with `expect.poll` and `page.evaluate` instead.
 **Decision:** the app is not at fault. A trustworthy offline test has to stop the
 server, not flip the browser's offline switch.
 
+**2026-12-31:** the same test showed an empty page when the network was cut
+before the offline page had been saved. It now waits for the worker and the
+saved page first (4 of 4 passed, one run). The unreliable offline switch above
+still applies.
+
 ## 2026-12-28: How are migrations pushed to a hosted project without a Supabase login?
 
 **Question:** can the tables be created with only the database password, and do
@@ -421,3 +426,35 @@ passed with the lockfile unchanged.
 
 **Decision:** pnpm settings go in `pnpm-workspace.yaml`, never in
 `package.json`. With no `packageManager` field, Dependabot picks its own pnpm.
+
+## 2026-12-31: Why did a month-end bill move to the 28th for good?
+
+**Question:** a monthly bill dated 31 January came due on 28 February, then on 28 March. Where was the 31 lost?
+
+**Evidence:** the next date was worked out from the previous one, so one short month replaced the day. Loans kept `emi_day` but reversing a payment stepped back the same way.
+
+**Decision:** `recurring_rules.anchor_day` holds the day, kept by the `keep_anchor_day` trigger: a date cut short by the month keeps the old anchor, any other date becomes the new one. Loans reuse `emi_day` (`aa_keep_emi_day`, named to run before the schedule copy). Checked on a local database: 31 Jan, 28 Feb, 31 Mar; picking the 15th moves the anchor to 15. The app selects the column, so the migration must be applied before the code is deployed.
+
+## 2026-12-31: Why are due items posted before any are marked overdue?
+
+**Question:** why did an automatic bill show as overdue on the day it was paid?
+
+**Evidence:** the nightly job marked unpaid items overdue first and posted the automatic ones afterwards.
+
+**Decision:** post first, then mark overdue (`scheduler/server/processor.ts`). A save that creates something due today runs the generator too, so it can be paid at once instead of after the next nightly run.
+
+## 2026-12-31: Why did the browser tests fail to start, then fail at random?
+
+**Question:** every spec stopped with "did not expect test() to be called here",
+and after that, different tests failed on each run.
+
+**Evidence:** `playwright` is at 1.66.1 (raised by Dependabot) while
+`@playwright/test` is at 1.60.0, so `playwright test` loads two copies.
+Run with `node node_modules/@playwright/test/cli.js`, it works. The random
+failures showed "Too many requests": the app allows 120 reads a minute per user,
+one full page load costs about 18, and the tests reload far faster than a person.
+With 61 seconds between files, 46 of 54 passed first time, 5 more with one test
+per minute, and the other 3 were outdated tests.
+
+**Decision:** the limit stays. Pace the run. Until the two packages are on one
+version, `pnpm test:e2e` does not work.

@@ -41,6 +41,30 @@ export class SupabaseBudgetRepository implements BudgetRepository {
     }
   }
 
+  async hasSame(
+    input: Pick<BudgetInput, "categoryId" | "period">,
+    exceptId?: string,
+  ) {
+    let query = this.supabase
+      .from("budgets")
+      .select("id")
+      .eq("period", input.period)
+      .is("deleted_at", null);
+    query = input.categoryId
+      ? query.eq("category_id", input.categoryId)
+      : query.is("category_id", null);
+    if (exceptId) {
+      query = query.neq("id", exceptId);
+    }
+
+    const { data, error } = await query.limit(1);
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return data.length > 0;
+  }
+
   async setActive(budgetId: string, isActive: boolean) {
     const { error } = await this.supabase
       .from("budgets")

@@ -13,6 +13,23 @@ import {
 } from "./alerts.fixtures";
 
 describe("generateAlerts", () => {
+  it("says an EMI whose date has gone by is overdue", () => {
+    const [alert] = generateAlerts({
+      budgets: [],
+      dailyExpense: 0,
+      dailyLimit: 0,
+      debts: [],
+      emiReminders: [{ days_until_emi: -970, loan_name: "Car loan" }],
+      now: new Date("2026-12-31T00:00:00Z"),
+      recurringRules: [],
+      settings,
+      transactions: [],
+    });
+
+    expect(alert.title).toBe("EMI overdue");
+    expect(alert.description).toBe("Car loan EMI was due 970 days ago.");
+  });
+
   it("returns no alerts without settings", () => {
     expect(
       generateAlerts({
@@ -244,7 +261,7 @@ describe("generateAlerts", () => {
     expect(alerts[0]?.id).toBe("large-transaction-tx-1");
     expect(alerts[0]?.description).toContain("Imported payment");
     expect(alerts[1]?.id).toBe("emi-loan");
-    expect(alerts[1]?.description).toContain("0 days");
+    expect(alerts[1]?.description).toContain("is due today");
   });
 
   it("uses the generic transaction fallback for unnamed large transactions", () => {
