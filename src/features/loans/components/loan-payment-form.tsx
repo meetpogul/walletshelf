@@ -15,6 +15,7 @@ import {
   useFormSteps,
 } from "@/components/ui/form-steps";
 import { Input } from "@/components/ui/input";
+import { todayInputValue } from "@/features/transactions/domain/format";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -88,7 +89,8 @@ export function LoanPaymentForm({
       extra_amount: "0",
       interest_amount: "0",
       note: "",
-      payment_date: loan.next_emi_date,
+      // The day it is being paid, which is often not the day it was due.
+      payment_date: todayInputValue(),
       payment_type: "emi",
       prepayment_mode: "",
       principal_amount: String(
