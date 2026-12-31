@@ -88,10 +88,19 @@ export function TransactionFormContainer({
       askCategory: small && !transaction,
     });
   const { type } = values;
+  // "349+20" left on the pad is added up before it is checked or saved.
+  const addUp = () => {
+    const typed = String(form.getValues("amount") ?? "");
+    const total = evaluateExpression(typed);
+    if (total !== typed) form.setValue("amount", total);
+  };
   const steps = useFormSteps({
     fields: STEP_FIELDS,
     errors: Object.keys({ ...state.fieldErrors, ...form.formState.errors }),
-    validate: () => form.trigger([...FIRST_SCREEN]),
+    validate: () => {
+      addUp();
+      return form.trigger([...FIRST_SCREEN]);
+    },
     stepped: small && !transaction,
   });
   const onDetails = steps.stepped && steps.step === 1;
@@ -170,6 +179,7 @@ export function TransactionFormContainer({
           void steps.next();
           return;
         }
+        addUp();
         void form.handleSubmit((data) => submitFormData(String(data.amount)))(
           event,
         );
