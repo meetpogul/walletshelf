@@ -352,6 +352,11 @@ any page was saved. Poll with `expect.poll` and `page.evaluate` instead.
 **Decision:** the app is not at fault. A trustworthy offline test has to stop the
 server, not flip the browser's offline switch.
 
+**2026-12-31:** the same test showed an empty page when the network was cut
+before the offline page had been saved. It now waits for the worker and the
+saved page first (4 of 4 passed, one run). The unreliable offline switch above
+still applies.
+
 ## 2026-12-28: How are migrations pushed to a hosted project without a Supabase login?
 
 **Question:** can the tables be created with only the database password, and do
@@ -437,3 +442,19 @@ passed with the lockfile unchanged.
 **Evidence:** the nightly job marked unpaid items overdue first and posted the automatic ones afterwards.
 
 **Decision:** post first, then mark overdue (`scheduler/server/processor.ts`). A save that creates something due today runs the generator too, so it can be paid at once instead of after the next nightly run.
+
+## 2026-12-31: Why did the browser tests fail to start, then fail at random?
+
+**Question:** every spec stopped with "did not expect test() to be called here",
+and after that, different tests failed on each run.
+
+**Evidence:** `playwright` is at 1.66.1 (raised by Dependabot) while
+`@playwright/test` is at 1.60.0, so `playwright test` loads two copies.
+Run with `node node_modules/@playwright/test/cli.js`, it works. The random
+failures showed "Too many requests": the app allows 120 reads a minute per user,
+one full page load costs about 18, and the tests reload far faster than a person.
+With 61 seconds between files, 46 of 54 passed first time, 5 more with one test
+per minute, and the other 3 were outdated tests.
+
+**Decision:** the limit stays. Pace the run. Until the two packages are on one
+version, `pnpm test:e2e` does not work.
