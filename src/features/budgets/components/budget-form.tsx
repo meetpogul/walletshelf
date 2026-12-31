@@ -62,7 +62,8 @@ export function BudgetForm({
       end_date: budget?.end_date ?? "",
       is_active: budget?.is_active ?? true,
       period: budget?.period ?? "monthly",
-      start_date: budget?.start_date ?? todayInputValue(),
+      // A month's limit counts from the 1st, not from the day it was typed in.
+      start_date: budget?.start_date ?? `${todayInputValue().slice(0, 8)}01`,
     },
   });
   const expenseCategories = categories.filter(
