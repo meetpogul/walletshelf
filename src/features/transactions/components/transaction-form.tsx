@@ -47,6 +47,7 @@ type TransactionFormProps = {
   projects?: Project[];
   transaction?: Transaction;
   initialType?: TransactionType;
+  initialAccountId?: string;
   onSaved?: () => void;
   onTypedChange?: (typed: boolean) => void;
 };
@@ -58,6 +59,7 @@ export function TransactionFormContainer({
   projects = [],
   transaction,
   initialType,
+  initialAccountId,
   onSaved,
   onTypedChange,
 }: TransactionFormProps) {
@@ -88,6 +90,7 @@ export function TransactionFormContainer({
       categories,
       transaction,
       initialType,
+      initialAccountId,
       askCategory: small && !transaction,
     });
   const { type } = values;

@@ -85,9 +85,9 @@ export function BalanceCheck({
               {formatCurrency(Math.abs(change))}
             </p>
             <p className="text-muted-foreground text-sm">
-              {change < 0
-                ? "Less money than the app shows."
-                : "More money than the app shows."}{" "}
+              {card
+                ? `You owe ${change < 0 ? "more" : "less"} than the app shows.`
+                : `${change < 0 ? "Less" : "More"} money than the app shows.`}{" "}
               Add the entries you remember, or save the rest as unaccounted. It
               is not counted as income or spending.
             </p>
@@ -103,7 +103,11 @@ export function BalanceCheck({
       {change ? (
         <Button
           onClick={() =>
-            setTransactionDrawerOpen(true, change < 0 ? "expense" : "income")
+            setTransactionDrawerOpen(
+              true,
+              change < 0 ? "expense" : "income",
+              account.id,
+            )
           }
           type="button"
           variant="outline"

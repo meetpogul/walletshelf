@@ -51,6 +51,7 @@ export function AppDrawers() {
     isTransactionDrawerOpen,
     isMoreDrawerOpen,
     transactionDrawerType,
+    transactionDrawerAccountId,
     setActiveModal,
     setTransactionDrawerOpen,
     setMoreDrawerOpen,
@@ -100,7 +101,8 @@ export function AppDrawers() {
           {(accounts.data?.length ?? 0) > 0 ? (
             <TransactionFormContainer
               initialType={transactionDrawerType}
-              key={transactionDrawerType}
+              initialAccountId={transactionDrawerAccountId}
+              key={`${transactionDrawerType}:${transactionDrawerAccountId ?? ""}`}
               accounts={accounts.data ?? []}
               categories={categories.data ?? []}
               onSaved={() => setTransactionDrawerOpen(false)}
