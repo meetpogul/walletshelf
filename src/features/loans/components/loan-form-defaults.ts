@@ -47,6 +47,20 @@ export function parseAmount(value: unknown) {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+// The day of the month an EMI belongs to. 28 February on a loan due on the 31st
+// is the short month, not a new day.
+export function emiDay(
+  nextEmiDate: string | undefined,
+  loan?: { emi_day: number } | null,
+) {
+  const day = Number(nextEmiDate?.slice(8, 10) || "1");
+  const next = new Date(`${nextEmiDate}T00:00:00.000Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const monthEnd = next.getUTCDate() === 1;
+
+  return loan && monthEnd && loan.emi_day > day ? loan.emi_day : day;
+}
+
 export function addMonthsClamped(dateKey: string, months: number) {
   const date = new Date(`${dateKey}T00:00:00.000Z`);
   const originalDay = date.getUTCDate();

@@ -33,6 +33,7 @@ export type SchedulerRule = {
   frequency: RecurringFrequency | "custom";
   custom_interval_days: number | null;
   next_due_date: string;
+  anchor_day?: number | null;
   end_date: string | null;
   name: string;
   note: string | null;

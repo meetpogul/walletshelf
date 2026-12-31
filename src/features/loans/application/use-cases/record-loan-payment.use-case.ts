@@ -62,7 +62,11 @@ export class RecordLoanPaymentUseCase {
       expectedMonthsPaid: loan.months_paid,
       expectedOutstanding: loan.outstanding_amount,
       merchantName: loan.lender_name,
-      nextEmiDate: advanceRecurringDueDate(loan.next_emi_date, "monthly"),
+      nextEmiDate: advanceRecurringDueDate(
+        loan.next_emi_date,
+        "monthly",
+        loan.emi_day,
+      ),
       note: input.note ?? `${loan.name} payment`,
       outstandingAfter,
       splits: [

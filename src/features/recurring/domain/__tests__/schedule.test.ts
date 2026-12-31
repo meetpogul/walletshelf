@@ -20,6 +20,18 @@ describe("recurring schedule", () => {
     expect(advanceRecurringDueDate("2024-02-29", "yearly")).toBe("2025-02-28");
   });
 
+  it("returns a month-end bill to its own day after a short month", () => {
+    expect(advanceRecurringDueDate("2026-02-28", "monthly", 31)).toBe(
+      "2026-03-31",
+    );
+    expect(advanceRecurringDueDate("2027-02-28", "quarterly", 30)).toBe(
+      "2027-05-30",
+    );
+    expect(advanceRecurringDueDate("2025-02-28", "yearly", 29)).toBe(
+      "2026-02-28",
+    );
+  });
+
   it("detects due active rules only", () => {
     expect(
       isRecurringRuleDue(

@@ -21,6 +21,7 @@ import {
   loanFormDefaults,
   parseAmount,
   addMonthsClamped,
+  emiDay,
 } from "@/features/loans/components/loan-form-defaults";
 import { EditedLoan, sameTerms } from "@/features/loans/components/edited-loan";
 import {
@@ -142,14 +143,13 @@ export function LoanForm({
   ]);
 
   useEffect(() => {
-    const day = Number(nextEmiDate?.slice(8, 10) || "1");
-    setValue("emi_day", String(day));
+    setValue("emi_day", String(emiDay(nextEmiDate, loan)));
 
     const months = Math.trunc(parseAmount(tenure));
     if (startDate && months > 0) {
       setValue("end_date", addMonthsClamped(startDate, months));
     }
-  }, [nextEmiDate, setValue, startDate, tenure]);
+  }, [loan, nextEmiDate, setValue, startDate, tenure]);
 
   const steps = useFormSteps({
     fields: STEP_FIELDS,
