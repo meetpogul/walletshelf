@@ -19,10 +19,13 @@ vi.mock("@/shared/application/revalidation", () => ({
   revalidateFinancePaths: vi.fn(),
 }));
 
-const { mockCreate, mockUpdate, mockSoftDelete } = vi.hoisted(() => ({
+const { mockCreate, mockUpdate, mockSoftDelete, mockList } = vi.hoisted(() => ({
   mockCreate: vi.fn(),
   mockUpdate: vi.fn(),
   mockSoftDelete: vi.fn(),
+  mockList: vi.fn(async () => [
+    { id: "category-groceries", name: "Groceries", type: "expense" },
+  ]),
 }));
 
 vi.mock(
@@ -32,6 +35,7 @@ vi.mock(
       create = mockCreate;
       update = mockUpdate;
       softDelete = mockSoftDelete;
+      list = mockList;
     },
   }),
 );
@@ -50,6 +54,17 @@ const validFields = {
 };
 
 describe("categories server actions", () => {
+  it("refuses a name already in use, whatever its capitals", async () => {
+    const state = await createCategoryAction(
+      initialState,
+      form({ name: " groceries ", type: "expense" }),
+    );
+
+    expect(state.ok).toBe(false);
+    expect(state.message).toMatch(/already a category/);
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
