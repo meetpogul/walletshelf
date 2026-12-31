@@ -42,7 +42,9 @@ export function EditTransactionSheet({
       mayClose={() =>
         !changed.current || window.confirm("Discard your changes?")
       }
-      title="Edit transaction"
+      title={
+        transaction.is_adjustment ? "Balance adjustment" : "Edit transaction"
+      }
     >
       {transaction.is_adjustment ? (
         <AdjustmentSummary transaction={transaction} />
