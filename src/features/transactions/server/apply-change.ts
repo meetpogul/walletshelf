@@ -30,6 +30,13 @@ type Links = {
 
 const uuid = z.uuid();
 
+const adjustmentSchema = z.object({
+  account_id: z.uuid(),
+  type: z.enum(["income", "expense"]),
+  amount: z.coerce.number().positive().multipleOf(0.01),
+  date: z.iso.date(),
+});
+
 export async function applyTransactionChange(
   supabase: SupabaseClient,
   userId: string,
@@ -81,6 +88,23 @@ async function save(
   userId: string,
   change: TransactionChange,
 ): Promise<Links> {
+  // A balance correction has no category, so it does not go through the form.
+  if (
+    change.action === "createTransactionAction" &&
+    change.payload.is_adjustment === "true"
+  ) {
+    const adjustment = adjustmentSchema.safeParse(change.payload);
+    if (!adjustment.success) {
+      throw new RejectedChange("This balance correction could not be read.");
+    }
+    await store.createAdjustment({
+      id: requireId(change.payload.client_id || change.id),
+      ...adjustment.data,
+    });
+
+    return { goalIds: [], projectIds: [] };
+  }
+
   const formData = new FormData();
   for (const [key, value] of Object.entries(change.payload)) {
     formData.set(key, value);

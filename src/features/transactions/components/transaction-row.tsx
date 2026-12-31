@@ -40,7 +40,7 @@ export function TransactionRow({
   // The second line adds what the title does not already say.
   const details = [
     type === "transfer" ? "Transfer" : account,
-    transaction.categories?.name,
+    transaction.is_adjustment ? "Unaccounted" : transaction.categories?.name,
     transaction.note,
   ].filter(
     (part, i, parts) => part && part !== title && parts.indexOf(part) === i,

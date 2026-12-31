@@ -31,17 +31,18 @@ One person tracking their own money, in rupees, mostly on a phone.
 
 ## Features
 
-| Area                        | Requirement                                                                      |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| Accounts                    | Bank, cash, card and wallet accounts with running balances                       |
-| Categories                  | Every account starts with its own editable set, and can add more                 |
-| Budgets                     | A limit per category and period, with progress                                   |
-| Planning                    | Savings goals, projects and a wishlist                                           |
-| Loans and EMIs              | Schedule, payments, outstanding amount                                           |
-| Lent and borrowed           | Who owes whom, part payments, settlement                                         |
-| Subscriptions and recurring | Next due date, reminders, automatic posting where chosen                         |
-| Insights                    | Financial health, trends and a monthly report                                    |
-| Account                     | Email and password or Google sign-in, password reset, export, deletion, feedback |
+| Area                        | Requirement                                                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------- |
+| Accounts                    | Bank, cash, card and wallet accounts with running balances                                         |
+| Balance check               | Enter the real balance, see the +/- gap, save it as unaccounted (not income or spending)           |
+| Categories                  | Every account starts with its own editable set, and can add more                                   |
+| Budgets                     | A limit per category and period, with progress                                                     |
+| Planning                    | Savings goals, projects and a wishlist                                                             |
+| Loans and EMIs              | Schedule, payments, outstanding amount                                                             |
+| Lent and borrowed           | Who owes whom, part payments, settlement                                                           |
+| Subscriptions and recurring | Next due date, reminders, automatic posting where chosen                                           |
+| Insights                    | Financial health, trends and a monthly report                                                      |
+| Account                     | Email and password or Google sign-in, password reset, export, reset of records, deletion, feedback |
 
 ## Rules that hold everywhere
 
@@ -59,7 +60,7 @@ After the first sign-in the app opens without a network, shows saved data, and
 takes new and changed income, expense and transfer entries, which are sent later.
 Insights are saved on the device too, and show the figures from the last download.
 
-Needs a network: signing in, password reset, export, account deletion, exchange
+Needs a network: signing in, password reset, export, resetting records, account deletion, exchange
 rates, phone alerts, and any detail page that was never opened online.
 
 ## Not in scope for now

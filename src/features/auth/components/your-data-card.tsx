@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { NeedsInternet } from "@/components/ui/needs-internet";
-import { emptyActionState } from "@/lib/actions/state";
+import { emptyActionState, type ActionState } from "@/lib/actions/state";
 import { useOnline } from "@/lib/ui/use-online";
 import {
   getDatabase,
@@ -16,8 +16,11 @@ import {
 } from "@/platform/indexed-db/config";
 import { clearStoredData } from "@/platform/indexed-db/device-data";
 
-import { DELETE_CONFIRMATION } from "../domain/constants";
-import { deleteAccountAction } from "../server/account-actions";
+import { DELETE_CONFIRMATION, RESET_CONFIRMATION } from "../domain/constants";
+import {
+  deleteAccountAction,
+  resetDataAction,
+} from "../server/account-actions";
 import { AuthMessage } from "./auth-message";
 
 export function YourDataCard() {
@@ -49,7 +52,26 @@ export function YourDataCard() {
                 </a>
               </Button>
             ))}
-            <DeleteAccount />
+            <ConfirmedAction
+              action={resetDataAction}
+              busy="Resetting..."
+              confirm="Reset my records"
+              keep="Keep my records"
+              opener="Start over (reset records)"
+              then="/accounts"
+              warning="This removes every entry, budget, goal, loan, debt and bill. Your accounts stay, set to zero, with your categories and settings. It cannot be undone, so download your data first if you want a copy."
+              word={RESET_CONFIRMATION}
+            />
+            <ConfirmedAction
+              action={deleteAccountAction}
+              busy="Deleting..."
+              confirm="Delete for good"
+              keep="Keep my account"
+              opener="Delete my account"
+              then="/"
+              warning="This permanently removes your account and every record in it. It cannot be undone, so download your data first if you want a copy."
+              word={DELETE_CONFIRMATION}
+            />
           </>
         ) : (
           <NeedsInternet inline reason="feature" />
@@ -59,17 +81,36 @@ export function YourDataCard() {
   );
 }
 
-function DeleteAccount() {
+type ConfirmedActionProps = {
+  action: (state: ActionState, formData: FormData) => Promise<ActionState>;
+  opener: string;
+  warning: string;
+  word: string;
+  confirm: string;
+  busy: string;
+  keep: string;
+  // Where to go once the device has been cleared.
+  then: string;
+};
+
+// Something that cannot be undone: asked twice, the second time in writing.
+function ConfirmedAction({
+  action,
+  opener,
+  warning,
+  word,
+  confirm,
+  busy,
+  keep,
+  then,
+}: ConfirmedActionProps) {
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(
-    deleteAccountAction,
-    emptyActionState,
-  );
+  const [state, formAction, pending] = useActionState(action, emptyActionState);
 
   useEffect(() => {
     if (!state.ok) return;
-    void leaveDevice();
-  }, [state.ok]);
+    void leaveDevice(then);
+  }, [state.ok, then]);
 
   if (!open) {
     return (
@@ -80,7 +121,7 @@ function DeleteAccount() {
         variant="ghost"
       >
         <Trash2Icon data-icon="inline-start" />
-        Delete my account
+        {opener}
       </Button>
     );
   }
@@ -91,31 +132,33 @@ function DeleteAccount() {
       onSubmit={(event) => {
         event.preventDefault();
         const formData = new FormData(event.currentTarget);
-        startTransition(() => action(formData));
+        startTransition(() => formAction(formData));
       }}
     >
-      <p className="text-sm">
-        This permanently removes your account and every record in it. It cannot
-        be undone, so download your data first if you want a copy.
-      </p>
-      <FormField htmlFor="confirm" label={`Type ${DELETE_CONFIRMATION}`}>
-        <Input autoComplete="off" id="confirm" name="confirm" required />
+      <p className="text-sm">{warning}</p>
+      <FormField htmlFor={`confirm-${word}`} label={`Type ${word}`}>
+        <Input
+          autoComplete="off"
+          id={`confirm-${word}`}
+          name="confirm"
+          required
+        />
       </FormField>
       <AuthMessage state={state} />
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button disabled={pending} variant="destructive">
-          {pending ? "Deleting..." : "Delete for good"}
+          {pending ? busy : confirm}
         </Button>
         <Button onClick={() => setOpen(false)} type="button" variant="ghost">
-          Keep my account
+          {keep}
         </Button>
       </div>
     </form>
   );
 }
 
-// Nothing of the deleted account stays on the device.
-async function leaveDevice() {
+// Nothing removed on the server stays on the device.
+async function leaveDevice(then: string) {
   if (isIndexedDBSupported()) await clearStoredData(await getDatabase());
-  window.location.replace("/");
+  window.location.replace(then);
 }

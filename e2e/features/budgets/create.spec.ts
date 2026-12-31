@@ -7,11 +7,14 @@ import {
 } from "../../helpers/constants";
 
 test.describe("Budgets", () => {
-  const uid = String(Math.random()).slice(2, 8);
-  const accountName = `${TEST_ACCOUNT.name}-${uid}`;
-  const categoryName = `${TEST_CATEGORY.name}-${uid}`;
+  // A category name can be used once, so each test makes its own.
+  let categoryName = "";
 
   test.beforeEach(async ({ page }) => {
+    const uid = String(Math.random()).slice(2, 8);
+    const accountName = `${TEST_ACCOUNT.name}-${uid}`;
+    categoryName = `${TEST_CATEGORY.name}-${uid}`;
+
     await page.goto("/accounts");
     await openAddForm(page);
     await page.waitForTimeout(1500);

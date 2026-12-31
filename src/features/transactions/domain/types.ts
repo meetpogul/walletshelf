@@ -31,6 +31,8 @@ export type Transaction = {
   debt_event_id?: string | null;
   // Set on a loan instalment or prepayment.
   loan_id?: string | null;
+  // A correction to match the bank, not money anyone earned or spent.
+  is_adjustment?: boolean;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

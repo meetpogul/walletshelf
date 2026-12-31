@@ -4,6 +4,7 @@ import {
   validateTransactionForm,
   type TransactionInput,
 } from "@/features/transactions/domain/validation";
+import { todayInputValue } from "@/features/transactions/domain/format";
 import { enqueueMutation } from "@/platform/sync/queue-manager";
 import { announce } from "@/platform/sync/sync-state";
 
@@ -64,8 +65,47 @@ export async function queueTransactionSave(
   return { ok: true, fieldErrors: {}, message };
 }
 
+// Records the gap between an account here and at the bank. `change` is what the
+// balance moves by: below zero when money is missing.
+export async function queueBalanceAdjustment(
+  accountId: string,
+  change: number,
+) {
+  const id = crypto.randomUUID();
+  const entry = {
+    accountId,
+    amount: Math.round(Math.abs(change) * 100) / 100,
+    toAccountId: null,
+    type: change > 0 ? ("income" as const) : ("expense" as const),
+  };
+  await queue(
+    "createTransactionAction",
+    {
+      account_id: accountId,
+      amount: String(entry.amount),
+      client_id: id,
+      date: todayInputValue(),
+      is_adjustment: "true",
+      merchant_name: "Balance adjustment",
+      type: entry.type,
+    },
+    undefined,
+    id,
+  );
+  announce(
+    "Balance updated.",
+    () => void queueTransactionDelete(savedEntry(id, entry)),
+  );
+}
+
 // The part of the new entry that deleting it needs.
-function savedEntry(id: string, input: TransactionInput) {
+function savedEntry(
+  id: string,
+  input: Pick<
+    TransactionInput,
+    "accountId" | "toAccountId" | "amount" | "type"
+  >,
+) {
   return {
     id,
     account_id: input.accountId,

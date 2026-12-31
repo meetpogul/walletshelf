@@ -8,10 +8,17 @@ import { useAccountBalances } from "@/features/accounts/hooks/use-account-balanc
 import { AccountBalances } from "@/features/dashboard/components/account-balances";
 import { MonthOverview } from "@/features/dashboard/components/month-overview";
 import { QuickActions } from "@/features/dashboard/components/quick-actions";
-import { getCategorySpending } from "@/features/dashboard/domain/summary";
+import {
+  getCategorySpending,
+  getQuietSince,
+  getUnaccounted,
+} from "@/features/dashboard/domain/summary";
 import { useDashboard } from "@/features/dashboard/hooks/use-dashboard";
 import { TransactionList } from "@/features/transactions/components/transaction-list";
-import { formatCurrency } from "@/features/transactions/domain/format";
+import {
+  formatCurrency,
+  formatDate,
+} from "@/features/transactions/domain/format";
 
 const RECENT_LIMIT = 5;
 
@@ -20,6 +27,7 @@ export function DashboardView() {
   const accounts = useAccountBalances();
   const accountRows = accounts.data ?? [];
   const transactionRows = transactions.data ?? [];
+  const quietSince = getQuietSince(transactionRows);
 
   if (accounts.needsInternet || transactions.needsInternet) {
     return <NeedsInternet reason="first-load" />;
@@ -54,6 +62,21 @@ export function DashboardView() {
           </p>
         </div>
 
+        {/* The way back in after a gap: no need to fill in every day missed. */}
+        {quietSince ? (
+          <Link
+            className="border-primary/30 bg-primary/5 rounded-2xl border p-4 text-sm"
+            href="/accounts"
+          >
+            <span className="block font-semibold">
+              Welcome back. Your last entry is from {formatDate(quietSince)}.
+            </span>
+            <span className="text-muted-foreground block">
+              Check your balances to carry on from today.
+            </span>
+          </Link>
+        ) : null}
+
         <QuickActions />
         <AccountBalances accounts={accountRows} />
 
@@ -83,6 +106,7 @@ export function DashboardView() {
         categories={getCategorySpending(transactionRows, Infinity)}
         expense={summary.monthlyExpense}
         income={summary.monthlyIncome}
+        unaccounted={getUnaccounted(transactionRows)}
       />
     </div>
   );

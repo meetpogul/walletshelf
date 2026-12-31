@@ -7,6 +7,8 @@ import { PencilIcon, Trash2Icon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { Drawer } from "@/components/ui/drawer";
+import { BalanceCheck } from "@/features/accounts/components/balance-check";
 import { Card, CardContent } from "@/components/ui/card";
 import { Empty } from "@/components/ui/empty";
 import { FormSheet } from "@/components/ui/form-sheet";
@@ -32,6 +34,9 @@ export function AccountsView() {
   const editingAccount = stored?.find((account) => account.id === edit);
   // "Add Account" elsewhere lands here with the form already open.
   const adding = searchParams.get("add") === "1";
+  const checkId = searchParams.get("check");
+  const checking = accounts.find((account) => account.id === checkId);
+  const closeCheck = () => window.history.replaceState(null, "", "/accounts");
 
   if (isLoading && accounts.length === 0) {
     return <PageSkeleton variant="list" />;
@@ -56,6 +61,21 @@ export function AccountsView() {
         description="Keep balances simple and current."
         title="Accounts"
       />
+      <Drawer
+        onClose={closeCheck}
+        open={Boolean(checking)}
+        title={`Check ${checking?.name ?? "balance"}`}
+      >
+        {checking ? (
+          <div className="pt-2">
+            <BalanceCheck
+              account={checking}
+              key={checking.id}
+              onDone={closeCheck}
+            />
+          </div>
+        ) : null}
+      </Drawer>
       {needsInternet ? (
         <NeedsInternet reason="first-load" />
       ) : accounts.length > 0 ? (
@@ -76,6 +96,13 @@ export function AccountsView() {
                     </p>
                     {account.is_default ? <Badge>Default</Badge> : null}
                   </div>
+                  <Link
+                    aria-label={`Check balance of ${account.name}`}
+                    className="text-primary inline-flex min-h-9 items-center text-xs font-semibold"
+                    href={`/accounts?check=${account.id}`}
+                  >
+                    Check balance
+                  </Link>
                 </div>
                 <div className="flex shrink-0 items-center gap-1 sm:gap-3">
                   <p

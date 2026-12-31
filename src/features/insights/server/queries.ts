@@ -11,7 +11,7 @@ import { createClient } from "@/platform/supabase/server";
 
 import { generateAlerts } from "../domain/alerts";
 import { scoreFinancialHealth } from "../domain/health";
-import { isLending } from "@/features/transactions/domain/lending";
+import { isOutsideTotals } from "@/features/transactions/domain/lending";
 import {
   buildMonthlyReport,
   buildTrendInsights,
@@ -51,7 +51,7 @@ export async function getInsightsOverview(
     getLoans(supabase),
   ]);
   const transactions = (entries as Transaction[]).filter(
-    (entry) => !isLending(entry),
+    (entry) => !isOutsideTotals(entry),
   );
   const report = buildMonthlyReport(transactions, now);
   const trendPoints = buildTrendPoints(transactions, now);

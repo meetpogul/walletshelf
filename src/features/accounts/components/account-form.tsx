@@ -117,11 +117,18 @@ export function AccountForm({
             inputMode="decimal"
             placeholder="0"
             aria-invalid={!!(errors.balance ?? state.fieldErrors?.balance)}
+            // Changed only by checking it, which records the difference.
+            readOnly={Boolean(account)}
             {...register("balance")}
           />
         </FormField>
       </div>
-      {owed ? (
+      {account ? (
+        <p className="text-muted-foreground -mt-2 text-xs">
+          To correct this, use Check balance on the account. It keeps a record
+          of the difference.
+        </p>
+      ) : owed ? (
         <p className="text-muted-foreground -mt-2 text-xs">
           What you owe on the card now. It is taken off your total.
         </p>
