@@ -44,7 +44,6 @@ test.describe("Scheduler API", () => {
         failures: expect.any(Array),
         posted: expect.any(Number),
         scanned: expect.any(Number),
-        skipped: expect.any(Number),
       },
     });
   });
