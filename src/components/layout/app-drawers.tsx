@@ -118,7 +118,12 @@ export function AppDrawers() {
                 Please create an account first.
               </p>
               <Button asChild size="sm">
-                <Link href="/accounts">Add Account</Link>
+                <Link
+                  href="/accounts?add=1"
+                  onClick={() => setTransactionDrawerOpen(false)}
+                >
+                  Add Account
+                </Link>
               </Button>
             </div>
           )}

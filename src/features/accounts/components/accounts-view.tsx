@@ -30,6 +30,8 @@ export function AccountsView() {
   } = useAccountBalances();
   // The form changes the stored balance, not the one shown with pending entries.
   const editingAccount = stored?.find((account) => account.id === edit);
+  // "Add Account" elsewhere lands here with the form already open.
+  const adding = searchParams.get("add") === "1";
 
   if (isLoading && accounts.length === 0) {
     return <PageSkeleton variant="list" />;
@@ -40,7 +42,7 @@ export function AccountsView() {
       <PageHeader
         action={
           <FormSheet
-            closeHref={editingAccount ? "/accounts" : undefined}
+            closeHref={editingAccount || adding ? "/accounts" : undefined}
             modalId="account"
             noun="account"
             title={editingAccount ? "Edit account" : "Add account"}
