@@ -103,7 +103,7 @@ describe("budget components", () => {
     expect(screen.getByLabelText("View budget")).toBeVisible();
     expect(screen.getByLabelText("Edit budget")).toBeVisible();
     expect(screen.getByLabelText("Pause budget")).toBeVisible();
-    expect(screen.queryByLabelText("Delete budget")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Delete budget")).toBeVisible();
   });
 
   it("renders resume controls for paused budgets", () => {
