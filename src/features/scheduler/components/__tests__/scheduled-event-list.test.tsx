@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { ScheduledEventList } from "../scheduled-event-list";
 
@@ -22,6 +22,19 @@ const pendingEvent: ScheduledEvent = {
 };
 
 describe("ScheduledEventList", () => {
+  it("does not mention a late fee on an ordinary bill", () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(
+      <ScheduledEventList events={[pendingEvent]} todayKey="2026-06-06" />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /confirm/i }));
+
+    expect(confirm).toHaveBeenCalled();
+    expect(confirm.mock.calls[0][0]).not.toMatch(/late fee|penalty/i);
+    confirm.mockRestore();
+  });
+
   it("renders due event actions", () => {
     render(
       <ScheduledEventList events={[pendingEvent]} todayKey="2026-06-06" />,

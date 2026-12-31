@@ -166,13 +166,15 @@ function ScheduledEventActions({
         ? enteredAmount
         : event.rule?.amount;
     const postingDate = String(formData.get("postedDate") ?? today);
-    const penalty = formData.get("applyPenalty")
-      ? ` Includes a ${formatCurrency(event.loan_penalty?.amount ?? 0)} ${
-          event.loan_penalty?.type === "compounding"
-            ? "compounding penalty"
-            : "late fee"
-        }.`
-      : "";
+    // Only a ticked box sends "on"; without a late fee the field says "false".
+    const penalty =
+      formData.get("applyPenalty") === "on"
+        ? ` Includes a ${formatCurrency(event.loan_penalty?.amount ?? 0)} ${
+            event.loan_penalty?.type === "compounding"
+              ? "compounding penalty"
+              : "late fee"
+          }.`
+        : "";
 
     return `Post ${typeof amount === "number" ? formatCurrency(amount) : "the entered amount"} as ${event.rule?.transaction_type ?? "expense"} to ${account} on ${formatDate(postingDate)}? Category: ${category}.${penalty}`;
   };
