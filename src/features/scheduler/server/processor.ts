@@ -122,8 +122,9 @@ export async function processFinanceSchedules(
   dueOn = todayKey(),
 ) {
   const generated = await generateDueScheduledEvents(supabase, dueOn);
-  const overdue = await markOverdueScheduledEvents(supabase, dueOn);
+  // Post first: a bill that is about to be paid is not overdue.
   const autoPosted = await autoPostDueScheduledEvents(supabase, dueOn);
+  const overdue = await markOverdueScheduledEvents(supabase, dueOn);
 
   return { autoPosted, generated, overdue };
 }
