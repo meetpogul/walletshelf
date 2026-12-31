@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -42,7 +42,13 @@ export function AccountForm({
   state,
   submitFormData,
 }: AccountFormProps) {
+  // A card's stored balance is below zero while money is owed on it.
+  const shownBalance =
+    account?.type === "credit_card"
+      ? 0 - (account.balance ?? 0)
+      : (account?.balance ?? 0);
   const {
+    control,
     formState: { errors },
     handleSubmit,
     register,
@@ -51,9 +57,10 @@ export function AccountForm({
     defaultValues: {
       name: account?.name ?? "",
       type: account?.type ?? DEFAULT_ACCOUNT_TYPE,
-      balance: String(account?.balance ?? 0),
+      balance: String(shownBalance),
     },
   });
+  const owed = useWatch({ control, name: "type" }) === "credit_card";
 
   return (
     <form
@@ -64,7 +71,9 @@ export function AccountForm({
       {account ? (
         <>
           <input name="id" type="hidden" value={account.id} />
-          <LoadedValues values={{ balance: account.balance ?? 0 }} />
+          <LoadedValues
+            values={{ balance: shownBalance, type: account.type }}
+          />
         </>
       ) : null}
       <FormField
@@ -101,7 +110,7 @@ export function AccountForm({
         <FormField
           error={errors.balance?.message ?? state.fieldErrors?.balance}
           htmlFor="balance"
-          label="Balance"
+          label={owed ? "Amount owed" : "Balance"}
         >
           <Input
             id="balance"
@@ -112,6 +121,11 @@ export function AccountForm({
           />
         </FormField>
       </div>
+      {owed ? (
+        <p className="text-muted-foreground -mt-2 text-xs">
+          What you owe on the card now. It is taken off your total.
+        </p>
+      ) : null}
       <ActionStatus state={state} />
       <Button disabled={isPending}>
         <CheckIcon data-icon="inline-start" />

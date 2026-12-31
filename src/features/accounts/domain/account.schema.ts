@@ -27,7 +27,11 @@ export const accountFormSchema = z
   .transform((value) => ({
     name: value.name,
     type: value.type,
-    balance: value.balance,
+    // A card is typed as the amount owed, and owing takes away from the total.
+    balance:
+      value.type === "credit_card" && value.balance !== 0
+        ? -value.balance
+        : value.balance,
   }));
 
 export type AccountFormValues = z.input<typeof accountFormSchema>;
