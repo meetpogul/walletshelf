@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { listDueAfterSave } from "@/features/scheduler/server/processor";
 import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
@@ -33,6 +34,7 @@ export async function createDebtAction(
       userId,
       requestIdFrom(formData),
     );
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return actionSuccess("Debt saved.");
@@ -65,6 +67,7 @@ export async function updateDebtAction(
       id,
       parsed.data,
     );
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return actionSuccess("Debt updated.");

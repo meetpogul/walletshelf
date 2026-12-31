@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { listDueAfterSave } from "@/features/scheduler/server/processor";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import { revalidateFinancePaths } from "@/shared/application/revalidation";
 
@@ -29,6 +30,7 @@ export async function createSubscriptionAction(
     await new CreateSubscriptionUseCase(
       new SupabaseSubscriptionRepository(supabase),
     ).execute(parsed.data, userId);
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return actionSuccess("Subscription saved.");
@@ -60,6 +62,7 @@ export async function updateSubscriptionAction(
     await new UpdateSubscriptionUseCase(
       new SupabaseSubscriptionRepository(supabase),
     ).execute(id, parsed.data);
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return actionSuccess("Subscription updated.");

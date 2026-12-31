@@ -3,6 +3,7 @@
 import { unstable_rethrow } from "next/navigation";
 
 import { getSupabaseAndUser } from "@/features/auth/server/session";
+import { listDueAfterSave } from "@/features/scheduler/server/processor";
 import { requestIdFrom } from "@/lib/actions/request-id";
 import { actionError, actionSuccess } from "@/lib/actions/state";
 import {
@@ -41,6 +42,7 @@ export async function createLoanAction(
       parsed.data,
       userId,
     );
+    await listDueAfterSave(supabase);
     revalidateFinancePaths();
 
     return actionSuccess("Loan saved.");
@@ -74,6 +76,7 @@ export async function updateLoanAction(
       parsed.data,
       untouchedFields(formData, LOAN_MOVING_FIELDS),
     );
+    await listDueAfterSave(supabase);
     revalidateLoanPaths(id);
 
     return actionSuccess("Loan updated.");

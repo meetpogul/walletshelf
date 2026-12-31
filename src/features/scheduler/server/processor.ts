@@ -82,6 +82,16 @@ export async function generateDueScheduledEvents(
   };
 }
 
+// A bill saved on its due day gets its pay buttons now, not after tonight's run.
+// The save has already happened, so a failure here is only logged.
+export async function listDueAfterSave(supabase: SupabaseClient) {
+  try {
+    await generateDueScheduledEvents(supabase);
+  } catch (error) {
+    console.error("Could not list what is due:", error);
+  }
+}
+
 export async function markOverdueScheduledEvents(
   supabase: SupabaseClient,
   dueOn = todayKey(),
