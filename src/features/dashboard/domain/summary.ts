@@ -41,7 +41,7 @@ export function getCategorySpending(transactions: Transaction[], limit = 5) {
     if (transaction.type !== "expense" || isLending(transaction)) continue;
     if (!transaction.date.startsWith(monthKey)) continue;
 
-    const name = transaction.categories?.name ?? "Other";
+    const name = transaction.categories?.name ?? "Uncategorized";
     const entry = totals.get(name) ?? {
       name,
       icon: transaction.categories?.icon ?? "",
