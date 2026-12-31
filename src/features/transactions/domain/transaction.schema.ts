@@ -43,8 +43,12 @@ export const dateFromForm = z
 export const transactionFormSchema = z
   .object({
     type: z.enum(TRANSACTION_TYPES, "Choose income, expense or transfer."),
-    amount: amountFromForm.refine((value) => value > 0, {
-      message: "Enter an amount greater than 0.",
+    // Under ₹1 is a slip: a stray dot turns 420 into 0.42.
+    amount: amountFromForm.refine((value) => value >= 1, {
+      error: (issue) =>
+        Number(issue.input) > 0
+          ? "Enter at least ₹1."
+          : "Enter an amount greater than 0.",
     }),
     account_id: z.string().trim().min(1, "Choose an account."),
     category_id: optionalTextFromForm,

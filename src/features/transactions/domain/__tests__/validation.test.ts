@@ -38,6 +38,17 @@ describe("transaction validation", () => {
     }
   });
 
+  it("asks for at least one rupee, so a stray dot is noticed", () => {
+    const result = validateTransactionForm(
+      form({ ...validExpenseFields, amount: ".420" }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.state.fieldErrors?.amount).toBe("Enter at least ₹1.");
+    }
+  });
+
   it("rejects invalid transaction type and invalid dates", () => {
     const result = validateTransactionForm(
       form({
