@@ -19,6 +19,7 @@ export type RecurringExecutionRule = {
   note: string | null;
   frequency: RecurringFrequency;
   next_due_date: string;
+  anchor_day?: number | null;
   end_date: string | null;
   is_active: boolean;
 };
