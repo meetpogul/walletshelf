@@ -119,6 +119,7 @@ export function AccountForm({
             aria-invalid={!!(errors.balance ?? state.fieldErrors?.balance)}
             // Changed only by checking it, which records the difference.
             readOnly={Boolean(account)}
+            className={account ? "bg-muted text-muted-foreground" : undefined}
             {...register("balance")}
           />
         </FormField>
