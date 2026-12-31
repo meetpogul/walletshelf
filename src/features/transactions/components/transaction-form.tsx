@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useWatch } from "react-hook-form";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon } from "lucide-react";
 
 import { ActionStatus } from "@/components/ui/action-status";
@@ -47,6 +48,7 @@ type TransactionFormProps = {
   transaction?: Transaction;
   initialType?: TransactionType;
   onSaved?: () => void;
+  onTypedChange?: (typed: boolean) => void;
 };
 
 export function TransactionFormContainer({
@@ -57,6 +59,7 @@ export function TransactionFormContainer({
   transaction,
   initialType,
   onSaved,
+  onTypedChange,
 }: TransactionFormProps) {
   const formRef = React.useRef<HTMLFormElement>(null);
   const lastSubmitAt = React.useRef(0);
@@ -106,7 +109,7 @@ export function TransactionFormContainer({
   const onDetails = steps.stepped && steps.step === 1;
   const onAmount = steps.stepped && steps.step === 0;
   // In two screens the pad is the only way to type the amount.
-  const padShown = steps.stepped ? onAmount : showKeypad && !linked;
+  const padShown = !linked && (steps.stepped ? onAmount : showKeypad);
   const resetSteps = steps.reset;
 
   React.useEffect(() => {
@@ -120,6 +123,18 @@ export function TransactionFormContainer({
       }
     }
   }, [resetForNextEntry, resetSteps, state, transaction]);
+
+  // Tells the drawer whether closing it would lose something.
+  const [merchant, note] = useWatch({
+    control: form.control,
+    name: ["merchant_name", "note"],
+  });
+  const typed = transaction
+    ? form.formState.isDirty
+    : Boolean(values.amount || merchant || note);
+  React.useEffect(() => {
+    onTypedChange?.(typed);
+  }, [onTypedChange, typed]);
 
   // A problem in a field the pad is covering has to be seen.
   const fieldError =

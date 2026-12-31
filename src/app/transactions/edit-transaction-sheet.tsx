@@ -2,6 +2,7 @@
 
 import { Trash2Icon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { RouteSheet } from "@/components/ui/form-sheet";
@@ -26,9 +27,19 @@ export function EditTransactionSheet({
   const projects = useProjects();
   const router = useRouter();
   const close = () => router.push("/transactions");
+  const changed = useRef(false);
+  const noteChange = useCallback((value: boolean) => {
+    changed.current = value;
+  }, []);
 
   return (
-    <RouteSheet closeTo="/transactions" title="Edit transaction">
+    <RouteSheet
+      closeTo="/transactions"
+      mayClose={() =>
+        !changed.current || window.confirm("Discard your changes?")
+      }
+      title="Edit transaction"
+    >
       <TransactionFormContainer
         accounts={accounts.data ?? []}
         categories={categories.data ?? []}
@@ -36,6 +47,7 @@ export function EditTransactionSheet({
         projects={projects.data ?? []}
         transaction={transaction}
         onSaved={close}
+        onTypedChange={noteChange}
       />
       <DeleteTransactionForm onDeleted={close} transaction={transaction}>
         <Button className="w-full" type="submit" variant="outline">
