@@ -46,7 +46,8 @@ export async function registerServiceWorker(
     const registration =
       await navigator.serviceWorker.register(serviceWorkerPath);
 
-    registration.update();
+    // Fails without a network, which only means there is nothing new yet.
+    void Promise.resolve(registration.update()).catch(() => undefined);
 
     return {
       status: registration.waiting ? "updated" : "registered",
