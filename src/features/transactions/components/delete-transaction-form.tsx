@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 
+import { formatCurrency } from "@/features/transactions/domain/format";
 import { queueTransactionDelete } from "@/features/transactions/hooks/queue-transaction-change";
 import { errorHaptic, successHaptic } from "@/lib/native/haptics";
 
@@ -24,6 +25,13 @@ export function DeleteTransactionForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (deleting) return;
+    // One stray tap must not remove money from the books.
+    const name =
+      transaction.merchant_name ||
+      transaction.note ||
+      transaction.categories?.name;
+    const which = `${formatCurrency(transaction.amount)}${name ? ` (${name})` : ""}`;
+    if (!window.confirm(`Delete this entry of ${which}?`)) return;
     setDeleting(true);
     setError("");
 

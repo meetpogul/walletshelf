@@ -192,6 +192,7 @@ test.describe("Mobile-First PWA Enhancements", () => {
         .locator('button[aria-label="Delete transaction"]:visible')
         .last();
       await expect(deleteButton).toBeVisible();
+      page.once("dialog", (dialog) => void dialog.accept());
       await deleteButton.click();
 
       // Verify transaction disappears immediately

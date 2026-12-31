@@ -29,7 +29,20 @@ function renderForm(onDeleted = vi.fn()) {
 }
 
 describe("DeleteTransactionForm", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+  });
+
+  it("keeps the entry when the question is turned down", async () => {
+    vi.mocked(window.confirm).mockReturnValueOnce(false);
+    const onDeleted = renderForm();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(queueTransactionDelete).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+  });
 
   it("queues the delete and reports it", async () => {
     const onDeleted = renderForm();
