@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import type { Account } from "@/features/accounts/domain/types";
+import { localDateKey } from "@/features/transactions/domain/format";
 import type { Transaction } from "@/features/transactions/domain/types";
 import { getDashboardSummary } from "../queries";
 
 describe("Dashboard Queries", () => {
-  const monthKey = new Date().toISOString().slice(0, 7);
+  // The app reads the month from the device's clock, not from UTC.
+  const monthKey = localDateKey().slice(0, 7);
 
   const accounts: Account[] = [
     {

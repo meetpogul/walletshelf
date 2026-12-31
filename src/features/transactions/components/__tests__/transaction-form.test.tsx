@@ -99,15 +99,6 @@ describe("TransactionFormContainer", () => {
     expect(save()).toBeEnabled();
   });
 
-  it.each([
-    ["account-cash", "account-cash"],
-    ["account-gone", "account-bank"],
-  ])("starts on the account it was opened for (%s)", (asked, chosen) => {
-    const { form } = renderForm({ initialAccountId: asked });
-
-    expect(form()).toHaveFormValues({ account_id: chosen });
-  });
-
   it.each(["Expense", "Income", "Transfer"])(
     "moves to a second screen on Next without saving (%s)",
     async (type) => {

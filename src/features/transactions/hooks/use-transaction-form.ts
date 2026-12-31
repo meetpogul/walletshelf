@@ -124,6 +124,37 @@ export function useTransactionForm({
     }
   }, [accounts, getValues, setValue, type, values.accountId]);
 
+  // Opened to check a card: a transfer there pays the card, so it goes under To.
+  // Must stay after the effect above, which would otherwise choose To again.
+  const cardId = accounts.find(
+    (a) => a.id === initialAccountId && a.type === "credit_card",
+  )?.id;
+  const banks = accounts.filter((a) => a.type !== "credit_card");
+  const payerId =
+    (banks.find((a) => a.is_default) ?? banks[0])?.id ??
+    accounts.find((a) => a.id !== cardId)?.id;
+  const movedCard = React.useRef(false);
+  // Once per switch to Transfer: what is chosen afterwards is left alone.
+  const filledTo = React.useRef(false);
+  React.useEffect(() => {
+    if (!cardId || !payerId) return;
+
+    if (type !== "transfer") {
+      filledTo.current = false;
+      if (movedCard.current) setValue("account_id", cardId);
+      movedCard.current = false;
+    } else if (!filledTo.current) {
+      // To does not list the From account, so the card has to leave From first.
+      if (values.accountId === cardId) {
+        movedCard.current = true;
+        setValue("account_id", payerId);
+      } else {
+        filledTo.current = true;
+        setValue("to_account_id", cardId);
+      }
+    }
+  }, [cardId, payerId, setValue, type, values.accountId]);
+
   React.useEffect(() => {
     if (type !== "expense") setValue("project_id", "");
     if (type !== "income") setValue("savings_goal_id", "");
