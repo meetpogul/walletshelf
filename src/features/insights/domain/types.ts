@@ -104,19 +104,6 @@ export type InsightsOverview = {
   settings: NotificationSettings | null;
 };
 
-export type HealthScoreRow = {
-  user_id?: string | null;
-  savings_rate_score?: number | string | null;
-  budget_score?: number | string | null;
-  debt_score?: number | string | null;
-  emergency_fund_score?: number | string | null;
-  total_score?: number | string | null;
-  monthly_income?: number | string | null;
-  monthly_expense?: number | string | null;
-  total_monthly_emi?: number | string | null;
-  total_saved?: number | string | null;
-};
-
 export type EmiReminderRow = {
   loan_id?: string | null;
   loan_name?: string | null;
