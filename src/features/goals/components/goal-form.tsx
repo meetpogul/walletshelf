@@ -129,18 +129,9 @@ export function GoalForm({
           name="deadline"
         />
       </FormField>
-      <div className="grid grid-cols-2 gap-3">
-        <FormField htmlFor="goal_icon" label="Icon">
-          <Input id="goal_icon" placeholder="Optional" {...register("icon")} />
-        </FormField>
-        <FormField htmlFor="goal_color" label="Color">
-          <Input
-            id="goal_color"
-            placeholder="Optional"
-            {...register("color")}
-          />
-        </FormField>
-      </div>
+      {/* Not shown anywhere yet; kept so that editing does not clear them. */}
+      <input type="hidden" {...register("icon")} />
+      <input type="hidden" {...register("color")} />
       <label className="flex items-center gap-2 text-sm">
         <input
           className="border-input size-4 rounded"
