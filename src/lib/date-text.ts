@@ -34,11 +34,15 @@ export function parseTyped(text: string) {
 
 // Adds the dashes while digits are typed on a number pad.
 export function maskTyped(next: string, previous: string) {
-  const adding = next.length > previous.length;
-  if (!adding || !/^[\d-]*$/.test(next) || /^\d{4}/.test(next)) return next;
-  if (/^\d{2}$/.test(next) || /^\d{2}-\d{2}$/.test(next)) return `${next}-`;
+  if (next.length <= previous.length) return next;
 
-  return next;
+  // A separator typed where a dash was just added is that same dash.
+  const single = next.replace(/-[-/. ]/g, "-");
+  if (!/^[\d-]*$/.test(single) || /^\d{4}/.test(single)) return single;
+  if (/^\d{2}$/.test(single) || /^\d{2}-\d{2}$/.test(single))
+    return `${single}-`;
+
+  return single;
 }
 
 // Between a calendar day where the user is and its YYYY-MM-DD.
