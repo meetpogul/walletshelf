@@ -421,3 +421,19 @@ passed with the lockfile unchanged.
 
 **Decision:** pnpm settings go in `pnpm-workspace.yaml`, never in
 `package.json`. With no `packageManager` field, Dependabot picks its own pnpm.
+
+## 2026-12-31: Why did a month-end bill move to the 28th for good?
+
+**Question:** a monthly bill dated 31 January came due on 28 February, then on 28 March. Where was the 31 lost?
+
+**Evidence:** the next date was worked out from the previous one, so one short month replaced the day. Loans kept `emi_day` but reversing a payment stepped back the same way.
+
+**Decision:** `recurring_rules.anchor_day` holds the day, kept by the `keep_anchor_day` trigger: a date cut short by the month keeps the old anchor, any other date becomes the new one. Loans reuse `emi_day` (`aa_keep_emi_day`, named to run before the schedule copy). Checked on a local database: 31 Jan, 28 Feb, 31 Mar; picking the 15th moves the anchor to 15. The app selects the column, so the migration must be applied before the code is deployed.
+
+## 2026-12-31: Why are due items posted before any are marked overdue?
+
+**Question:** why did an automatic bill show as overdue on the day it was paid?
+
+**Evidence:** the nightly job marked unpaid items overdue first and posted the automatic ones afterwards.
+
+**Decision:** post first, then mark overdue (`scheduler/server/processor.ts`). A save that creates something due today runs the generator too, so it can be paid at once instead of after the next nightly run.
