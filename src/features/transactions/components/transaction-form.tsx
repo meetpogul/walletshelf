@@ -104,7 +104,7 @@ export function TransactionFormContainer({
       addUp();
       return form.trigger([...FIRST_SCREEN]);
     },
-    stepped: small && !transaction,
+    stepped: small,
   });
   const onDetails = steps.stepped && steps.step === 1;
   const onAmount = steps.stepped && steps.step === 0;

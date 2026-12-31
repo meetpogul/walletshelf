@@ -123,6 +123,22 @@ describe("TransactionFormContainer", () => {
     },
   );
 
+  it("edits on two screens too where the form would not fit", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const user = userEvent.setup();
+    renderForm({ transaction: transactionsFixture[0]! });
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    expect(save()).toHaveTextContent("Update transaction");
+    expect(actionStateMock.formAction).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
   it("shows the amount on the save button and sends the entry", async () => {
     const user = userEvent.setup();
     renderForm();
