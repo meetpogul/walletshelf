@@ -29,6 +29,8 @@ export type Transaction = {
   project_id?: string | null;
   // Set on an entry made by lending, borrowing or paying back.
   debt_event_id?: string | null;
+  // Set on a loan instalment or prepayment.
+  loan_id?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

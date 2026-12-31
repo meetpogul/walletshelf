@@ -62,6 +62,8 @@ export function TransactionFormContainer({
   const lastSubmitAt = React.useRef(0);
   const handledState = React.useRef<ActionState | null>(null);
   const [showKeypad, setShowKeypad] = React.useState(!transaction);
+  // A loan or debt keeps its own record of this figure, so it is fixed here.
+  const linked = Boolean(transaction?.debt_event_id || transaction?.loan_id);
   const [state, formAction, isPending] = React.useActionState(
     async (_previous: ActionState, formData: FormData) => {
       const result = await queueTransactionSave(formData, transaction);
@@ -95,7 +97,7 @@ export function TransactionFormContainer({
   const onDetails = steps.stepped && steps.step === 1;
   const onAmount = steps.stepped && steps.step === 0;
   // In two screens the pad is the only way to type the amount.
-  const padShown = steps.stepped ? onAmount : showKeypad;
+  const padShown = steps.stepped ? onAmount : showKeypad && !linked;
   const resetSteps = steps.reset;
 
   React.useEffect(() => {
@@ -189,7 +191,9 @@ export function TransactionFormContainer({
         {TRANSACTION_TYPES.map((item) => (
           <button
             aria-pressed={type === item}
+            disabled={linked && type !== item}
             className={cn(
+              "disabled:opacity-40",
               "min-h-11 flex-1 rounded-lg text-sm font-semibold",
               type === item
                 ? "bg-background text-foreground shadow-sm"
@@ -234,9 +238,16 @@ export function TransactionFormContainer({
           error={errors.amount}
           form={form}
           keypadOnly={steps.stepped}
+          readOnly={linked}
           setShowKeypad={setShowKeypad}
           showKeypad={padShown}
         />
+        {linked ? (
+          <p className="text-muted-foreground mt-1 text-xs">
+            This entry belongs to a loan or debt. To change the amount, delete
+            it and record the payment again.
+          </p>
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-2.5" data-testid="transaction-fields">

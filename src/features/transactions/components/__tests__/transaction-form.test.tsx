@@ -279,6 +279,22 @@ describe("TransactionFormContainer", () => {
     expect(screen.queryByTestId("keypad-btn-done")).toBeNull();
   });
 
+  it("fixes the amount of a loan or debt entry and picks no category", () => {
+    const { form } = renderForm({
+      transaction: {
+        ...transactionsFixture[0]!,
+        category_id: null,
+        debt_event_id: "event-1",
+        type: "income",
+      },
+    });
+
+    expect(screen.getByLabelText("Amount")).toHaveAttribute("readonly");
+    expect(screen.getByRole("button", { name: "Expense" })).toBeDisabled();
+    expect(screen.getByText(/belongs to a loan or debt/i)).toBeVisible();
+    expect(form()).toHaveFormValues({ category_id: "" });
+  });
+
   it("keeps the offline queued status visible for a pending edit", () => {
     renderForm({
       transaction: { ...transactionsFixture[0]!, syncPending: true },

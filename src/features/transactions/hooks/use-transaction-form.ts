@@ -80,6 +80,11 @@ export function useTransactionForm({
 
     const current = getValues("category_id");
     if (visibleCategories.some((c) => c.id === current)) return;
+    // An entry saved without a category keeps none until one is picked.
+    if (transaction && !transaction.category_id && transaction.type === type) {
+      if (current) setValue("category_id", "");
+      return;
+    }
     if (askCategory) {
       if (current) setValue("category_id", "");
       return;
@@ -96,6 +101,7 @@ export function useTransactionForm({
     askCategory,
     getValues,
     setValue,
+    transaction,
     type,
     values.categoryId,
     visibleCategories,
