@@ -15,8 +15,16 @@ const weekdayFormatter = new Intl.DateTimeFormat("en-IN", {
   weekday: "short",
 });
 
+const paiseFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+});
+
+// Paise only when there are some: "₹313", but "₹312.50".
 export function formatCurrency(value: number) {
-  return currencyFormatter.format(value);
+  const paise = Math.round(value * 100) % 100 !== 0;
+
+  return (paise ? paiseFormatter : currencyFormatter).format(value);
 }
 
 export function formatCompactCurrency(value: number) {
