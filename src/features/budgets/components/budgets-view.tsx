@@ -39,6 +39,7 @@ export function BudgetsView() {
               key={editingBudget?.id ?? "new"}
               budget={editingBudget}
               categories={categoryRows}
+              others={budgetRows}
             />
           </FormSheet>
         }

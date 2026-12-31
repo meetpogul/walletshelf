@@ -17,3 +17,6 @@ export const BUDGET_STATUS_LABELS = {
 
 export const BUDGET_WARNING_THRESHOLD = 80;
 export const BUDGET_ALERT_THRESHOLD = 100;
+
+export const SAME_BUDGET_MESSAGE =
+  "There is already a budget for this category and period. Edit that one instead.";
