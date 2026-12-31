@@ -1,6 +1,7 @@
 import type { Account } from "@/features/accounts/domain/types";
 import type { Transaction } from "@/features/transactions/domain/types";
 import { localDateKey } from "@/features/transactions/domain/format";
+import { isLending } from "@/features/transactions/domain/lending";
 
 import type { DashboardSummary } from "./types";
 
@@ -9,8 +10,9 @@ export function getDashboardSummary(
   transactions: Transaction[],
 ): DashboardSummary {
   const monthKey = localDateKey().slice(0, 7);
-  const monthTransactions = transactions.filter((transaction) =>
-    transaction.date.startsWith(monthKey),
+  const monthTransactions = transactions.filter(
+    (transaction) =>
+      transaction.date.startsWith(monthKey) && !isLending(transaction),
   );
 
   return {
@@ -36,7 +38,7 @@ export function getCategorySpending(transactions: Transaction[], limit = 5) {
   >();
 
   for (const transaction of transactions) {
-    if (transaction.type !== "expense") continue;
+    if (transaction.type !== "expense" || isLending(transaction)) continue;
     if (!transaction.date.startsWith(monthKey)) continue;
 
     const name = transaction.categories?.name ?? "Other";

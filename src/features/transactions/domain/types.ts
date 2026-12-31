@@ -27,6 +27,8 @@ export type Transaction = {
   recurring_id?: string | null;
   savings_goal_id?: string | null;
   project_id?: string | null;
+  // Set on an entry made by lending, borrowing or paying back.
+  debt_event_id?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;

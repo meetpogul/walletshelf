@@ -10,6 +10,7 @@ import { getTransactions } from "@/features/transactions/server/queries";
 import { createClient } from "@/platform/supabase/server";
 
 import { generateAlerts } from "../domain/alerts";
+import { isLending } from "@/features/transactions/domain/lending";
 import {
   buildMonthlyReport,
   buildTrendInsights,
@@ -25,6 +26,7 @@ import type {
   NotificationSettings,
 } from "../domain/types";
 import type { RecurringRule } from "@/features/recurring/domain/types";
+import type { Transaction } from "@/features/transactions/domain/types";
 
 type SupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -35,7 +37,7 @@ export async function getInsightsOverview(
   const settings = await getNotificationSettings(supabase);
   const [
     health,
-    transactions,
+    entries,
     budgets,
     recurringRules,
     dailyLimit,
@@ -54,6 +56,9 @@ export async function getInsightsOverview(
     getGoals(supabase),
     getLoans(supabase),
   ]);
+  const transactions = (entries as Transaction[]).filter(
+    (entry) => !isLending(entry),
+  );
   const report = buildMonthlyReport(transactions, now);
   const trendPoints = buildTrendPoints(transactions, now);
   const dueRecurringRules = getDueRecurringRules(
