@@ -56,5 +56,6 @@ export function addMonthsClamped(dateKey: string, months: number) {
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0),
   ).getUTCDate();
   date.setUTCDate(Math.min(originalDay, lastDay));
-  return date.toISOString().slice(0, 10);
+  // A half-typed start date, or a tenure far too long, has no end date.
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }

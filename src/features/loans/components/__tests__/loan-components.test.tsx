@@ -25,6 +25,8 @@ import { LoanList } from "../loan-list";
 import { LoanPaymentFormContainer } from "../loan-payment-form";
 import { account, category, loan, loanSummary, payment } from "./loan.fixtures";
 
+import { addMonthsClamped } from "../loan-form-defaults";
+
 describe("loan components", () => {
   beforeEach(() => {
     resetActionState();
@@ -123,6 +125,12 @@ describe("loan components", () => {
     expect(screen.getByText("8% to 9%")).toBeVisible();
     expect(screen.getByText(/Rate increased due to market/)).toBeVisible();
     expect(screen.getByText("7% to 8%")).toBeVisible();
+  });
+
+  it("has no end date for a half-typed start date or a huge tenure", () => {
+    expect(addMonthsClamped("2026-01-31", 1)).toBe("2026-02-28");
+    expect(addMonthsClamped("invalid", 12)).toBe("");
+    expect(addMonthsClamped("2026-01-01", 1e9)).toBe("");
   });
 
   it("toggles loan kind between bank and informal from the form buttons", async () => {
