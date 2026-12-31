@@ -8,6 +8,8 @@ export type AppUiState = {
   isMoreDrawerOpen: boolean;
   isTransactionDrawerOpen: boolean;
   transactionDrawerType: "expense" | "income" | "transfer";
+  // Preselected in the add form; the usual account when not given.
+  transactionDrawerAccountId?: string;
 };
 
 const APP_UI_QUERY_KEY = ["ui"] as const;
@@ -53,7 +55,13 @@ export function useAppUiState() {
     (
       isTransactionDrawerOpen: boolean,
       transactionDrawerType: AppUiState["transactionDrawerType"] = "expense",
-    ) => updateState({ isTransactionDrawerOpen, transactionDrawerType }),
+      transactionDrawerAccountId?: string,
+    ) =>
+      updateState({
+        isTransactionDrawerOpen,
+        transactionDrawerType,
+        transactionDrawerAccountId,
+      }),
     [updateState],
   );
 

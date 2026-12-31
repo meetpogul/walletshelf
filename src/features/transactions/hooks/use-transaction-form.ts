@@ -26,6 +26,7 @@ type Options = {
   categories: Category[];
   transaction?: Transaction;
   initialType?: TransactionType;
+  initialAccountId?: string;
   // Leave the category for the person to choose instead of guessing one.
   askCategory?: boolean;
 };
@@ -37,10 +38,14 @@ export function useTransactionForm({
   categories,
   transaction,
   initialType = "expense",
+  initialAccountId,
   askCategory = false,
 }: Options) {
   const defaultAccountId =
-    accounts.find((a) => a.is_default)?.id ?? accounts[0]?.id ?? "";
+    accounts.find((a) => a.id === initialAccountId)?.id ??
+    accounts.find((a) => a.is_default)?.id ??
+    accounts[0]?.id ??
+    "";
 
   const form = useForm<TransactionFormValues>({
     resolver: zodResolver(transactionFormSchema, undefined, { raw: true }),

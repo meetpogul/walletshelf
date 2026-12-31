@@ -58,7 +58,21 @@ describe("BalanceCheck", () => {
       screen.getByRole("button", { name: "Add a missed entry" }),
     );
 
-    expect(openDrawer).toHaveBeenCalledWith(true, "income");
+    expect(openDrawer).toHaveBeenCalledWith(true, "income", "account-1");
+  });
+
+  it.each([
+    ["bank", "3000", "Less money than the app shows."],
+    ["bank", "6000", "More money than the app shows."],
+    ["credit_card", "6000", "You owe more than the app shows."],
+    ["credit_card", "3000", "You owe less than the app shows."],
+  ] as const)("says which way a %s is out at %s", async (type, typed, text) => {
+    await enter(typed, {
+      type,
+      balance: type === "credit_card" ? -5000 : 5000,
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent(text);
   });
 
   it("records nothing when the figures match", async () => {
