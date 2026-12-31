@@ -159,15 +159,22 @@ describe("debt components", () => {
     ).toBeDisabled();
   });
 
+  it("asks before taking a repayment larger than what is owed", async () => {
+    const user = userEvent.setup();
+    renderWithQueryClient(<DebtEventPanel accounts={accounts} debt={debt} />);
+
+    await user.type(screen.getByLabelText("Amount"), "999999");
+
+    expect(await screen.findByText(/more than what is owed/i)).toBeVisible();
+  });
+
   it("handles settlement overpayments and non-cash events", async () => {
     const user = userEvent.setup();
     renderWithQueryClient(<DebtEventPanel accounts={accounts} debt={debt} />);
 
     await user.selectOptions(screen.getByLabelText("Direction"), "settlement");
     await user.type(screen.getByLabelText("Amount"), "1001");
-    expect(
-      await screen.findByText(/exceeds the current outstanding balance/i),
-    ).toBeVisible();
+    expect(await screen.findByText(/more than what is owed/i)).toBeVisible();
 
     await user.click(
       screen.getByLabelText(/record it as an intentional overpayment/i),
@@ -180,7 +187,7 @@ describe("debt components", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText("Account")).not.toBeInTheDocument();
       expect(
-        screen.queryByText(/exceeds the current outstanding balance/i),
+        screen.queryByText(/more than what is owed/i),
       ).not.toBeInTheDocument();
     });
     expect(screen.getByPlaceholderText("Optional")).toBeVisible();
