@@ -404,8 +404,8 @@ app, so Settings only gives the steps.
 
 **Seen 2027-01-01:** on the same phone the button stayed in Chrome again,
 although `chrome://webapks` listed the app (update status "Pending") and the
-live link was the right `intent://` one. Uninstalling and installing again
-fixed it. The cause was not found, so try that before changing the code.
+live link was the right `intent://` one. "Update WalletShelf" on that page
+did not help; only uninstalling and installing again fixed it. The cause was not found, so try that before changing the code.
 
 ## 2026-12-28: Why did an offline test still load the live login page?
 
