@@ -402,6 +402,11 @@ https page as the fallback. It opened the app on an Android phone on
 2026-12-29; computer and iPhone never tried. A website cannot uninstall an
 app, so Settings only gives the steps.
 
+**Seen 2027-01-01:** on the same phone the button stayed in Chrome again,
+although `chrome://webapks` listed the app (update status "Pending") and the
+live link was the right `intent://` one. "Update WalletShelf" on that page
+did not help; only uninstalling and installing again fixed it. The cause was not found, so try that before changing the code.
+
 ## 2026-12-28: Why did an offline test still load the live login page?
 
 **Question:** after signing out offline, a browser test sometimes got the real

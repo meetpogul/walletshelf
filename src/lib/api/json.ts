@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { NotFoundError } from "@/lib/api/errors";
 import { checkRateLimit } from "@/lib/api/rate-limit";
 import { createClient } from "@/platform/supabase/server";
 import { authFailure } from "@/lib/api/auth-failure";
@@ -46,6 +47,17 @@ export async function supabaseJson<TData>(
       },
     });
   } catch (error) {
+    // An expected answer, so it is not reported as a fault.
+    if (error instanceof NotFoundError) {
+      return NextResponse.json(
+        { error: "Not found" },
+        {
+          headers: { "Cache-Control": "no-store", Vary: "Cookie" },
+          status: 404,
+        },
+      );
+    }
+
     console.error("API request failed:", error);
     return NextResponse.json(
       { error: "The request could not be completed." },
