@@ -46,10 +46,13 @@ export function AmountField({
           placeholder="0"
           readOnly={readOnly}
           {...form.register("amount", {
+            // Leaving the box empty is not a mistake yet: tapping the number
+            // pad or another type does that. Next and Save still check it.
             onBlur: (e) => {
-              form.setValue("amount", evaluateExpression(e.target.value), {
+              const total = evaluateExpression(e.target.value);
+              form.setValue("amount", total, {
                 shouldDirty: true,
-                shouldValidate: true,
+                shouldValidate: total !== "",
               });
             },
           })}

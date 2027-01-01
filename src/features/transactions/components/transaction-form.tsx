@@ -310,7 +310,9 @@ export function TransactionFormContainer({
             onChange={(amount) =>
               form.setValue("amount", amount, {
                 shouldDirty: true,
-                shouldValidate: form.formState.isSubmitted,
+                // A complaint already showing goes as soon as it is fixed.
+                shouldValidate:
+                  form.formState.isSubmitted || Boolean(errors.amount),
               })
             }
             onDone={() =>
