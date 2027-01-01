@@ -328,14 +328,17 @@ export class SupabaseSchedulerRepository implements SchedulerRepository {
     }
   }
 
-  async markNotificationRead(notificationId: string, readAt: string) {
-    const { error } = await this.supabase
-      .from("notifications")
-      .update({ is_read: true, read_at: readAt })
-      .eq("id", notificationId);
+  async markNotificationsRead(notificationIds: string[], readAt: string) {
+    // In batches: the ids travel in the request address.
+    for (let from = 0; from < notificationIds.length; from += 100) {
+      const { error } = await this.supabase
+        .from("notifications")
+        .update({ is_read: true, read_at: readAt })
+        .in("id", notificationIds.slice(from, from + 100));
 
-    if (error) {
-      throw new Error(error.message);
+      if (error) {
+        throw new Error(error.message);
+      }
     }
   }
 
