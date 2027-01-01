@@ -8,8 +8,10 @@ import {
 } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 
+import { NotFoundError } from "@/lib/api/errors";
 import { useOnline } from "@/lib/ui/use-online";
 import {
+  deleteOne,
   getSyncMeta,
   readAll,
   readOne,
@@ -254,10 +256,18 @@ export function useIndexedDetailQuery<
     initialDataUpdatedAt: 0,
     queryKey: stableQueryKey,
     queryFn: async () => {
-      const row = await fetchJson<TData>(url);
-      await upsertMany(store, [row as unknown as StoreValue<TStore>]);
+      try {
+        const row = await fetchJson<TData>(url);
+        await upsertMany(store, [row as unknown as StoreValue<TStore>]);
 
-      return row;
+        return row;
+      } catch (error) {
+        if (!(error instanceof NotFoundError)) throw error;
+
+        // Gone from the server, so the saved copy is out of date.
+        await deleteOne(store, id);
+        return null;
+      }
     },
   });
 }
@@ -282,7 +292,10 @@ export async function fetchJson<TData>(url: string): Promise<TData> {
 
   if (!response.ok) {
     // Shown to the person as it is, so it says what to do.
-    throw new Error(loadFailureMessage(response.status));
+    const message = loadFailureMessage(response.status);
+    if (response.status === 404) throw new NotFoundError(message);
+
+    throw new Error(message);
   }
 
   return response.json() as Promise<TData>;

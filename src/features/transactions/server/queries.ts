@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { readAllRows } from "@/lib/api/all-rows";
+import { NotFoundError } from "@/lib/api/errors";
 import { createClient } from "@/platform/supabase/server";
 
 import type { Transaction } from "../domain/types";
@@ -81,10 +82,15 @@ export async function getTransactionById(supabase: SupabaseClient, id: string) {
     .select("*, accounts(id,name,type), categories(id,name,icon,type,color)")
     .eq("id", id)
     .is("deleted_at", null)
-    .single();
+    .maybeSingle();
 
   if (error) {
     throw new Error(error.message);
+  }
+
+  // Deleted since, or an old link.
+  if (!data) {
+    throw new NotFoundError("Transaction not found");
   }
 
   return normalizeTransaction(data);
