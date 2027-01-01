@@ -173,15 +173,16 @@ export async function registerDeviceTokenAction(
 }
 
 export async function markNotificationReadAction(formData: FormData) {
-  const id = stringFromFormData(formData, "id");
+  // One line can stand for many reminders, sent as a comma separated list.
+  const ids = stringFromFormData(formData, "id").split(",").filter(Boolean);
 
-  if (!id) {
+  if (ids.length === 0) {
     return;
   }
 
   const { supabase } = await getSupabaseAndUser();
-  await new SupabaseSchedulerRepository(supabase).markNotificationRead(
-    id,
+  await new SupabaseSchedulerRepository(supabase).markNotificationsRead(
+    ids,
     new Date().toISOString(),
   );
   revalidateFinancePaths();

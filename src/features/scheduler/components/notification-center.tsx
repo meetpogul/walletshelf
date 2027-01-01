@@ -21,6 +21,11 @@ import { OfflineActionForm } from "@/components/ui/offline-action-form";
 import { cn } from "@/lib/utils";
 
 import {
+  groupOverdue,
+  groupSummary,
+  type NotificationGroup,
+} from "../domain/group-notifications";
+import {
   notificationHref,
   readableBody,
   sentOn,
@@ -47,8 +52,9 @@ export function NotificationCenter({
 }: {
   notifications: Notification[];
 }) {
-  const unreadCount = notifications.filter(
-    (notification) => !notification.is_read,
+  const groups = groupOverdue(notifications);
+  const unreadCount = groups.filter(
+    (group) => group.unreadIds.length > 0,
   ).length;
 
   return (
@@ -84,11 +90,8 @@ export function NotificationCenter({
         />
       ) : (
         <div className="border-border divide-y overflow-hidden rounded-xl border">
-          {notifications.map((notification) => (
-            <NotificationItem
-              key={notification.id}
-              notification={notification}
-            />
+          {groups.map((group) => (
+            <NotificationItem key={group.notification.id} group={group} />
           ))}
         </div>
       )}
@@ -96,9 +99,10 @@ export function NotificationCenter({
   );
 }
 
-function NotificationItem({ notification }: { notification: Notification }) {
+function NotificationItem({ group }: { group: NotificationGroup }) {
+  const { notification, count, unreadIds } = group;
   const Icon = ICONS[notification.type] ?? BellIcon;
-  const unread = !notification.is_read;
+  const unread = unreadIds.length > 0;
 
   return (
     <article className={cn("bg-card flex gap-3 p-3", unread && "bg-primary/5")}>
@@ -122,7 +126,7 @@ function NotificationItem({ notification }: { notification: Notification }) {
           {notification.title}
         </h3>
         <p className="text-muted-foreground mt-1 text-sm break-words">
-          {readableBody(notification.body)}
+          {count > 1 ? groupSummary(group) : readableBody(notification.body)}
         </p>
         <div className="flex flex-wrap items-center gap-x-4">
           <span className="text-muted-foreground text-xs">
@@ -163,9 +167,13 @@ function NotificationItem({ notification }: { notification: Notification }) {
           invalidateKeys={[["notifications"]]}
           store="notifications"
         >
-          <input name="id" type="hidden" value={notification.id} />
+          <input name="id" type="hidden" value={unreadIds.join(",")} />
           <Button
-            aria-label="Mark notification read"
+            aria-label={
+              count > 1
+                ? `Mark ${count} due dates read`
+                : "Mark notification read"
+            }
             className="size-11"
             size="icon"
             type="submit"

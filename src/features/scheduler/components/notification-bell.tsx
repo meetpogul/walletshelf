@@ -5,12 +5,13 @@ import { BellIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+import { groupOverdue } from "../domain/group-notifications";
 import { useFinanceNotifications } from "../hooks/use-notifications";
 
 export function NotificationBell() {
   const notifications = useFinanceNotifications();
-  const unread = (notifications.data ?? []).filter(
-    (notification) => !notification.is_read,
+  const unread = groupOverdue(notifications.data ?? []).filter(
+    (group) => group.unreadIds.length > 0,
   ).length;
 
   return (
